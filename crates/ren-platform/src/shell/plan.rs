@@ -136,11 +136,7 @@ pub enum Step {
     /// Create the key if needed and set one value. An empty `name` would be
     /// the key's `(Default)`, which this plan never emits — see
     /// [`ShellPlan::build`].
-    Set {
-        key: String,
-        name: String,
-        value: Value,
-    },
+    Set { key: String, name: String, value: Value },
 }
 
 /// The verb key name under each class, and the only key name we own.
@@ -332,11 +328,7 @@ impl ShellPlan {
         let mut shapes: Vec<(&str, Shape)> = Vec::new();
         for container in [ITEMS_CONTAINER, BACKGROUND_CONTAINER] {
             let selection = container == ITEMS_CONTAINER;
-            let token = if selection {
-                SELECTION_TOKEN
-            } else {
-                BACKGROUND_TOKEN
-            };
+            let token = if selection { SELECTION_TOKEN } else { BACKGROUND_TOKEN };
             let root = format!(r"{CLASSES_ROOT}\{container}\shell");
 
             // The fixed items. Two of the three have nothing to act on without
@@ -355,10 +347,7 @@ impl ShellPlan {
             let preset_items = presets.iter().enumerate().map(|(index, preset)| Item {
                 key: preset_key(index, preset.name),
                 label: menu_label(preset.name),
-                command: format!(
-                    "\"{exe}\" --from-shell --preset \"{}\" {token}",
-                    preset.file.display()
-                ),
+                command: format!("\"{exe}\" --from-shell --preset \"{}\" {token}", preset.file.display()),
             });
             let fixed_count = fixed.len();
             let items: Vec<Item> = fixed.into_iter().chain(preset_items).collect();
@@ -408,11 +397,7 @@ impl ShellPlan {
                 }
                 // One entry needs no submenu: the verb itself is the item.
                 Shape::Single(item) => {
-                    steps.push(Step::sz(
-                        &key,
-                        "MUIVerb",
-                        &format!("{MENU_LABEL}: {}", item.label),
-                    ));
+                    steps.push(Step::sz(&key, "MUIVerb", &format!("{MENU_LABEL}: {}", item.label)));
                     steps.push(Step::sz(&key, "Icon", &icon));
                 }
             }
@@ -509,9 +494,7 @@ impl ShellPlan {
             .iter()
             .filter_map(|step| match step {
                 Step::Set { key, name, value }
-                    if name == "MUIVerb"
-                        && key.contains(r"\shell\")
-                        && !key.ends_with(&format!(r"\{MENU_LABEL}")) =>
+                    if name == "MUIVerb" && key.contains(r"\shell\") && !key.ends_with(&format!(r"\{MENU_LABEL}")) =>
                 {
                     match value {
                         Value::Sz(text) => Some(text.as_str()),
@@ -653,20 +636,12 @@ mod tests {
     fn preset_files(names: &[&str]) -> Vec<(String, PathBuf)> {
         names
             .iter()
-            .map(|name| {
-                (
-                    (*name).to_owned(),
-                    PathBuf::from(format!(r"C:\presets\{name}.toml")),
-                )
-            })
+            .map(|name| ((*name).to_owned(), PathBuf::from(format!(r"C:\presets\{name}.toml"))))
             .collect()
     }
 
     fn menu(files: &[(String, PathBuf)]) -> ShellPlan {
-        let presets: Vec<MenuPreset<'_>> = files
-            .iter()
-            .map(|(name, file)| MenuPreset { name, file })
-            .collect();
+        let presets: Vec<MenuPreset<'_>> = files.iter().map(|(name, file)| MenuPreset { name, file }).collect();
         // Not hoisted (P122), so the cascade holds all three fixed items and
         // the tests below can speak about one store; the hoisted layout has
         // tests of its own.
@@ -807,9 +782,7 @@ mod tests {
         let last_container = plan
             .steps
             .iter()
-            .rposition(
-                |s| matches!(s, Step::Set { key, .. } if key.contains("RenameIt.ContextMenu")),
-            )
+            .rposition(|s| matches!(s, Step::Set { key, .. } if key.contains("RenameIt.ContextMenu")))
             .expect("and the items they point at");
         assert!(last_container < first_root);
     }
@@ -851,14 +824,10 @@ mod tests {
         assert!(
             sets(&plan)
                 .iter()
-                .all(|(key, _, _)| !key.contains("RenameIt.ContextMenu")
-                    && !key.contains(r"Directory\Background")),
+                .all(|(key, _, _)| !key.contains("RenameIt.ContextMenu") && !key.contains(r"Directory\Background")),
             "no containers, and nothing on the background"
         );
-        assert!(
-            value(&plan, root, VERSION_VALUE).is_some(),
-            "still reads as installed"
-        );
+        assert!(value(&plan, root, VERSION_VALUE).is_some(), "still reads as installed");
     }
 
     /// Two entries on files make a submenu there, while the background, where
@@ -874,11 +843,7 @@ mod tests {
             },
         );
         assert_eq!(
-            value(
-                &plan,
-                r"AllFilesystemObjects\shell\RenameIt",
-                "ExtendedSubCommandsKey"
-            ),
+            value(&plan, r"AllFilesystemObjects\shell\RenameIt", "ExtendedSubCommandsKey"),
             Some(&Value::Sz(ITEMS_CONTAINER.into()))
         );
         assert_eq!(
@@ -942,11 +907,7 @@ mod tests {
                 "{menu:?}"
             );
             assert_eq!(
-                value(
-                    &plan,
-                    r"AllFilesystemObjects\shell\RenameIt",
-                    "MultiSelectModel"
-                ),
+                value(&plan, r"AllFilesystemObjects\shell\RenameIt", "MultiSelectModel"),
                 Some(&Value::Sz("Player".into()))
             );
         }
@@ -966,8 +927,7 @@ mod tests {
         );
         for (key, _, _) in sets(&plan) {
             assert!(
-                key.ends_with("RenameIt.FreeSelect")
-                    || key.ends_with(r"RenameIt.FreeSelect\command"),
+                key.ends_with("RenameIt.FreeSelect") || key.ends_with(r"RenameIt.FreeSelect\command"),
                 "{key}"
             );
         }
@@ -983,9 +943,7 @@ mod tests {
         assert!(labels.contains(&"Start from this folder"));
         assert!(labels.contains(&"Copy filenames to clipboard"));
         assert!(
-            !sets(&plan)
-                .iter()
-                .any(|(_, name, _)| *name == "CommandFlags"),
+            !sets(&plan).iter().any(|(_, name, _)| *name == "CommandFlags"),
             "a separator with nothing under it"
         );
     }
@@ -1048,9 +1006,7 @@ mod tests {
         let plan = menu(&files);
         assert!(plan.menu_labels().contains(&"Rock && Roll"));
         assert!(
-            sets(&plan)
-                .iter()
-                .any(|(key, _, _)| key.contains("100_Rock & Roll")),
+            sets(&plan).iter().any(|(key, _, _)| key.contains("100_Rock & Roll")),
             "the key name is not a menu label"
         );
     }
@@ -1076,10 +1032,7 @@ mod tests {
         let plan = menu(&files);
         assert!(plan.menu_labels().contains(&"50% off"));
         for (_, _, value) in sets(&plan) {
-            assert!(
-                matches!(value, Value::Sz(_) | Value::Dword(_)),
-                "no expandable strings"
-            );
+            assert!(matches!(value, Value::Sz(_) | Value::Dword(_)), "no expandable strings");
         }
     }
 
@@ -1114,10 +1067,7 @@ mod tests {
         }
         let labels: Vec<&str> = plan.menu_labels();
         assert_eq!(
-            labels
-                .iter()
-                .filter(|l| **l == "Open in Free Select")
-                .count(),
+            labels.iter().filter(|l| **l == "Open in Free Select").count(),
             1,
             "the item container only"
         );
@@ -1148,10 +1098,7 @@ mod tests {
                 assert!(!command.contains("\"%1\""), "{command}");
             }
             if command.contains("--preset") {
-                assert!(
-                    command.contains("\"C:\\presets\\Tidy up.toml\""),
-                    "{command}"
-                );
+                assert!(command.contains("\"C:\\presets\\Tidy up.toml\""), "{command}");
             }
         }
     }
@@ -1176,10 +1123,7 @@ mod tests {
             let (line, roots) = if inside(key, BACKGROUND_CONTAINER) {
                 (command.replace("%V", r"E:\"), vec![r"E:\"])
             } else {
-                (
-                    command.replace("%1", r#""E:\" "F:\""#),
-                    vec![r"E:\", r"F:\"],
-                )
+                (command.replace("%1", r#""E:\" "F:\""#), vec![r"E:\", r"F:\"])
             };
             let args: Vec<String> = crate::split_verbatim(std::ffi::OsStr::new(&line))
                 .into_iter()
@@ -1238,9 +1182,7 @@ mod tests {
         let plan = menu(&files);
         let items = sets(&plan)
             .iter()
-            .filter(|(key, name, _)| {
-                *name == "MUIVerb" && inside(key, ITEMS_CONTAINER) && key.contains(r"\shell\1")
-            })
+            .filter(|(key, name, _)| *name == "MUIVerb" && inside(key, ITEMS_CONTAINER) && key.contains(r"\shell\1"))
             .count();
         assert_eq!(items, MAX_PRESETS);
     }
@@ -1396,9 +1338,7 @@ mod tests {
         let marked = sets(&plan)
             .iter()
             .filter(|(key, name, value)| {
-                key.ends_with(&format!(r"\{VERB}"))
-                    && *name == VERSION_VALUE
-                    && **value == Value::Dword(MENU_VERSION)
+                key.ends_with(&format!(r"\{VERB}")) && *name == VERSION_VALUE && **value == Value::Dword(MENU_VERSION)
             })
             .count();
         assert_eq!(marked, CLASSES.len());

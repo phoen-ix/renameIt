@@ -59,11 +59,7 @@ pub fn ui(
             (SourceMode::Browser, "Browser"),
             (SourceMode::FreeSelect, "Free Select"),
         ] {
-            if ui
-                .selectable_label(session.settings.mode == mode, label)
-                .clicked()
-                && session.settings.mode != mode
-            {
+            if ui.selectable_label(session.settings.mode == mode, label).clicked() && session.settings.mode != mode {
                 session.settings.mode = mode;
                 out.relist = true;
             }
@@ -177,10 +173,7 @@ fn browser_controls(
 ) -> SourceBarOutput {
     let mut out = SourceBarOutput::default();
 
-    if ui
-        .button("📂")
-        .on_hover_text("Choose a folder… (F12)")
-        .clicked()
+    if ui.button("📂").on_hover_text("Choose a folder… (F12)").clicked()
         && let Some(dir) = dialogs.pick_folder(&session.settings.dir)
     {
         session.settings.dir = dir;
@@ -196,9 +189,7 @@ fn browser_controls(
             // has no Ui in hand to derive a salted one from.
             .id(address_box()),
     );
-    response
-        .clone()
-        .on_hover_text("Type a path, or press F6 to jump here");
+    response.clone().on_hover_text("Type a path, or press F6 to jump here");
     if response.changed() {
         session.settings.dir = PathBuf::from(path);
     }
@@ -243,11 +234,7 @@ fn browser_controls(
     out
 }
 
-fn free_select_controls(
-    ui: &mut egui::Ui,
-    session: &mut Session,
-    dialogs: &dyn FileDialogs,
-) -> SourceBarOutput {
+fn free_select_controls(ui: &mut egui::Ui, session: &mut Session, dialogs: &dyn FileDialogs) -> SourceBarOutput {
     let out = SourceBarOutput::default();
 
     if ui.button("Add files…").clicked()
@@ -286,9 +273,7 @@ fn filter_extras(ui: &mut egui::Ui, settings: &mut crate::viewmodel::SessionSett
         .add(egui::Button::selectable(active, "▾"))
         .on_hover_text("Exclude, regular expression, whole path, case");
     // The glyph is not a name (P92).
-    toggle.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Button, true, active, "Filter options")
-    });
+    toggle.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, "Filter options"));
     let mut changed = false;
     // Open until a click lands outside it, so a click into the Exclude box
     // does not shut it before a key arrives.
@@ -307,9 +292,7 @@ fn filter_extras(ui: &mut egui::Ui, settings: &mut crate::viewmodel::SessionSett
                     .changed();
             });
             ui.horizontal(|ui| {
-                changed |= ui
-                    .radio_value(&mut settings.filter_regex, false, "Wildcards")
-                    .changed();
+                changed |= ui.radio_value(&mut settings.filter_regex, false, "Wildcards").changed();
                 changed |= ui
                     .radio_value(&mut settings.filter_regex, true, "Regular expression")
                     .changed();
@@ -317,9 +300,7 @@ fn filter_extras(ui: &mut egui::Ui, settings: &mut crate::viewmodel::SessionSett
             changed |= ui
                 .checkbox(&mut settings.filter_whole_path, "Test the whole path")
                 .changed();
-            changed |= ui
-                .checkbox(&mut settings.filter_case, "Match case")
-                .changed();
+            changed |= ui.checkbox(&mut settings.filter_case, "Match case").changed();
         });
     changed
 }

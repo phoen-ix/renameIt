@@ -88,10 +88,7 @@ impl Replace {
     /// `None` means it holds tags — or does not compile, in which case `apply`
     /// is the right place for the error and this is not.
     fn literal_replacement(&self) -> Option<&str> {
-        self.replace
-            .compiled()
-            .ok()
-            .and_then(Template::literal_text)
+        self.replace.compiled().ok().and_then(Template::literal_text)
     }
 
     /// Whether Swap Mode takes effect for this configuration.
@@ -117,10 +114,7 @@ impl Replace {
     /// the card then deletes, which is what its summary says, rather than
     /// silently doing nothing.
     fn swap_applies_with(&self, literal: Option<&str>) -> bool {
-        self.swap
-            && !self.regex
-            && !wildcard::has_wildcards(&self.find)
-            && literal.is_some_and(|text| !text.is_empty())
+        self.swap && !self.regex && !wildcard::has_wildcards(&self.find) && literal.is_some_and(|text| !text.is_empty())
     }
 
     fn spec(&self) -> MatchSpec {
@@ -186,10 +180,7 @@ impl Replace {
         let mut seen = 0usize;
         let mut replaced = 0usize;
 
-        for hit in pattern
-            .find_all(subject)
-            .map_err(|e| OpError::new("replace", e))?
-        {
+        for hit in pattern.find_all(subject).map_err(|e| OpError::new("replace", e))? {
             seen += 1;
             if seen <= self.skip {
                 continue;
@@ -326,11 +317,7 @@ impl NameTransform for Replace {
         // any name. `find` is the engine's cheapest question — no capture
         // groups, no allocation — and `replace_skipping` used to pay for the
         // output string and the translated replacement on every miss.
-        if pattern
-            .find(subject)
-            .map_err(|e| OpError::new("replace", e))?
-            .is_none()
-        {
+        if pattern.find(subject).map_err(|e| OpError::new("replace", e))?.is_none() {
             return Ok(Cow::Borrowed(subject));
         }
         let out = pattern
@@ -547,15 +534,12 @@ impl BatchReplace {
     fn template_error(&self) -> Option<&OpError> {
         self.broken
             .get_or_init(|| {
-                self.rules
-                    .iter()
-                    .filter(|rule| !rule.find.is_empty())
-                    .find_map(|rule| {
-                        rule.replace
-                            .compiled()
-                            .err()
-                            .map(|e| OpError::new("tags", e.to_string()))
-                    })
+                self.rules.iter().filter(|rule| !rule.find.is_empty()).find_map(|rule| {
+                    rule.replace
+                        .compiled()
+                        .err()
+                        .map(|e| OpError::new("tags", e.to_string()))
+                })
             })
             .as_ref()
     }
@@ -597,8 +581,7 @@ pub fn shipped_rules() -> &'static Vec<Replace> {
     static RULES: std::sync::OnceLock<Vec<Replace>> = std::sync::OnceLock::new();
     RULES.get_or_init(|| {
         let text = include_str!("../../data/batch_replace_default.toml");
-        let parsed: ShippedFile =
-            toml::from_str(text).expect("the shipped batch-replace defaults must parse");
+        let parsed: ShippedFile = toml::from_str(text).expect("the shipped batch-replace defaults must parse");
 
         let mut rules: Vec<Replace> = parsed
             .rule
@@ -633,9 +616,7 @@ impl NameTransform for BatchReplace {
     fn needs(&self) -> crate::template::TagNeeds {
         self.rules
             .iter()
-            .fold(crate::template::TagNeeds::NONE, |needs, rule| {
-                needs.union(rule.needs())
-            })
+            .fold(crate::template::TagNeeds::NONE, |needs, rule| needs.union(rule.needs()))
     }
 
     /// Every rule's `<Ask>` slots, once each. Without this a rule holding
@@ -643,8 +624,7 @@ impl NameTransform for BatchReplace {
     /// slots the pipeline declares, and renders an unanswered one as "leave
     /// this name alone" (P33) — so the rule silently did nothing.
     fn asks(&self) -> Vec<crate::run::AskSpec> {
-        let mut asks: Vec<crate::run::AskSpec> =
-            self.rules.iter().flat_map(NameTransform::asks).collect();
+        let mut asks: Vec<crate::run::AskSpec> = self.rules.iter().flat_map(NameTransform::asks).collect();
         asks.sort_by_key(|a| a.slot);
         asks.dedup_by_key(|a| a.slot);
         asks
@@ -702,10 +682,7 @@ mod tests {
 
     #[test]
     fn replacing_underscores_with_spaces_tidies_up_a_filename() {
-        assert_eq!(
-            run(&Replace::new("_", " "), "my_holiday_photo"),
-            "my holiday photo"
-        );
+        assert_eq!(run(&Replace::new("_", " "), "my_holiday_photo"), "my holiday photo");
     }
 
     // --- tags in the replace box (M8) --------------------------------------
@@ -778,10 +755,7 @@ mod tests {
     fn matching_is_case_insensitive_unless_case_sensitive_is_checked() {
         assert_eq!(run(&Replace::new("photo", "P"), "Photo photo"), "P P");
         assert_eq!(
-            run(
-                &Replace::new("photo", "P").case_sensitive(true),
-                "Photo photo"
-            ),
+            run(&Replace::new("photo", "P").case_sensitive(true), "Photo photo"),
             "Photo P"
         );
     }
@@ -789,10 +763,7 @@ mod tests {
     #[test]
     fn wildcards_work_in_the_find_box() {
         // "*" matches zero or more characters.
-        assert_eq!(
-            run(&Replace::new("(*)", ""), "song (live).mp3"),
-            "song .mp3"
-        );
+        assert_eq!(run(&Replace::new("(*)", ""), "song (live).mp3"), "song .mp3");
         // "?" matches exactly one.
         assert_eq!(run(&Replace::new("track ?", "#"), "track 7"), "#");
     }
@@ -840,11 +811,7 @@ mod tests {
         assert_eq!(run(&Replace::new("a", "$1"), "a"), "$1");
         assert_eq!(run(&Replace::new("USD", "$10"), "5 USD"), "5 $10");
         assert_eq!(run(&Replace::new("x", "$$"), "x"), "$$");
-        assert_eq!(
-            run(&Replace::new("a*c", "$1"), "abc"),
-            "$1",
-            "wildcards too"
-        );
+        assert_eq!(run(&Replace::new("a*c", "$1"), "abc"), "$1", "wildcards too");
         // Beside a tag, with swap on and off: the same card, the same answer.
         assert_eq!(run(&Replace::new("Q", "$1<Parent>"), "Q"), "$1tmp");
         assert_eq!(run(&Replace::new("a", "$5").swap(true), "a"), "$5");

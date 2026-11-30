@@ -202,11 +202,9 @@ fn split_path(raw: &OsStr) -> PathArg {
     if path.is_file() {
         return PathArg::File(raw.to_owned());
     }
-    let wild = path.file_name().is_some_and(|name| {
-        name.as_encoded_bytes()
-            .iter()
-            .any(|b| matches!(b, b'*' | b'?'))
-    });
+    let wild = path
+        .file_name()
+        .is_some_and(|name| name.as_encoded_bytes().iter().any(|b| matches!(b, b'*' | b'?')));
     if !wild {
         return PathArg::Folder(raw.to_owned());
     }
@@ -391,9 +389,7 @@ mod tests {
     }
 
     fn strings(argv: &[OsString]) -> Vec<String> {
-        argv.iter()
-            .map(|a| a.clone().into_string().unwrap())
-            .collect()
+        argv.iter().map(|a| a.clone().into_string().unwrap()).collect()
     }
 
     fn argv(args: &[&str]) -> Vec<String> {
@@ -407,14 +403,7 @@ mod tests {
         let out = argv(&["/p", "/tmp/download/*.*", "/r", "my preset", "/f"]);
         assert_eq!(
             out,
-            [
-                "apply",
-                "/tmp/download",
-                "--pattern",
-                "*.*",
-                "--preset",
-                "my preset"
-            ],
+            ["apply", "/tmp/download", "--pattern", "*.*", "--preset", "my preset"],
             "/f alone is the default, so it adds nothing"
         );
     }
@@ -434,10 +423,7 @@ mod tests {
         assert_eq!(argv(&["/p", &real]), ["preview", &real]);
 
         let masked = format!("{real}/*.mp3");
-        assert_eq!(
-            argv(&["/p", &masked]),
-            ["preview", &real, "--pattern", "*.mp3"]
-        );
+        assert_eq!(argv(&["/p", &masked]), ["preview", &real, "--pattern", "*.mp3"]);
     }
 
     /// An existing file is that file — never its name as a substring filter
@@ -463,19 +449,13 @@ mod tests {
     fn a_missing_folder_is_kept_whole_rather_than_read_as_a_mask() {
         let dir = tempfile::TempDir::new().unwrap();
         let gone = dir.path().join("raw").to_string_lossy().into_owned();
-        assert_eq!(
-            argv(&["/p", &gone, "/r", "tidy"]),
-            ["apply", &gone, "--preset", "tidy"]
-        );
+        assert_eq!(argv(&["/p", &gone, "/r", "tidy"]), ["apply", &gone, "--preset", "tidy"]);
     }
 
     /// A bare mask with no folder in it means the current directory.
     #[test]
     fn a_bare_mask_lists_the_current_directory() {
-        assert_eq!(
-            argv(&["/p", "*.mp3"]),
-            ["preview", ".", "--pattern", "*.mp3"]
-        );
+        assert_eq!(argv(&["/p", "*.mp3"]), ["preview", ".", "--pattern", "*.mp3"]);
     }
 
     /// `/f` and `/d` are additive there; here they are two different flags.
@@ -499,10 +479,7 @@ mod tests {
             ["preview", &real, "--folders"],
             "both means both"
         );
-        assert_eq!(
-            argv(&["/p", &real, "/s"]),
-            ["preview", &real, "--subfolders"]
-        );
+        assert_eq!(argv(&["/p", &real, "/s"]), ["preview", &real, "--subfolders"]);
     }
 
     #[test]
@@ -529,11 +506,7 @@ mod tests {
         let real = dir.path().to_string_lossy().into_owned();
         let out = translate(&line(&["/p", &real, "/x"]));
         assert_eq!(strings(&out.argv[1..]), ["preview", &real]);
-        assert!(
-            out.notes.iter().any(|n| n.contains("/x")),
-            "{:?}",
-            out.notes
-        );
+        assert!(out.notes.iter().any(|n| n.contains("/x")), "{:?}", out.notes);
     }
 
     /// All three spellings of "help" are accepted.
@@ -549,12 +522,7 @@ mod tests {
     /// one is never rewritten.
     #[test]
     fn a_modern_command_line_is_left_alone() {
-        assert!(!looks_legacy(&line(&[
-            "preview",
-            "/tmp",
-            "--pattern",
-            "*.mp3"
-        ])));
+        assert!(!looks_legacy(&line(&["preview", "/tmp", "--pattern", "*.mp3"])));
         assert!(looks_legacy(&line(&["/p", "/tmp"])));
     }
 
@@ -591,10 +559,7 @@ mod tests {
         let b = dir.path().join("b.txt");
         std::fs::write(&a, "").unwrap();
         std::fs::write(&b, "").unwrap();
-        let (a, b) = (
-            a.to_string_lossy().into_owned(),
-            b.to_string_lossy().into_owned(),
-        );
+        let (a, b) = (a.to_string_lossy().into_owned(), b.to_string_lossy().into_owned());
 
         let args = line(&[&a, &b]);
         assert!(looks_legacy(&args));
@@ -626,10 +591,7 @@ mod tests {
         let gone = dir.path().join("gone.txt").to_string_lossy().into_owned();
 
         let args = line(&[&real, &gone]);
-        assert!(
-            looks_legacy(&args),
-            "the first path is real, so this is the old form"
-        );
+        assert!(looks_legacy(&args), "the first path is real, so this is the old form");
         assert_eq!(
             strings(&translate(&args).argv[1..]),
             ["preview", "--file", &real, "--file", &gone]
@@ -643,10 +605,7 @@ mod tests {
         let path = dir.path().to_string_lossy().into_owned();
         let args = line(&[&path, "--verbose"]);
         assert!(looks_legacy(&args));
-        assert_eq!(
-            strings(&translate(&args).argv[1..]),
-            ["preview", &path, "--verbose"]
-        );
+        assert_eq!(strings(&translate(&args).argv[1..]), ["preview", &path, "--verbose"]);
     }
 
     /// A switch at the end of the line, or followed by another switch, has
@@ -658,12 +617,7 @@ mod tests {
         assert_eq!(argv(&["/p", "/s"]), ["preview", "--subfolders"]);
         let translated = translate(&line(&["/r"]));
         assert_eq!(strings(&translated.argv[1..]), ["preview"]);
-        assert!(
-            translated
-                .notes
-                .iter()
-                .any(|n| n.contains("/r needs a value"))
-        );
+        assert!(translated.notes.iter().any(|n| n.contains("/r needs a value")));
     }
 
     /// `/k` with no `/l` has nothing to delete; it is dropped with a note
@@ -717,13 +671,7 @@ mod tests {
         use std::os::unix::ffi::OsStringExt;
 
         let odd = OsString::from_vec(b"/nowhere/caf\xe9".to_vec());
-        let args = vec![
-            "ren-cli".into(),
-            "/p".into(),
-            odd.clone(),
-            "/r".into(),
-            "x".into(),
-        ];
+        let args = vec!["ren-cli".into(), "/p".into(), odd.clone(), "/r".into(), "x".into()];
         assert!(looks_legacy(&args));
         let out = translate(&args);
         assert_eq!(out.argv[2], odd, "a missing folder is kept whole");
@@ -739,14 +687,9 @@ mod tests {
     /// for a legacy line on Windows — the switches after it survive.
     #[test]
     fn a_verbatim_split_line_keeps_the_switches_after_a_trailing_backslash() {
-        let args = ren_platform::split_verbatim(OsStr::new(
-            r#"ren-cli.exe /p "C:\Scripts\" /r "my preset""#,
-        ));
+        let args = ren_platform::split_verbatim(OsStr::new(r#"ren-cli.exe /p "C:\Scripts\" /r "my preset""#));
         let out = strings(&translate(&args).argv[1..]);
         assert_eq!(out[0], "apply", "{out:?}");
-        assert!(
-            out.windows(2).any(|w| w == ["--preset", "my preset"]),
-            "{out:?}"
-        );
+        assert!(out.windows(2).any(|w| w == ["--preset", "my preset"]), "{out:?}");
     }
 }

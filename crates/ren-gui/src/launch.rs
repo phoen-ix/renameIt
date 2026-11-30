@@ -228,10 +228,7 @@ mod tests {
     #[test]
     fn bare_paths_still_mean_what_they_always_did() {
         let launch = parse(argv(&["/tmp/a.txt", "/tmp/b.txt"]));
-        assert_eq!(
-            launch.paths,
-            [PathBuf::from("/tmp/a.txt"), "/tmp/b.txt".into()]
-        );
+        assert_eq!(launch.paths, [PathBuf::from("/tmp/a.txt"), "/tmp/b.txt".into()]);
         assert!(!launch.start_in);
         assert!(!launch.from_shell);
         assert!(launch.preset.is_none());
@@ -241,12 +238,7 @@ mod tests {
     /// P122's *Open in Free Select*.
     #[test]
     fn free_select_is_understood() {
-        let launch = parse(argv(&[
-            "--from-shell",
-            "--free-select",
-            "/tmp/a",
-            "/tmp/b.txt",
-        ]));
+        let launch = parse(argv(&["--from-shell", "--free-select", "/tmp/a", "/tmp/b.txt"]));
         assert!(launch.from_shell && launch.free_select && !launch.start_in);
         assert_eq!(launch.paths.len(), 2);
         assert!(launch.complaint.is_none());
@@ -427,10 +419,7 @@ mod tests {
             split_windows(r#"a "b\\" c"#),
             [OsString::from("a"), r"b\".into(), "c".into()]
         );
-        assert_eq!(
-            split_windows(r#"a "b\" c""#),
-            [OsString::from("a"), r#"b" c"#.into()]
-        );
+        assert_eq!(split_windows(r#"a "b\" c""#), [OsString::from("a"), r#"b" c"#.into()]);
     }
 
     /// **The test this feature rests on.**
@@ -496,10 +485,7 @@ mod tests {
                 // A string prefix, not `Path::starts_with`: this test runs on
                 // Linux, where `C:\pics\a b.jpg` is one component and the
                 // component-wise version is false for every path here.
-                launch
-                    .paths
-                    .iter()
-                    .all(|p| p.to_string_lossy().starts_with(r"C:\pics")),
+                launch.paths.iter().all(|p| p.to_string_lossy().starts_with(r"C:\pics")),
                 "{label}: {:?} from {line}",
                 launch.paths
             );

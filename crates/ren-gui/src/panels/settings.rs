@@ -95,9 +95,7 @@ impl Page {
         match self {
             Self::Appearance | Self::Startup | Self::Updates => "General",
             Self::Columns | Self::Thumbnails | Self::FileSystem => "File list",
-            Self::DefaultOp | Self::BatchReplace | Self::MusicStyles | Self::CasingExceptions => {
-                "New cards"
-            }
+            Self::DefaultOp | Self::BatchReplace | Self::MusicStyles | Self::CasingExceptions => "New cards",
             Self::ShellIntegration | Self::Storage => "This computer",
             Self::Help | Self::About => "RenameIt",
         }
@@ -212,8 +210,7 @@ pub fn ui(ctx: &egui::Context, page: &mut Page, defaults: Defaults<'_>, theme: T
         // rows of tabs are a height the window has to find anyway.
         // Fourteen pages and five headings, so the rail fits without a scroll.
         let rail_rows = Page::ALL.len() as f32 + 5.0 * 1.25;
-        let body_height = crate::theme::modal_body_height(ctx, 132.0)
-            .max(rail_rows * ui.spacing().interact_size.y);
+        let body_height = crate::theme::modal_body_height(ctx, 132.0).max(rail_rows * ui.spacing().interact_size.y);
 
         // Both halves are allocated as exact rects and drawn into with
         // `scope_builder`, rather than `allocate_ui` + a `ScrollArea` that
@@ -224,8 +221,7 @@ pub fn ui(ctx: &egui::Context, page: &mut Page, defaults: Defaults<'_>, theme: T
         // until its top was off the screen. An exact rect has no opinion to
         // feed back.
         ui.horizontal_top(|ui| {
-            let (rail_rect, _) =
-                ui.allocate_exact_size(egui::vec2(RAIL_WIDTH, body_height), egui::Sense::hover());
+            let (rail_rect, _) = ui.allocate_exact_size(egui::vec2(RAIL_WIDTH, body_height), egui::Sense::hover());
             ui.scope_builder(
                 egui::UiBuilder::new()
                     .max_rect(rail_rect)
@@ -256,14 +252,11 @@ pub fn ui(ctx: &egui::Context, page: &mut Page, defaults: Defaults<'_>, theme: T
                         // Every entry gets a right text, empty where there is no
                         // count: a `Button` with one lays its label out left, and
                         // without one centres it, which made the rail ragged.
-                        let button = egui::Button::selectable(selected, candidate.label())
-                            .right_text(
-                                egui::RichText::new(
-                                    count.map_or_else(String::new, |n| n.to_string()),
-                                )
+                        let button = egui::Button::selectable(selected, candidate.label()).right_text(
+                            egui::RichText::new(count.map_or_else(String::new, |n| n.to_string()))
                                 .weak()
                                 .small(),
-                            );
+                        );
                         // Named by the page alone: the count is for the eye.
                         let button = ui
                             .add_sized(egui::vec2(RAIL_WIDTH, ui.spacing().interact_size.y), button)
@@ -278,10 +271,8 @@ pub fn ui(ctx: &egui::Context, page: &mut Page, defaults: Defaults<'_>, theme: T
             // horizontal layout sizes itself to the parent's height, and the
             // parent's height is what this whole block is trying to decide —
             // which is the loop that made the window grow a row per frame.
-            let (rule, _) = ui.allocate_exact_size(
-                egui::vec2(crate::theme::space::SNUG, body_height),
-                egui::Sense::hover(),
-            );
+            let (rule, _) =
+                ui.allocate_exact_size(egui::vec2(crate::theme::space::SNUG, body_height), egui::Sense::hover());
             ui.painter().vline(
                 rule.center().x,
                 rule.y_range(),
@@ -289,8 +280,7 @@ pub fn ui(ctx: &egui::Context, page: &mut Page, defaults: Defaults<'_>, theme: T
             );
 
             let body_width = ui.available_width();
-            let (body_rect, _) =
-                ui.allocate_exact_size(egui::vec2(body_width, body_height), egui::Sense::hover());
+            let (body_rect, _) = ui.allocate_exact_size(egui::vec2(body_width, body_height), egui::Sense::hover());
             ui.scope_builder(
                 egui::UiBuilder::new()
                     .max_rect(body_rect)
@@ -376,12 +366,7 @@ fn page_ui(
             defaults.free_select_folders,
         ),
         Page::Storage => {
-            out.reset = storage_ui(
-                ui,
-                defaults.platform,
-                defaults.journal_dir,
-                defaults.preset_dir,
-            );
+            out.reset = storage_ui(ui, defaults.platform, defaults.journal_dir, defaults.preset_dir);
         }
         Page::Help => help_ui(ui),
         Page::About => crate::panels::about::body(ui, defaults.batches, defaults.newer),
@@ -392,12 +377,7 @@ fn page_ui(
 ///
 /// The mode is stored as it is chosen, and *Update* starts the installer and
 /// closes the window — through `Updates`, which the app polls.
-fn updates_ui(
-    ui: &mut egui::Ui,
-    updates: &mut Updates,
-    platform: &dyn ren_platform::Platform,
-    busy: bool,
-) {
+fn updates_ui(ui: &mut egui::Ui, updates: &mut Updates, platform: &dyn ren_platform::Platform, busy: bool) {
     let note = |ui: &mut egui::Ui, text: String| {
         ui.label(egui::RichText::new(text).weak().small());
     };
@@ -414,10 +394,7 @@ fn updates_ui(
             "There is no update check on {}. New versions are listed on the releases page.",
             platform.name()
         ));
-        ui.hyperlink_to(
-            "Releases",
-            format!("{}/releases", env!("CARGO_PKG_REPOSITORY")),
-        );
+        ui.hyperlink_to("Releases", format!("{}/releases", env!("CARGO_PKG_REPOSITORY")));
         return;
     }
     if updates.policy_off() {
@@ -459,10 +436,7 @@ fn updates_ui(
     ui.horizontal(|ui| {
         let failed = matches!(updates.status(), Status::Failed(_));
         let label = if failed { "Try again" } else { "Check now" };
-        if ui
-            .add_enabled(updates.can_check(), egui::Button::new(label))
-            .clicked()
-        {
+        if ui.add_enabled(updates.can_check(), egui::Button::new(label)).clicked() {
             updates.check_now(crate::viewmodel::update::unix_now());
         }
         let checked = updates
@@ -492,25 +466,15 @@ fn updates_ui(
             ui.label(format!("Downloading RenameIt {version}…"));
         }
         Status::Failed(error) => {
-            ui.label(
-                egui::RichText::new(error)
-                    .color(ui.visuals().error_fg_color)
-                    .small(),
-            );
+            ui.label(egui::RichText::new(error).color(ui.visuals().error_fg_color).small());
         }
         Status::Available(version) | Status::Ready(version) => {
             let ready = matches!(updates.status(), Status::Ready(_));
-            ui.label(
-                egui::RichText::new(format!(
-                    "RenameIt {version} is available. You have {current}."
-                ))
-                .strong(),
-            );
+            ui.label(egui::RichText::new(format!("RenameIt {version} is available. You have {current}.")).strong());
             ui.horizontal(|ui| {
                 if updates.install() == Install::Portable {
                     if ui.button("Open download page").clicked() {
-                        ui.ctx()
-                            .open_url(egui::OpenUrl::new_tab(release_page(version)));
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(release_page(version)));
                     }
                 } else {
                     let label = if ready {
@@ -531,8 +495,7 @@ fn updates_ui(
             if ready {
                 note(
                     ui,
-                    "Downloaded and checked. It will be installed when you close RenameIt."
-                        .to_owned(),
+                    "Downloaded and checked. It will be installed when you close RenameIt.".to_owned(),
                 );
             } else if updates.install() == Install::PerMachine {
                 note(
@@ -688,10 +651,7 @@ fn casing_ui(ui: &mut egui::Ui, rules: &mut CasingRules) {
         .hint("CD")
         .add_label("+ Add word")
         .width(200.0)
-        .defaults(
-            "The list shipped with the app",
-            CasingRules::default().exceptions.words,
-        )
+        .defaults("The list shipped with the app", CasingRules::default().exceptions.words)
         .show(ui, &mut rules.exceptions.words);
 
     ui.add_space(10.0);
@@ -730,11 +690,9 @@ fn display_ui(
     session: &mut SessionSettings,
 ) -> bool {
     ui.label(
-        egui::RichText::new(
-            "Columns in the file list. Drag a column edge in the table itself to resize it.",
-        )
-        .weak()
-        .small(),
+        egui::RichText::new("Columns in the file list. Drag a column edge in the table itself to resize it.")
+            .weak()
+            .small(),
     );
     ui.add_space(6.0);
 
@@ -746,20 +704,14 @@ fn display_ui(
             // Name is the row's identity; a table without it is a list of
             // sizes, so the box that would remove it is disabled rather than
             // silently put back.
-            ui.add_enabled(
-                !is_name,
-                egui::Checkbox::new(&mut column.visible, column.kind.label()),
-            )
-            .on_disabled_hover_text("The name is what identifies a row");
+            ui.add_enabled(!is_name, egui::Checkbox::new(&mut column.visible, column.kind.label()))
+                .on_disabled_hover_text("The name is what identifies a row");
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .add_enabled(
                         index + 1 < count,
-                        crate::widgets::icons::IconButton::new(
-                            crate::widgets::icons::Icon::CaretDown,
-                            "Move down",
-                        ),
+                        crate::widgets::icons::IconButton::new(crate::widgets::icons::Icon::CaretDown, "Move down"),
                     )
                     .clicked()
                 {
@@ -768,10 +720,7 @@ fn display_ui(
                 if ui
                     .add_enabled(
                         index > 0,
-                        crate::widgets::icons::IconButton::new(
-                            crate::widgets::icons::Icon::CaretUp,
-                            "Move up",
-                        ),
+                        crate::widgets::icons::IconButton::new(crate::widgets::icons::Icon::CaretUp, "Move up"),
                     )
                     .clicked()
                 {
@@ -804,9 +753,7 @@ fn display_ui(
 
     ui.checkbox(&mut style.stripes, "Shade every other row");
     // P120: Explorer's order by default.
-    let mut resort = ui
-        .checkbox(&mut session.folders_first, "Folders above files")
-        .changed();
+    let mut resort = ui.checkbox(&mut session.folders_first, "Folders above files").changed();
     resort |= ui
         .checkbox(
             &mut session.natural_sort,
@@ -825,46 +772,42 @@ fn display_ui(
         .weak()
         .small(),
     );
-    egui::Grid::new("double_click")
-        .num_columns(2)
-        .show(ui, |ui| {
-            const FILE: &str = "Double-click on a file";
-            ui.label(FILE);
-            ui.name_inputs(FILE, |ui| {
-                egui::ComboBox::from_id_salt("double_click_file")
-                    .selected_text(match clicks.file {
-                        FileDoubleClick::Rename => "Rename it",
-                        FileDoubleClick::Open => "Open it",
-                        FileDoubleClick::Nothing => "Do nothing",
-                    })
-                    .show_ui(ui, |ui| {
-                        let choice = &mut clicks.file;
-                        ui.selectable_value(choice, FileDoubleClick::Rename, "Rename it");
-                        ui.selectable_value(choice, FileDoubleClick::Open, "Open it")
-                            .on_hover_text("With its default program, as your file manager would");
-                        ui.selectable_value(choice, FileDoubleClick::Nothing, "Do nothing");
-                    })
-            });
-            ui.end_row();
-            const FOLDER: &str = "Double-click on a folder in Free Select";
-            ui.label(FOLDER);
-            ui.name_inputs(FOLDER, |ui| {
-                egui::ComboBox::from_id_salt("double_click_free_select_folder")
-                    .selected_text(match clicks.free_select_folder {
-                        FolderDoubleClick::Nothing => "Do nothing",
-                        FolderDoubleClick::Browse => "Browse into it",
-                    })
-                    .show_ui(ui, |ui| {
-                        let choice = &mut clicks.free_select_folder;
-                        ui.selectable_value(choice, FolderDoubleClick::Nothing, "Do nothing");
-                        ui.selectable_value(choice, FolderDoubleClick::Browse, "Browse into it")
-                            .on_hover_text(
-                                "Leaves Free Select for the folder, as dropping one folder does",
-                            );
-                    })
-            });
-            ui.end_row();
+    egui::Grid::new("double_click").num_columns(2).show(ui, |ui| {
+        const FILE: &str = "Double-click on a file";
+        ui.label(FILE);
+        ui.name_inputs(FILE, |ui| {
+            egui::ComboBox::from_id_salt("double_click_file")
+                .selected_text(match clicks.file {
+                    FileDoubleClick::Rename => "Rename it",
+                    FileDoubleClick::Open => "Open it",
+                    FileDoubleClick::Nothing => "Do nothing",
+                })
+                .show_ui(ui, |ui| {
+                    let choice = &mut clicks.file;
+                    ui.selectable_value(choice, FileDoubleClick::Rename, "Rename it");
+                    ui.selectable_value(choice, FileDoubleClick::Open, "Open it")
+                        .on_hover_text("With its default program, as your file manager would");
+                    ui.selectable_value(choice, FileDoubleClick::Nothing, "Do nothing");
+                })
         });
+        ui.end_row();
+        const FOLDER: &str = "Double-click on a folder in Free Select";
+        ui.label(FOLDER);
+        ui.name_inputs(FOLDER, |ui| {
+            egui::ComboBox::from_id_salt("double_click_free_select_folder")
+                .selected_text(match clicks.free_select_folder {
+                    FolderDoubleClick::Nothing => "Do nothing",
+                    FolderDoubleClick::Browse => "Browse into it",
+                })
+                .show_ui(ui, |ui| {
+                    let choice = &mut clicks.free_select_folder;
+                    ui.selectable_value(choice, FolderDoubleClick::Nothing, "Do nothing");
+                    ui.selectable_value(choice, FolderDoubleClick::Browse, "Browse into it")
+                        .on_hover_text("Leaves Free Select for the folder, as dropping one folder does");
+                })
+        });
+        ui.end_row();
+    });
     resort
 }
 
@@ -921,10 +864,7 @@ fn file_system_ui(ui: &mut egui::Ui, session: &mut SessionSettings) -> bool {
     for (label, flag) in [
         ("Hidden files and folders", &mut session.show_hidden),
         ("System files and folders", &mut session.show_system),
-        (
-            "Write-protected files and folders",
-            &mut session.show_read_only,
-        ),
+        ("Write-protected files and folders", &mut session.show_read_only),
     ] {
         changed |= ui.checkbox(flag, label).changed();
     }
@@ -940,9 +880,7 @@ fn file_system_ui(ui: &mut egui::Ui, session: &mut SessionSettings) -> bool {
             (PatternScope::Files, "Files"),
             (PatternScope::Folders, "Folders"),
         ] {
-            if ui
-                .selectable_label(session.pattern_applies == scope, label)
-                .clicked()
+            if ui.selectable_label(session.pattern_applies == scope, label).clicked()
                 && session.pattern_applies != scope
             {
                 session.pattern_applies = scope;
@@ -990,11 +928,9 @@ fn file_system_ui(ui: &mut egui::Ui, session: &mut SessionSettings) -> bool {
 /// off by default.
 fn startup_ui(ui: &mut egui::Ui, startup: &mut Startup) {
     ui.label(
-        egui::RichText::new(
-            "The app remembers where you were. These are the parts you can tell it to forget.",
-        )
-        .weak()
-        .small(),
+        egui::RichText::new("The app remembers where you were. These are the parts you can tell it to forget.")
+            .weak()
+            .small(),
     );
     ui.add_space(6.0);
 
@@ -1237,10 +1173,7 @@ fn shell_ui(
                     .map(|p| (crate::app::menu_entry_id(p), format!("Preset: {}", p.name))),
             )
             .collect();
-        let shown = entries
-            .iter()
-            .filter(|(id, _)| !hidden.contains(id))
-            .count();
+        let shown = entries.iter().filter(|(id, _)| !hidden.contains(id)).count();
         let mut changed = false;
         for (id, label) in &entries {
             let mut on = !hidden.contains(id);
@@ -1309,10 +1242,7 @@ fn shell_ui(
         Some(error) => {
             // Shown rather than swallowed: the one thing worse than a failed
             // registry write is one the user thinks succeeded.
-            ui.colored_label(
-                ui.visuals().error_fg_color,
-                format!("Could not change it: {error}"),
-            );
+            ui.colored_label(ui.visuals().error_fg_color, format!("Could not change it: {error}"));
             ui.data_mut(|d| d.insert_temp(failure_id, error.clone()));
         }
         None => ui.data_mut(|d| d.remove::<String>(failure_id)),
@@ -1366,11 +1296,7 @@ mod tests {
         fn get_attributes(&self, _: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
             unreachable!()
         }
-        fn set_attributes(
-            &self,
-            _: &Path,
-            _: ren_platform::AttributeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_attributes(&self, _: &Path, _: ren_platform::AttributeChange) -> ren_platform::Result<()> {
             unreachable!()
         }
         fn get_times(&self, _: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
@@ -1392,11 +1318,7 @@ mod tests {
         fn context_menu_installed(&self) -> Option<bool> {
             Some(self.installed)
         }
-        fn set_context_menu(
-            &self,
-            _: bool,
-            menu: &ren_platform::shell::Menu<'_>,
-        ) -> ren_platform::Result<()> {
+        fn set_context_menu(&self, _: bool, menu: &ren_platform::shell::Menu<'_>) -> ren_platform::Result<()> {
             if !self.installed {
                 return Err(ren_platform::PlatformError::CapabilityUnsupported {
                     capability: ren_platform::Capability::ShellContextMenu,
@@ -1494,11 +1416,7 @@ mod tests {
             Default::default(),
         );
         harness.run();
-        for label in [
-            "Copy filenames to clipboard",
-            "Open in Free Select",
-            "Preset: Tidy",
-        ] {
+        for label in ["Copy filenames to clipboard", "Open in Free Select", "Preset: Tidy"] {
             harness.get_by_label(label).click();
             harness.run();
         }
@@ -1510,10 +1428,7 @@ mod tests {
 
         harness.get_by_label("Start from this folder").click();
         harness.run();
-        assert!(
-            !harness.state().contains("start-here"),
-            "the last entry stays"
-        );
+        assert!(!harness.state().contains("start-here"), "the last entry stays");
     }
 
     /// P122: the multi-selection choice rewrites the menu, and needs the
@@ -1526,22 +1441,12 @@ mod tests {
         };
         let mut harness = egui_kittest::Harness::new_ui_state(
             |ui, (hidden, hoist): &mut (std::collections::BTreeSet<String>, bool)| {
-                shell_ui(
-                    ui,
-                    &platform,
-                    &[],
-                    &mut None,
-                    hidden,
-                    hoist,
-                    &mut Default::default(),
-                )
+                shell_ui(ui, &platform, &[], &mut None, hidden, hoist, &mut Default::default())
             },
             (Default::default(), true),
         );
         harness.run();
-        harness
-            .get_by_label("Show the same menu as for one item")
-            .click();
+        harness.get_by_label("Show the same menu as for one item").click();
         harness.run();
         assert!(!harness.state().1);
         assert_eq!(*platform.hoisted.lock().unwrap(), Some(false));
@@ -1550,9 +1455,7 @@ mod tests {
         harness.run();
         harness.run();
         assert!(
-            harness
-                .query_by_label("Show the same menu as for one item")
-                .is_some(),
+            harness.query_by_label("Show the same menu as for one item").is_some(),
             "still shown, only disabled"
         );
     }

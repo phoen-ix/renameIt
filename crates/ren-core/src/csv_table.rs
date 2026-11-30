@@ -76,9 +76,7 @@ impl CsvTable {
 
     /// What every new-name value between them costs.
     pub fn needs(&self) -> TagNeeds {
-        self.rows
-            .values()
-            .fold(TagNeeds::NONE, |acc, t| acc.union(t.needs()))
+        self.rows.values().fold(TagNeeds::NONE, |acc, t| acc.union(t.needs()))
     }
 
     /// Every `<Ask>` slot in the file, so the run can collect them before
@@ -146,10 +144,10 @@ fn new_file_part(value: &str) -> &str {
 
 /// CP1252 for the 0x80–0x9F range; everything else is Latin-1, i.e. identity.
 const CP1252_HIGH: [char; 32] = [
-    '\u{20AC}', '\u{FFFD}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}', '\u{2021}',
-    '\u{02C6}', '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{FFFD}', '\u{017D}', '\u{FFFD}',
-    '\u{FFFD}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}',
-    '\u{02DC}', '\u{2122}', '\u{0161}', '\u{203A}', '\u{0153}', '\u{FFFD}', '\u{017E}', '\u{0178}',
+    '\u{20AC}', '\u{FFFD}', '\u{201A}', '\u{0192}', '\u{201E}', '\u{2026}', '\u{2020}', '\u{2021}', '\u{02C6}',
+    '\u{2030}', '\u{0160}', '\u{2039}', '\u{0152}', '\u{FFFD}', '\u{017D}', '\u{FFFD}', '\u{FFFD}', '\u{2018}',
+    '\u{2019}', '\u{201C}', '\u{201D}', '\u{2022}', '\u{2013}', '\u{2014}', '\u{02DC}', '\u{2122}', '\u{0161}',
+    '\u{203A}', '\u{0153}', '\u{FFFD}', '\u{017E}', '\u{0178}',
 ];
 
 /// UTF-8 if it is valid, CP1252 if it is not.
@@ -202,9 +200,7 @@ fn utf16(bytes: &[u8]) -> Result<Option<String>, CsvError> {
             }
         })
         .collect();
-    String::from_utf16(&units)
-        .map(Some)
-        .map_err(|_| malformed())
+    String::from_utf16(&units).map(Some).map_err(|_| malformed())
 }
 
 fn parse(path: &Path, options: CsvOptions) -> Result<CsvTable, CsvError> {
@@ -255,17 +251,11 @@ fn parse(path: &Path, options: CsvOptions) -> Result<CsvTable, CsvError> {
         })?;
         let line = record.position().map_or(0, csv::Position::line);
 
-        if record
-            .iter()
-            .any(|f| f.contains(&b'\n') || f.contains(&b'\r'))
-        {
+        if record.iter().any(|f| f.contains(&b'\n') || f.contains(&b'\r')) {
             return Err(CsvError::NewlineInData { line });
         }
 
-        let (Some(old), Some(new)) = (
-            record.get(options.old_column - 1),
-            record.get(options.new_column - 1),
-        ) else {
+        let (Some(old), Some(new)) = (record.get(options.old_column - 1), record.get(options.new_column - 1)) else {
             continue;
         };
 
@@ -277,11 +267,7 @@ fn parse(path: &Path, options: CsvOptions) -> Result<CsvTable, CsvError> {
             continue;
         }
 
-        let key = if options.case_sensitive {
-            old
-        } else {
-            fold(&old)
-        };
+        let key = if options.case_sensitive { old } else { fold(&old) };
         // Where the old-name column repeats a name, the first row wins.
         rows.entry(key).or_insert_with(|| TextTemplate::new(new));
     }
@@ -511,10 +497,7 @@ mod tests {
         ] {
             std::fs::write(&path, bytes).unwrap();
             assert!(
-                matches!(
-                    parse(&path, comma()),
-                    Err(CsvError::Malformed { line: 0, .. })
-                ),
+                matches!(parse(&path, comma()), Err(CsvError::Malformed { line: 0, .. })),
                 "{bytes:?}"
             );
         }
@@ -551,10 +534,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("list.csv");
         std::fs::write(&path, "a,1\nb,\"two\nlines\"\n").unwrap();
-        assert_eq!(
-            parse(&path, comma()).unwrap_err(),
-            CsvError::NewlineInData { line: 2 }
-        );
+        assert_eq!(parse(&path, comma()).unwrap_err(), CsvError::NewlineInData { line: 2 });
     }
 
     #[test]
@@ -630,10 +610,7 @@ mod tests {
             Err(CsvError::Io { path, .. }) => assert_eq!(path, Path::new("/nowhere/at/all.csv")),
             other => panic!("expected Io, got {other:?}"),
         }
-        assert!(matches!(
-            &*load(Path::new(""), comma()),
-            Err(CsvError::NoFile)
-        ));
+        assert!(matches!(&*load(Path::new(""), comma()), Err(CsvError::NoFile)));
     }
 
     /// The point of the process-wide cache: the same file and options give the
@@ -666,11 +643,7 @@ mod tests {
         assert!(t.asks().is_empty());
 
         let asking = table("a,<Ask-2>\nb,<Ask-2>\n", comma());
-        assert_eq!(
-            asking.asks().len(),
-            1,
-            "the same slot twice is one question"
-        );
+        assert_eq!(asking.asks().len(), 1, "the same slot twice is one question");
         assert_eq!(asking.asks()[0].slot, 2);
     }
 }

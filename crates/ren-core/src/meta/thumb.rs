@@ -92,15 +92,9 @@ pub fn fit(source: (u32, u32), max_edge: u32) -> (u32, u32) {
         return (w, h);
     }
     if w >= h {
-        (
-            max_edge,
-            ((h as u64 * max_edge as u64) / w as u64).max(1) as u32,
-        )
+        (max_edge, ((h as u64 * max_edge as u64) / w as u64).max(1) as u32)
     } else {
-        (
-            ((w as u64 * max_edge as u64) / h as u64).max(1) as u32,
-            max_edge,
-        )
+        (((w as u64 * max_edge as u64) / h as u64).max(1) as u32, max_edge)
     }
 }
 
@@ -122,8 +116,7 @@ pub fn thumbnail(path: &Path, max_edge: u32) -> Result<Thumbnail, NoThumbnail> {
     // and this runs on a worker whose death would not look like a crash — it
     // would look like every later `settle()` stalling for its full deadline
     // (P75). A caught panic is just another file without a picture.
-    let decoded =
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| decode(path, len, max_edge)));
+    let decoded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| decode(path, len, max_edge)));
 
     match decoded {
         Ok(result) => {
@@ -216,9 +209,7 @@ fn decode(path: &Path, len: u64, max_edge: u32) -> Result<Thumbnail, NoThumbnail
     // allocates *internally*, which is not the output buffer and is not
     // something the two gates above see. An undemonstrated guard on a security
     // boundary is worth its line; pretending it is tested would not be.
-    decoder
-        .set_limits(limits)
-        .map_err(too_large_or_unreadable)?;
+    decoder.set_limits(limits).map_err(too_large_or_unreadable)?;
 
     // Read before the pixels, because `from_decoder` consumes it. JPEG and TIFF
     // are the two of our six formats that carry one.
@@ -348,11 +339,7 @@ mod tests {
 
         let thumb = thumbnail(&path, 64).expect("a readable png");
         assert_eq!((thumb.width, thumb.height), (64, 16));
-        assert_eq!(
-            thumb.rgba.len(),
-            64 * 16 * 4,
-            "RGBA whatever the file stored"
-        );
+        assert_eq!(thumb.rgba.len(), 64 * 16 * 4, "RGBA whatever the file stored");
         assert_eq!(thumb.bytes(), thumb.rgba.len());
     }
 
@@ -362,11 +349,7 @@ mod tests {
     fn a_bilevel_source_still_comes_back_rgba() {
         let _counting = counting();
         let dir = TempDir::new().unwrap();
-        let path = write(
-            &dir,
-            "scan.tiff",
-            &super::super::testing::image::bilevel_tiff(),
-        );
+        let path = write(&dir, "scan.tiff", &super::super::testing::image::bilevel_tiff());
 
         let thumb = thumbnail(&path, 64).expect("a readable tiff");
         assert_eq!(thumb.rgba.len() as u32, thumb.width * thumb.height * 4);
@@ -407,10 +390,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let mut bytes = Vec::new();
         image::GrayImage::new(64, 64)
-            .write_to(
-                &mut std::io::Cursor::new(&mut bytes),
-                image::ImageFormat::Png,
-            )
+            .write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
             .unwrap();
         bytes.truncate(bytes.len() * 6 / 10);
 
@@ -498,10 +478,7 @@ mod tests {
             &super::super::testing::image::jpeg_rotated(40, 20, 1),
         );
         let thumb = thumbnail(&upright, 64).expect("a readable jpeg");
-        assert!(
-            thumb.width > thumb.height,
-            "landscape stays landscape: {thumb:?}"
-        );
+        assert!(thumb.width > thumb.height, "landscape stays landscape: {thumb:?}");
 
         let turned = write(
             &dir,
@@ -509,10 +486,7 @@ mod tests {
             &super::super::testing::image::jpeg_rotated(40, 20, 6),
         );
         let thumb = thumbnail(&turned, 64).expect("a readable jpeg");
-        assert!(
-            thumb.height > thumb.width,
-            "a quarter turn swaps them: {thumb:?}"
-        );
+        assert!(thumb.height > thumb.width, "a quarter turn swaps them: {thumb:?}");
     }
 
     /// `image`'s JPEG decoder holds the whole file in memory before the
@@ -523,11 +497,7 @@ mod tests {
     fn a_jpeg_larger_than_the_decode_budget_is_refused_unread() {
         let _counting = counting();
         let dir = TempDir::new().unwrap();
-        let path = write(
-            &dir,
-            "huge.jpg",
-            &super::super::testing::image::jpeg_rotated(40, 20, 1),
-        );
+        let path = write(&dir, "huge.jpg", &super::super::testing::image::jpeg_rotated(40, 20, 1));
         // Sparse: the length is real and the disk is not spent.
         std::fs::OpenOptions::new()
             .write(true)
@@ -550,9 +520,7 @@ mod tests {
         let path = write(
             &dir,
             "junk.tiff",
-            &[
-                0x49, 0x49, 0x2a, 0x00, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0,
-            ],
+            &[0x49, 0x49, 0x2a, 0x00, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0],
         );
 
         let refusals = refusals_so_far();

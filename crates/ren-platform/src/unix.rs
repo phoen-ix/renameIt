@@ -18,8 +18,8 @@ use std::process::Command;
 use filetime::FileTime;
 
 use crate::{
-    AttributeChange, Capability, CaseProbeCache, CaseSensitivity, FileAttributes, FileTimes,
-    NamingRules, Platform, PlatformError, Result, TimeChange, read_times, visibility::is_dotfile,
+    AttributeChange, Capability, CaseProbeCache, CaseSensitivity, FileAttributes, FileTimes, NamingRules, Platform,
+    PlatformError, Result, TimeChange, read_times, visibility::is_dotfile,
 };
 
 const PLATFORM: &str = "Linux/Unix";
@@ -99,8 +99,7 @@ mod mounts {
             if self.load().is_some_and(|current| same(current, &table)) {
                 return;
             }
-            self.current
-                .store(Box::into_raw(Box::new(table)), Ordering::Release);
+            self.current.store(Box::into_raw(Box::new(table)), Ordering::Release);
         }
     }
 
@@ -176,9 +175,10 @@ mod mounts {
             .filter_map(|(mount, dos)| {
                 if *dos {
                     Some((mount.clone(), &naming::WINDOWS))
-                } else if mounts.iter().any(|(other, other_dos)| {
-                    *other_dos && mount != other && mount.starts_with(other)
-                }) {
+                } else if mounts
+                    .iter()
+                    .any(|(other, other_dos)| *other_dos && mount != other && mount.starts_with(other))
+                {
                     Some((mount.clone(), &naming::POSIX))
                 } else {
                     None
@@ -197,10 +197,7 @@ mod mounts {
                 continue;
             }
             let digits: String = chars.clone().take(3).collect();
-            match u32::from_str_radix(&digits, 8)
-                .ok()
-                .and_then(char::from_u32)
-            {
+            match u32::from_str_radix(&digits, 8).ok().and_then(char::from_u32) {
                 Some(decoded) if digits.len() == 3 => {
                     out.push(decoded);
                     for _ in 0..3 {
@@ -233,10 +230,7 @@ mod mounts {
 
     /// The deepest mount point that is a prefix of `path` wins — `/mnt/stick`
     /// has to beat `/`, or every path on the machine takes the root's rules.
-    fn longest_match(
-        table: &[(PathBuf, &'static NamingRules)],
-        path: &Path,
-    ) -> Option<&'static NamingRules> {
+    fn longest_match(table: &[(PathBuf, &'static NamingRules)], path: &Path) -> Option<&'static NamingRules> {
         table
             .iter()
             .filter(|(mount, _)| path.starts_with(mount))
@@ -302,10 +296,8 @@ host:/export /mnt/net nfs4 rw 0 0
         #[test]
         fn a_name_legal_on_ext4_is_refused_on_a_fat_stick() {
             let table = parse(SAMPLE);
-            let on_stick =
-                longest_match(&table, Path::new("/mnt/photos/holiday")).unwrap_or(&naming::POSIX);
-            let at_home =
-                longest_match(&table, Path::new("/home/mk/holiday")).unwrap_or(&naming::POSIX);
+            let on_stick = longest_match(&table, Path::new("/mnt/photos/holiday")).unwrap_or(&naming::POSIX);
+            let at_home = longest_match(&table, Path::new("/home/mk/holiday")).unwrap_or(&naming::POSIX);
             assert!(on_stick.validate_component("what?.txt").is_err());
             assert!(at_home.validate_component("what?.txt").is_ok());
         }
@@ -324,10 +316,7 @@ host:/export /mnt/net nfs4 rw 0 0
             cache.store(parse(SAMPLE));
             let later = cache.load().unwrap();
             assert_eq!(later.len(), 4, "the card mounted in between");
-            assert!(
-                first.is_empty(),
-                "and what an earlier lookup holds is intact"
-            );
+            assert!(first.is_empty(), "and what an earlier lookup holds is intact");
 
             cache.store(parse(SAMPLE));
             assert!(
@@ -376,9 +365,7 @@ fn is_case_only_alias(from: &Path, to: &Path) -> bool {
 fn fold_equal(a: &OsStr, b: &OsStr) -> bool {
     match (a.to_str(), b.to_str()) {
         (Some(a), Some(b)) => a.to_lowercase() == b.to_lowercase(),
-        _ => a
-            .as_encoded_bytes()
-            .eq_ignore_ascii_case(b.as_encoded_bytes()),
+        _ => a.as_encoded_bytes().eq_ignore_ascii_case(b.as_encoded_bytes()),
     }
 }
 
@@ -430,17 +417,10 @@ fn rename_noreplace(from: &Path, to: &Path) -> Result<()> {
     match renameat2_noreplace(from, to) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            Err(PlatformError::TargetExists {
-                path: to.to_path_buf(),
-            })
+            Err(PlatformError::TargetExists { path: to.to_path_buf() })
         }
         // The filesystem, or a kernel older than 3.15, does not do the flag.
-        Err(e)
-            if matches!(
-                e.raw_os_error(),
-                Some(libc::EINVAL | libc::ENOSYS | libc::EOPNOTSUPP)
-            ) =>
-        {
+        Err(e) if matches!(e.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS | libc::EOPNOTSUPP)) => {
             link_then_unlink(from, to)
         }
         Err(e) => Err(PlatformError::io(from, e)),
@@ -502,9 +482,7 @@ fn link_then_unlink(from: &Path, to: &Path) -> Result<()> {
                 };
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                return Err(PlatformError::TargetExists {
-                    path: to.to_path_buf(),
-                });
+                return Err(PlatformError::TargetExists { path: to.to_path_buf() });
             }
             Err(_) => {}
         }
@@ -517,9 +495,7 @@ fn link_then_unlink(from: &Path, to: &Path) -> Result<()> {
 /// is replaced. Only reached where nothing atomic is available.
 fn probe_then_rename(from: &Path, to: &Path) -> Result<()> {
     if to.symlink_metadata().is_ok() {
-        return Err(PlatformError::TargetExists {
-            path: to.to_path_buf(),
-        });
+        return Err(PlatformError::TargetExists { path: to.to_path_buf() });
     }
     std::fs::rename(from, to).map_err(|e| PlatformError::io(from, e))
 }
@@ -554,9 +530,7 @@ impl Platform for UnixPlatform {
             if is_case_only_alias(from, to) {
                 return rename_through_temp(from, to);
             }
-            return Err(PlatformError::TargetExists {
-                path: to.to_path_buf(),
-            });
+            return Err(PlatformError::TargetExists { path: to.to_path_buf() });
         }
         rename_noreplace(from, to)
     }
@@ -564,9 +538,7 @@ impl Platform for UnixPlatform {
     fn replace_file(&self, temp: &Path, target: &Path) -> Result<()> {
         // Refused when there is nothing to replace, as `ReplaceFileW` is, so
         // the two platforms agree on what the call means.
-        target
-            .symlink_metadata()
-            .map_err(|e| PlatformError::io(target, e))?;
+        target.symlink_metadata().map_err(|e| PlatformError::io(target, e))?;
         std::fs::rename(temp, target).map_err(|e| PlatformError::io(temp, e))
     }
 
@@ -603,11 +575,7 @@ impl Platform for UnixPlatform {
         // what undo does. Clearing grants the owner and nobody else, so the
         // common 0644 and 0755 restore exactly and the error, when there is
         // one, is always in the narrowing direction.
-        let next = if read_only {
-            mode & !0o222
-        } else {
-            mode | 0o200
-        };
+        let next = if read_only { mode & !0o222 } else { mode | 0o200 };
         if next == mode {
             return Ok(());
         }
@@ -622,8 +590,7 @@ impl Platform for UnixPlatform {
                 platform: PLATFORM,
             });
         }
-        std::fs::set_permissions(path, PermissionsExt::from_mode(next))
-            .map_err(|e| PlatformError::io(path, e))
+        std::fs::set_permissions(path, PermissionsExt::from_mode(next)).map_err(|e| PlatformError::io(path, e))
     }
 
     fn get_times(&self, path: &Path) -> Result<FileTimes> {
@@ -647,29 +614,27 @@ impl Platform for UnixPlatform {
         if md.file_type().is_symlink() {
             // The link's own times. There is no "leave this one alone" for a
             // link, so the stamp not asked for is written back as it is.
-            let accessed = change.accessed.map_or_else(
-                || FileTime::from_last_access_time(&md),
-                FileTime::from_system_time,
-            );
+            let accessed = change
+                .accessed
+                .map_or_else(|| FileTime::from_last_access_time(&md), FileTime::from_system_time);
             let modified = change.modified.map_or_else(
                 || FileTime::from_last_modification_time(&md),
                 FileTime::from_system_time,
             );
-            return filetime::set_symlink_file_times(path, accessed, modified)
-                .map_err(|e| PlatformError::io(path, e));
+            return filetime::set_symlink_file_times(path, accessed, modified).map_err(|e| PlatformError::io(path, e));
         }
         match (change.accessed, change.modified) {
             (None, None) => Ok(()),
-            (Some(a), None) => filetime::set_file_atime(path, FileTime::from_system_time(a))
-                .map_err(|e| PlatformError::io(path, e)),
-            (None, Some(m)) => filetime::set_file_mtime(path, FileTime::from_system_time(m))
-                .map_err(|e| PlatformError::io(path, e)),
-            (Some(a), Some(m)) => filetime::set_file_times(
-                path,
-                FileTime::from_system_time(a),
-                FileTime::from_system_time(m),
-            )
-            .map_err(|e| PlatformError::io(path, e)),
+            (Some(a), None) => {
+                filetime::set_file_atime(path, FileTime::from_system_time(a)).map_err(|e| PlatformError::io(path, e))
+            }
+            (None, Some(m)) => {
+                filetime::set_file_mtime(path, FileTime::from_system_time(m)).map_err(|e| PlatformError::io(path, e))
+            }
+            (Some(a), Some(m)) => {
+                filetime::set_file_times(path, FileTime::from_system_time(a), FileTime::from_system_time(m))
+                    .map_err(|e| PlatformError::io(path, e))
+            }
         }
     }
 
@@ -712,12 +677,10 @@ fn xdg_open(target: &Path, capability: Capability) -> Result<()> {
             });
             Ok(())
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            Err(PlatformError::CapabilityUnsupported {
-                capability,
-                platform: PLATFORM,
-            })
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(PlatformError::CapabilityUnsupported {
+            capability,
+            platform: PLATFORM,
+        }),
         Err(e) => Err(PlatformError::io(target, e)),
     }
 }
@@ -741,11 +704,7 @@ mod tests {
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
             .collect();
-        assert_eq!(
-            names,
-            ["IMG_0001.jpg"],
-            "nothing left under a temporary name"
-        );
+        assert_eq!(names, ["IMG_0001.jpg"], "nothing left under a temporary name");
         assert_eq!(std::fs::read(&to).unwrap(), b"photo");
     }
 

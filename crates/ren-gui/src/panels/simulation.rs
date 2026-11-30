@@ -73,8 +73,7 @@ const NOTHING: &str = "—";
 
 impl SimulationResult {
     pub fn new(plan: &Plan, report: &ApplyReport, entries: &[FileEntry]) -> Self {
-        let listed: HashMap<&Path, &FileEntry> =
-            entries.iter().map(|e| (e.path.as_path(), e)).collect();
+        let listed: HashMap<&Path, &FileEntry> = entries.iter().map(|e| (e.path.as_path(), e)).collect();
         let name = |path: &Path| {
             path.file_name()
                 .map(|n| n.to_string_lossy().into_owned())
@@ -134,19 +133,14 @@ impl SimulationResult {
                 let (before, after) = if self.full_paths && r.kind == Kind::Renamed {
                     (r.from.display().to_string(), r.to.display().to_string())
                 } else if self.full_paths {
-                    (
-                        format!("{}: {}", r.from.display(), r.before),
-                        r.after.clone(),
-                    )
+                    (format!("{}: {}", r.from.display(), r.before), r.after.clone())
                 } else {
                     (r.before.clone(), r.after.clone())
                 };
                 (r, before, after)
             })
             .filter(|(_, before, after)| {
-                needle.is_empty()
-                    || before.to_lowercase().contains(&needle)
-                    || after.to_lowercase().contains(&needle)
+                needle.is_empty() || before.to_lowercase().contains(&needle) || after.to_lowercase().contains(&needle)
             })
             .collect()
     }
@@ -206,10 +200,7 @@ pub fn ui(ctx: &egui::Context, state: &mut SimulationResult) -> Outcome {
             for (show, label) in [
                 (Show::All, format!("All {}", state.rows.len())),
                 (Show::Only(Kind::Renamed), format!("Renamed {renamed}")),
-                (
-                    Show::Only(Kind::Changed),
-                    format!("Other changes {changed}"),
-                ),
+                (Show::Only(Kind::Changed), format!("Other changes {changed}")),
                 (Show::Only(Kind::Failed), format!("Failed {failed}")),
             ] {
                 if ui.selectable_label(state.show == show, label).clicked() {

@@ -171,8 +171,7 @@ impl Thumbs {
         // One frame of grace, not none: the results of a decode land between
         // frames, so anything staged during frame N is drawn in frame N+1.
         let frame = self.frame;
-        self.staged
-            .retain(|_, (staged_at, _)| *staged_at + 1 >= frame);
+        self.staged.retain(|_, (staged_at, _)| *staged_at + 1 >= frame);
     }
 
     /// Takes delivery of anything the threads finished. Needs no context.
@@ -202,10 +201,7 @@ impl Thumbs {
         // maximised once keeps the larger budget for the session; that is a
         // bounded 256 MiB, and the alternative is a budget that shrinks under a
         // viewport still using it.
-        let needed: usize = visible
-            .iter()
-            .map(|key| (key.edge as usize).pow(2) * 4 + 256)
-            .sum();
+        let needed: usize = visible.iter().map(|key| (key.edge as usize).pow(2) * 4 + 256).sum();
         self.cache.reserve_for(needed, CEILING);
 
         let missing: Vec<ThumbKey> = visible
@@ -300,8 +296,7 @@ impl Thumbs {
         if moves.is_empty() {
             return;
         }
-        let destination: HashMap<&PathBuf, &PathBuf> =
-            moves.iter().map(|(from, to)| (from, to)).collect();
+        let destination: HashMap<&PathBuf, &PathBuf> = moves.iter().map(|(from, to)| (from, to)).collect();
         for key in self.cache.keys() {
             if let Some(to) = destination.get(&key.path) {
                 let moved = key.renamed_to((*to).clone());
@@ -434,10 +429,7 @@ mod tests {
         thumbs.begin_frame();
         thumbs.want([key(&path)]);
         thumbs.wait(Duration::from_secs(10));
-        assert!(matches!(
-            thumbs.tile(&ctx, &key(&path)),
-            Some(Tile::None(_))
-        ));
+        assert!(matches!(thumbs.tile(&ctx, &key(&path)), Some(Tile::None(_))));
 
         // The next frame asks for the same thing and must ask the workers for
         // nothing at all.
@@ -456,9 +448,7 @@ mod tests {
     #[test]
     fn asking_twice_for_what_is_already_coming_does_not_restart_it() {
         let dir = tempfile::TempDir::new().unwrap();
-        let paths: Vec<_> = (0..4)
-            .map(|i| picture(dir.path(), &format!("p{i}.jpg")))
-            .collect();
+        let paths: Vec<_> = (0..4).map(|i| picture(dir.path(), &format!("p{i}.jpg"))).collect();
         let wanted: Vec<_> = paths.iter().map(|p| key(p)).collect();
 
         let mut thumbs = thumbs();
@@ -611,8 +601,7 @@ mod tests {
         assert_eq!(bucket(4000), 256, "and it saturates rather than growing");
 
         // The whole of the slider's range costs three decodes, not two hundred.
-        let asked: std::collections::BTreeSet<u32> = (crate::viewmodel::THUMB_MIN
-            ..=crate::viewmodel::THUMB_MAX)
+        let asked: std::collections::BTreeSet<u32> = (crate::viewmodel::THUMB_MIN..=crate::viewmodel::THUMB_MAX)
             .map(bucket)
             .collect();
         assert_eq!(asked.len(), BUCKETS.len());

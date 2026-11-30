@@ -87,11 +87,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Casing) -> bool {
             ))
             .changed();
         if ui
-            .link(if open {
-                "(hide exceptions)"
-            } else {
-                "(edit exceptions)"
-            })
+            .link(if open { "(hide exceptions)" } else { "(edit exceptions)" })
             .on_hover_text("The words this card always spells a fixed way")
             .clicked()
         {
@@ -126,12 +122,9 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Casing) -> bool {
         Form::new("casing_seed").show(ui, |form| {
             changed |= form
                 .row("Seed:", After::Nothing, |row| {
-                    crate::widgets::number::add(
-                        row.ui(),
-                        egui::DragValue::new(&mut op.seed).speed(1.0),
-                    )
-                    .on_hover_text("Random casing is seeded, so the preview and the rename agree.")
-                    .changed()
+                    crate::widgets::number::add(row.ui(), egui::DragValue::new(&mut op.seed).speed(1.0))
+                        .on_hover_text("Random casing is seeded, so the preview and the rename agree.")
+                        .changed()
                 })
                 .inner;
         });

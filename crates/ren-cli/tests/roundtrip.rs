@@ -63,18 +63,11 @@ fn apply_then_undo_round_trips_byte_exactly() {
         "apply failed: {}",
         String::from_utf8_lossy(&applied.stderr)
     );
-    assert!(
-        stdout(&applied).contains("renamed 4 items"),
-        "{}",
-        stdout(&applied)
-    );
+    assert!(stdout(&applied).contains("renamed 4 items"), "{}", stdout(&applied));
 
     let after: Vec<String> = snapshot(dir.path()).into_keys().collect();
     assert!(after.contains(&"one_v2.txt".to_string()), "{after:?}");
-    assert!(
-        after.contains(&"Ünïcödé 🎵_v2.mp3".to_string()),
-        "{after:?}"
-    );
+    assert!(after.contains(&"Ünïcödé 🎵_v2.mp3".to_string()), "{after:?}");
     assert!(after.contains(&"no-extension_v2".to_string()), "{after:?}");
 
     let undone = run(journal.path(), &["undo"]);
@@ -84,11 +77,7 @@ fn apply_then_undo_round_trips_byte_exactly() {
         String::from_utf8_lossy(&undone.stderr)
     );
 
-    assert_eq!(
-        snapshot(dir.path()),
-        before,
-        "the tree did not come back exactly"
-    );
+    assert_eq!(snapshot(dir.path()), before, "the tree did not come back exactly");
 }
 
 #[test]
@@ -115,21 +104,11 @@ fn simulate_reports_the_plan_without_touching_the_disk() {
 
     let output = run(
         journal.path(),
-        &[
-            "apply",
-            &dir.path().to_string_lossy(),
-            "--suffix",
-            "_x",
-            "--simulate",
-        ],
+        &["apply", &dir.path().to_string_lossy(), "--suffix", "_x", "--simulate"],
     );
 
     assert!(output.status.success());
-    assert!(
-        stdout(&output).contains("would rename 2 items"),
-        "{}",
-        stdout(&output)
-    );
+    assert!(stdout(&output).contains("would rename 2 items"), "{}", stdout(&output));
     assert_eq!(snapshot(dir.path()), before);
     assert!(
         std::fs::read_dir(journal.path())
@@ -151,11 +130,7 @@ fn an_empty_suffix_leaves_everything_unchanged_and_writes_no_journal() {
     );
 
     assert!(output.status.success());
-    assert!(
-        stdout(&output).contains("1 unchanged"),
-        "{}",
-        stdout(&output)
-    );
+    assert!(stdout(&output).contains("1 unchanged"), "{}", stdout(&output));
     assert_eq!(snapshot(dir.path()), before);
     assert!(
         std::fs::read_dir(journal.path())
@@ -222,11 +197,7 @@ fn apply_from_a_relative_folder_undoes_from_anywhere() {
         .args(["apply", ".", "--suffix", "_x"])
         .output()
         .unwrap();
-    assert!(
-        applied.status.success(),
-        "{}",
-        String::from_utf8_lossy(&applied.stderr)
-    );
+    assert!(applied.status.success(), "{}", String::from_utf8_lossy(&applied.stderr));
 
     let undone = Command::new(BIN)
         .current_dir(elsewhere.path())
@@ -235,16 +206,8 @@ fn apply_from_a_relative_folder_undoes_from_anywhere() {
         .arg("undo")
         .output()
         .unwrap();
-    assert!(
-        undone.status.success(),
-        "{}",
-        String::from_utf8_lossy(&undone.stderr)
-    );
-    assert_eq!(
-        snapshot(dir.path()),
-        before,
-        "the batch came back where it ran"
-    );
+    assert!(undone.status.success(), "{}", String::from_utf8_lossy(&undone.stderr));
+    assert_eq!(snapshot(dir.path()), before, "the batch came back where it ran");
     assert_eq!(
         snapshot(elsewhere.path()),
         decoy,
@@ -273,23 +236,14 @@ fn a_system_folder_is_refused_by_the_cli_too() {
             .unwrap();
         let err = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(2), "{path}: {err}");
-        assert!(
-            err.contains("/etc"),
-            "{path}: the reason names the folder: {err}"
-        );
+        assert!(err.contains("/etc"), "{path}: the reason names the folder: {err}");
         assert!(err.contains("--allow-system-folders"), "{err}");
     }
 
     // The switch the GUI has, for the user who means it. Preview only.
     let allowed = run(
         journal.path(),
-        &[
-            "preview",
-            "/etc",
-            "--suffix",
-            "_x",
-            "--allow-system-folders",
-        ],
+        &["preview", "/etc", "--suffix", "_x", "--allow-system-folders"],
     );
     assert_ne!(
         allowed.status.code(),
@@ -297,11 +251,7 @@ fn a_system_folder_is_refused_by_the_cli_too() {
         "{}",
         String::from_utf8_lossy(&allowed.stderr)
     );
-    assert!(
-        stdout(&allowed).contains("to rename"),
-        "{}",
-        stdout(&allowed)
-    );
+    assert!(stdout(&allowed).contains("to rename"), "{}", stdout(&allowed));
 }
 
 /// `std::env::args` panics on an argument that is not Unicode — exit 101,
@@ -340,11 +290,7 @@ fn an_argument_that_is_not_unicode_is_a_path_like_any_other() {
         "{}",
         String::from_utf8_lossy(&applied.stderr)
     );
-    assert!(
-        stdout(&applied).contains("left alone"),
-        "{}",
-        stdout(&applied)
-    );
+    assert!(stdout(&applied).contains("left alone"), "{}", stdout(&applied));
     assert!(odd.exists());
 }
 
@@ -384,9 +330,7 @@ fn a_file_named_twice_is_renamed_once() {
 
     let output = run(
         journal.path(),
-        &[
-            "apply", "--suffix", "_x", "--file", &file, "--file", &dotted,
-        ],
+        &["apply", "--suffix", "_x", "--file", &file, "--file", &dotted],
     );
     let err = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{err}");
@@ -407,10 +351,7 @@ fn a_control_character_in_a_name_is_shown_escaped() {
         &["preview", &dir.path().to_string_lossy(), "--suffix", "_x"],
     );
     assert!(output.status.success());
-    assert!(
-        !output.stdout.contains(&0x1b),
-        "no raw escape reaches the terminal"
-    );
+    assert!(!output.stdout.contains(&0x1b), "no raw escape reaches the terminal");
     assert!(!output.stdout.contains(&b'\r'), "and no carriage return");
     assert!(
         stdout(&output).contains("evil\\u{1b}[2K\\rinnocent.txt"),
@@ -456,10 +397,7 @@ fn a_journal_in_use_is_refused_by_undo_and_left_alone_by_recover() {
     })
     .unwrap();
 
-    let undo = run(
-        journal.path(),
-        &["undo", "--txn", &live.path().to_string_lossy()],
-    );
+    let undo = run(journal.path(), &["undo", "--txn", &live.path().to_string_lossy()]);
     let err = String::from_utf8_lossy(&undo.stderr);
     assert_eq!(undo.status.code(), Some(2), "{err}");
     assert!(err.contains("another window"), "{err}");

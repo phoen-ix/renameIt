@@ -28,11 +28,7 @@ use super::cache::{MetaCache, Stamp};
 /// The extension list is a cheap filter, not a correctness claim: it is what
 /// stops a folder of ten thousand text files being opened one by one. The
 /// reader still decides whether what it opened is really what it wanted.
-pub(crate) fn first_inside<T>(
-    dir: &Path,
-    extensions: &[&str],
-    mut read: impl FnMut(&Path) -> Option<T>,
-) -> Option<T> {
+pub(crate) fn first_inside<T>(dir: &Path, extensions: &[&str], mut read: impl FnMut(&Path) -> Option<T>) -> Option<T> {
     let mut candidates: Vec<PathBuf> = std::fs::read_dir(dir)
         .ok()?
         .filter_map(Result::ok)
@@ -141,9 +137,7 @@ mod tests {
         );
         assert_eq!(first_file(dir.path(), false).as_deref(), Some("b"));
 
-        folder
-            .set_modified(mtime + std::time::Duration::from_secs(2))
-            .unwrap();
+        folder.set_modified(mtime + std::time::Duration::from_secs(2)).unwrap();
         assert_eq!(first_file(dir.path(), true).as_deref(), Some("a.txt"));
     }
 
@@ -151,10 +145,7 @@ mod tests {
     fn an_empty_or_unreadable_folder_says_nothing() {
         let dir = TempDir::new().unwrap();
         assert_eq!(first_inside(dir.path(), &["mp3"], |_| Some(())), None);
-        assert_eq!(
-            first_inside(Path::new("/nowhere/at/all"), &["mp3"], |_| Some(())),
-            None
-        );
+        assert_eq!(first_inside(Path::new("/nowhere/at/all"), &["mp3"], |_| Some(())), None);
     }
 }
 

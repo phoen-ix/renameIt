@@ -89,9 +89,7 @@ fn folder_date_at(dir: &Path, stamp: Stamp) -> Option<DateTime> {
     dates().get_or_read(dir, stamp, || {
         // "the first image": the first that actually yields a date, so a
         // thumbnail with no Exif does not veto the photo beside it.
-        candidates_in(dir, stamp)
-            .iter()
-            .find_map(|path| date_of(path))
+        candidates_in(dir, stamp).iter().find_map(|path| date_of(path))
     })
 }
 
@@ -117,9 +115,7 @@ pub fn folder_field_of_entry(entry: &crate::model::FileEntry, name: &str) -> Opt
 }
 
 fn folder_field_at(dir: &Path, stamp: Stamp, name: &str) -> Option<String> {
-    candidates_in(dir, stamp)
-        .iter()
-        .find_map(|path| field_of(path, name))
+    candidates_in(dir, stamp).iter().find_map(|path| field_of(path, name))
 }
 
 /// The images directly inside `dir`, sorted by name, cached on the folder's
@@ -127,22 +123,20 @@ fn folder_field_at(dir: &Path, stamp: Stamp, name: &str) -> Option<String> {
 /// only be stale in the direction of a file that has since appeared (D130).
 fn candidates_in(dir: &Path, stamp: Stamp) -> Arc<[PathBuf]> {
     static CANDIDATES: OnceLock<MetaCache<Arc<[PathBuf]>>> = OnceLock::new();
-    CANDIDATES
-        .get_or_init(Default::default)
-        .get_or_read(dir, stamp, || {
-            let mut names: Vec<PathBuf> = std::fs::read_dir(dir)
-                .ok()
-                .into_iter()
-                .flatten()
-                .filter_map(Result::ok)
-                // A subfolder named `2019.jpg` is not a photograph.
-                .filter(|e| e.file_type().is_ok_and(|t| !t.is_dir()))
-                .map(|e| e.path())
-                .filter(|p| super::folder::has_extension(p, &IMAGE_EXTENSIONS))
-                .collect();
-            names.sort();
-            names.into()
-        })
+    CANDIDATES.get_or_init(Default::default).get_or_read(dir, stamp, || {
+        let mut names: Vec<PathBuf> = std::fs::read_dir(dir)
+            .ok()
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            // A subfolder named `2019.jpg` is not a photograph.
+            .filter(|e| e.file_type().is_ok_and(|t| !t.is_dir()))
+            .map(|e| e.path())
+            .filter(|p| super::folder::has_extension(p, &IMAGE_EXTENSIONS))
+            .collect();
+        names.sort();
+        names.into()
+    })
 }
 
 /// Any Exif field, by the name the standard gives it.
@@ -238,16 +232,8 @@ fn value_text(value: &exif::Value) -> String {
         exif::Value::Double(v) => join(v.iter().map(f64::to_string).collect()),
         // A rational is where `display_value` would write `1/125`. Rendered as
         // a decimal instead, because a slash in a name is a subfolder move.
-        exif::Value::Rational(v) => join(
-            v.iter()
-                .map(|r| ratio(r.num.into(), r.denom.into()))
-                .collect(),
-        ),
-        exif::Value::SRational(v) => join(
-            v.iter()
-                .map(|r| ratio(r.num.into(), r.denom.into()))
-                .collect(),
-        ),
+        exif::Value::Rational(v) => join(v.iter().map(|r| ratio(r.num.into(), r.denom.into())).collect()),
+        exif::Value::SRational(v) => join(v.iter().map(|r| ratio(r.num.into(), r.denom.into())).collect()),
         // Never rendered. A MakerNote is tens of kilobytes of binary and
         // `display_value` would hex-dump the lot into a filename.
         exif::Value::Undefined(..) | exif::Value::Unknown(..) => String::new(),
@@ -324,11 +310,7 @@ fn exif_from<R: std::io::BufRead + std::io::Seek>(reader: &mut R, len: u64) -> O
     }
 
     let mut head = Vec::new();
-    reader
-        .by_ref()
-        .take(TIFF_PREFIX)
-        .read_to_end(&mut head)
-        .ok()?;
+    reader.by_ref().take(TIFF_PREFIX).read_to_end(&mut head).ok()?;
     let whole = (head.len() as u64) < TIFF_PREFIX;
     if let Ok(exif) = exif::Reader::new().read_raw(head) {
         return Some(exif);
@@ -462,19 +444,11 @@ mod tests {
         let digitized = write(
             &dir,
             "b.jpg",
-            &jpeg_with_exif(
-                None,
-                Some("2009:03:18 12:24:51"),
-                Some("2024:01:01 00:00:00"),
-            ),
+            &jpeg_with_exif(None, Some("2009:03:18 12:24:51"), Some("2024:01:01 00:00:00")),
         );
         assert_eq!(date_of(&digitized), Some(at(2009, 3, 18, 12, 24, 51)));
 
-        let only_datetime = write(
-            &dir,
-            "c.jpg",
-            &jpeg_with_exif(None, None, Some("2024:01:01 00:00:00")),
-        );
+        let only_datetime = write(&dir, "c.jpg", &jpeg_with_exif(None, None, Some("2024:01:01 00:00:00")));
         assert_eq!(date_of(&only_datetime), Some(at(2024, 1, 1, 0, 0, 0)));
     }
 
@@ -683,10 +657,7 @@ mod tests {
             served: served.clone(),
         };
         let exif = exif_from(&mut std::io::BufReader::new(raw), len).expect("its Exif");
-        assert!(
-            exif.get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY)
-                .is_some()
-        );
+        assert!(exif.get_field(exif::Tag::DateTimeOriginal, exif::In::PRIMARY).is_some());
         assert!(
             served.get() <= 2 * 1024 * 1024,
             "read {} bytes of a {len}-byte file",

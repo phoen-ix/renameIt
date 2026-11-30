@@ -72,8 +72,8 @@ impl UndoReport {
 /// the one beneath it would move files underneath it
 /// ([`Journal::latest_undoable`]).
 pub fn undo_last(platform: &dyn Platform, journal_dir: &Path) -> Result<UndoReport, ExecError> {
-    let path = Journal::latest_undoable(journal_dir)?
-        .ok_or_else(|| ExecError::NothingToUndo(journal_dir.to_path_buf()))?;
+    let path =
+        Journal::latest_undoable(journal_dir)?.ok_or_else(|| ExecError::NothingToUndo(journal_dir.to_path_buf()))?;
     undo_transaction(&path, platform)
 }
 
@@ -113,10 +113,7 @@ pub fn undo_transaction(path: &Path, platform: &dyn Platform) -> Result<UndoRepo
     Journal::check_understood(path, &lines)?;
     let txn = lines.first().map(|l| l.txn.clone()).unwrap_or_default();
 
-    if lines
-        .iter()
-        .any(|l| matches!(l.record, Record::Undone { .. }))
-    {
+    if lines.iter().any(|l| matches!(l.record, Record::Undone { .. })) {
         return Err(ExecError::NothingToUndo(path.to_path_buf()));
     }
 
@@ -372,10 +369,7 @@ struct Hops {
 
 impl Hops {
     fn new(planned: &HashMap<u64, (PathBuf, PathBuf)>) -> Self {
-        let left_at: HashMap<&Path, u64> = planned
-            .iter()
-            .map(|(seq, (from, _))| (from.as_path(), *seq))
-            .collect();
+        let left_at: HashMap<&Path, u64> = planned.iter().map(|(seq, (from, _))| (from.as_path(), *seq)).collect();
         let temps = planned
             .iter()
             .filter(|(seq, (_, to))| left_at.get(to.as_path()).is_some_and(|later| later > seq))
@@ -472,9 +466,7 @@ fn check_value_staleness(platform: &dyn Platform, act: &Act) -> Result<(), Strin
         (Effect::WriteTags { .. } | Effect::RemoveTags { .. }, _) => {
             Err("the journal records a tag change as undoable, which it never is".to_owned())
         }
-        (Effect::Unknown, _) => {
-            Err("this line was written by a newer version and cannot be checked".to_owned())
-        }
+        (Effect::Unknown, _) => Err("this line was written by a newer version and cannot be checked".to_owned()),
         (Effect::Times(change), Before::Times(before)) => {
             let now = TimeSet::of(platform.get_times(&act.path).map_err(|e| e.to_string())?);
             let expected = TimeSet {
@@ -501,17 +493,10 @@ fn check_value_staleness(platform: &dyn Platform, act: &Act) -> Result<(), Strin
             Ok(())
         }
         (Effect::Attributes(change), Before::Attributes(before)) => {
-            let now = platform
-                .get_attributes(&act.path)
-                .map_err(|e| e.to_string())?;
+            let now = platform.get_attributes(&act.path).map_err(|e| e.to_string())?;
             let after = change.apply_to(before);
             for (wrote, want, now, which) in [
-                (
-                    change.read_only,
-                    after.read_only,
-                    now.read_only,
-                    "read-only",
-                ),
+                (change.read_only, after.read_only, now.read_only, "read-only"),
                 (change.hidden, after.hidden, now.hidden, "hidden"),
                 (change.system, after.system, now.system, "system"),
             ] {
@@ -557,10 +542,7 @@ fn check_staleness(platform: &dyn Platform, from: &Path, to: &Path) -> Result<()
     let rules = platform.naming_rules(to);
     let case_only = rules.fold(&from.to_string_lossy()) == rules.fold(&to.to_string_lossy());
     if !case_only && from.symlink_metadata().is_ok() {
-        return Err(format!(
-            "{} was recreated by something else",
-            from.display()
-        ));
+        return Err(format!("{} was recreated by something else", from.display()));
     }
     Ok(())
 }
@@ -751,10 +733,7 @@ mod tests {
         let report = report.expect("the files moved, so the report comes back");
         assert_eq!(report.restored, [(to, from.clone())]);
         assert!(report.not_recorded.is_some(), "{report:?}");
-        assert!(
-            !report.is_complete(),
-            "an unrecorded undo is not a complete one"
-        );
+        assert!(!report.is_complete(), "an unrecorded undo is not a complete one");
         assert!(from.exists());
     }
 
@@ -773,12 +752,7 @@ mod tests {
             })
             .unwrap();
         journal.write(Record::Completed { seq: 0 }).unwrap();
-        journal
-            .write(Record::Commit {
-                renamed: 0,
-                failed: 0,
-            })
-            .unwrap();
+        journal.write(Record::Commit { renamed: 0, failed: 0 }).unwrap();
         let path = journal.path().to_path_buf();
         drop(journal);
 

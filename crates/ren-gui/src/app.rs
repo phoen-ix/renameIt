@@ -16,14 +16,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::dialogs::{FileDialogs, HostDialogs, NoDialogs};
 use crate::panels::{
-    AskForm, AskOutcome, FileTable, ask, confirm, operation, presets, run_controls, settings,
-    source_bar, visual_assist,
+    AskForm, AskOutcome, FileTable, ask, confirm, operation, presets, run_controls, settings, source_bar, visual_assist,
 };
 use crate::thumbs::Thumbs;
 use crate::viewmodel::update::unix_now;
 use crate::viewmodel::{
-    ApplyWorker, CardId, CardStack, History, ListingWorker, Outcome, PreviewWorker, Session,
-    SessionSettings, UpdateMode, UpdateStatus, Updates, ViewMode,
+    ApplyWorker, CardId, CardStack, History, ListingWorker, Outcome, PreviewWorker, Session, SessionSettings,
+    UpdateMode, UpdateStatus, Updates, ViewMode,
 };
 use crate::widgets::filter_editor::FilterForm;
 use crate::widgets::string_list::tidy;
@@ -486,10 +485,7 @@ pub struct RenameItApp {
 /// (D75 keeps operation structs strict). The raw text goes into `backup_dir`
 /// first, under a name that never replaces an earlier copy, and the status
 /// line says where.
-fn load_persisted(
-    storage: Option<&dyn eframe::Storage>,
-    backup_dir: &Path,
-) -> (Persisted, Option<String>) {
+fn load_persisted(storage: Option<&dyn eframe::Storage>, backup_dir: &Path) -> (Persisted, Option<String>) {
     let Some(storage) = storage else {
         return (Persisted::default(), None);
     };
@@ -527,8 +523,7 @@ fn load_persisted(
 impl RenameItApp {
     pub fn new(ctx: &egui::Context, storage: Option<&dyn eframe::Storage>) -> Self {
         let journal_dir = ren_core::exec::default_journal_dir();
-        let (persisted, unreadable) =
-            load_persisted(storage, journal_dir.parent().unwrap_or(&journal_dir));
+        let (persisted, unreadable) = load_persisted(storage, journal_dir.parent().unwrap_or(&journal_dir));
 
         // A first run seeds the script folder with the nine worked examples.
         // Never overwrites, so an edited script survives an upgrade — and a
@@ -590,11 +585,7 @@ impl RenameItApp {
     /// `headless_with_dialogs` — not a setter, because a platform swapped after
     /// the preview worker already holds one would be two different answers to
     /// the same question.
-    pub fn headless_with_platform(
-        dir: PathBuf,
-        journal_dir: PathBuf,
-        platform: Arc<dyn Platform>,
-    ) -> Self {
+    pub fn headless_with_platform(dir: PathBuf, journal_dir: PathBuf, platform: Arc<dyn Platform>) -> Self {
         Self::headless_inner(dir, journal_dir, Box::new(NoDialogs), platform)
     }
 
@@ -604,11 +595,7 @@ impl RenameItApp {
     /// `NoDialogs` cancels every dialog by design. Which pickers the app has is
     /// a construction-time choice already (see `dialogs`), so this is that same
     /// choice made one step earlier rather than a test-only back door.
-    pub fn headless_with_dialogs(
-        dir: PathBuf,
-        journal_dir: PathBuf,
-        dialogs: Box<dyn FileDialogs>,
-    ) -> Self {
+    pub fn headless_with_dialogs(dir: PathBuf, journal_dir: PathBuf, dialogs: Box<dyn FileDialogs>) -> Self {
         Self::headless_inner(dir, journal_dir, dialogs, ren_platform::host())
     }
 
@@ -658,10 +645,7 @@ impl RenameItApp {
             }
             Some(steps) => CardStack::from_steps(name, steps.clone()),
             // An M3 blob, or none at all — either way, one card.
-            None => CardStack::from_steps(
-                name,
-                vec![(persisted.operation.clone(), persisted.step.clone())],
-            ),
+            None => CardStack::from_steps(name, vec![(persisted.operation.clone(), persisted.step.clone())]),
         }
     }
 
@@ -868,11 +852,7 @@ impl RenameItApp {
         // An editor opened on a file this listing no longer has would sit
         // over nothing, and Enter would have nothing to rename.
         if let Some(edit) = &self.inline_rename
-            && !self
-                .session
-                .entries()
-                .iter()
-                .any(|entry| entry.path == edit.path)
+            && !self.session.entries().iter().any(|entry| entry.path == edit.path)
         {
             self.inline_rename = None;
         }
@@ -881,11 +861,7 @@ impl RenameItApp {
                 self.open_editor_on_the_next_row(Some(path));
             }
             Some(AfterListing::LandOn(path)) => {
-                let back = self
-                    .session
-                    .entries()
-                    .iter()
-                    .position(|entry| entry.path == path);
+                let back = self.session.entries().iter().position(|entry| entry.path == path);
                 self.session.selection.set_lead(back);
                 self.scroll_to = back;
             }
@@ -1158,14 +1134,8 @@ impl RenameItApp {
     /// every update and reinstall — and never for a portable copy, which has
     /// no install record.
     fn first_start_menu(&mut self) {
-        let offered = self
-            .platform
-            .install_record()
-            .is_some_and(|record| record.context_menu);
-        if self.context_menu.is_some()
-            || !offered
-            || self.platform.context_menu_installed() != Some(false)
-        {
+        let offered = self.platform.install_record().is_some_and(|record| record.context_menu);
+        if self.context_menu.is_some() || !offered || self.platform.context_menu_installed() != Some(false) {
             return;
         }
         let (entries, _) = self.presets.list();
@@ -1188,12 +1158,7 @@ impl RenameItApp {
     /// file would empty the New-name column for every other row.
     fn open_editor_on_the_next_row(&mut self, successor: Option<std::path::PathBuf>) {
         let Some(path) = successor else { return };
-        let Some(next) = self
-            .session
-            .entries()
-            .iter()
-            .position(|entry| entry.path == path)
-        else {
+        let Some(next) = self.session.entries().iter().position(|entry| entry.path == path) else {
             return;
         };
         self.session.selection.set_lead(Some(next));
@@ -1383,8 +1348,7 @@ impl RenameItApp {
             casing.rules = self.casing.clone();
         }
         if let OpKind::SetDate(set_date) = &mut op {
-            set_date.date =
-                ren_core::ops::WallClock::from_naive(jiff::ZonedDateTime::now().datetime());
+            set_date.date = ren_core::ops::WallClock::from_naive(jiff::ZonedDateTime::now().datetime());
         }
         op
     }
@@ -1425,10 +1389,7 @@ impl RenameItApp {
 
     pub fn delete_card(&mut self, index: usize) {
         if self.stack.remove(index).is_some() {
-            if self
-                .expanded
-                .is_some_and(|id| self.stack.index_of(id).is_none())
-            {
+            if self.expanded.is_some_and(|id| self.stack.index_of(id).is_none()) {
                 self.expanded = self.stack.cards().first().map(|c| c.id);
             }
             self.needs_preview = true;
@@ -1473,12 +1434,7 @@ impl RenameItApp {
     /// The plan item the table shows on row `index`, if the current plan has
     /// one for the file that is there — the same lookup every cell makes.
     pub fn item_for_row(&self, index: usize) -> Option<&ren_core::PlanItem> {
-        crate::panels::rows::item_of(
-            self.session.entries(),
-            self.preview.plan(),
-            &self.plan_index,
-            index,
-        )
+        crate::panels::rows::item_of(self.session.entries(), self.preview.plan(), &self.plan_index, index)
     }
 
     fn apply_drawer(&mut self, out: presets::DrawerOutput) {
@@ -1733,11 +1689,7 @@ impl RenameItApp {
     /// the plan the *previous* pipeline produced.
     pub fn run_preset(&mut self, path: &Path) {
         self.load_preset(path);
-        if self
-            .status
-            .as_deref()
-            .is_some_and(|s| s.starts_with("Loaded"))
-        {
+        if self.status.as_deref().is_some_and(|s| s.starts_with("Loaded")) {
             self.run_when_ready = true;
         }
     }
@@ -1755,8 +1707,8 @@ impl RenameItApp {
                     .iter()
                     .filter(|entry| entry.name.eq_ignore_ascii_case(new_name))
                     .count();
-                self.status = (sharing > 1)
-                    .then(|| format!("Renamed to “{new_name}” — another preset has that name too"));
+                self.status =
+                    (sharing > 1).then(|| format!("Renamed to “{new_name}” — another preset has that name too"));
             }
             Err(e) => self.status = Some(e.to_string()),
         }
@@ -1764,11 +1716,7 @@ impl RenameItApp {
 
     /// Copies a preset under the first free "(copy)" name, and says which.
     pub fn duplicate_preset(&mut self, path: &Path) {
-        match self
-            .presets
-            .duplicate(path)
-            .and_then(|copy| self.presets.load(&copy))
-        {
+        match self.presets.duplicate(path).and_then(|copy| self.presets.load(&copy)) {
             Ok((copy, _)) => self.status = Some(format!("Duplicated as “{}”", copy.name)),
             Err(e) => self.status = Some(e.to_string()),
         }
@@ -1922,9 +1870,7 @@ impl RenameItApp {
     }
 
     fn unanswered_in(pipeline: &Pipeline, answers: &Answers) -> Option<AskForm> {
-        let wants_clipboard = pipeline
-            .needs()
-            .contains(ren_core::template::TagNeeds::CLIPBOARD);
+        let wants_clipboard = pipeline.needs().contains(ren_core::template::TagNeeds::CLIPBOARD);
         let missing: Vec<_> = pipeline
             .asks()
             .into_iter()
@@ -1944,12 +1890,7 @@ impl RenameItApp {
         let entries: Arc<Vec<FileEntry>> = if self.scoped.len() == self.session.entries().len() {
             self.session.entries().clone()
         } else {
-            Arc::new(
-                self.scoped
-                    .iter()
-                    .map(|&i| self.session.entries()[i].clone())
-                    .collect(),
-            )
+            Arc::new(self.scoped.iter().map(|&i| self.session.entries()[i].clone()).collect())
         };
         let pipeline = self.pipeline();
         // Both of these used to happen once per *frame*, in `unanswered()`,
@@ -1962,8 +1903,7 @@ impl RenameItApp {
         // `RunContext`, which is D28's serial pre-pass, so computing it per
         // frame would be that mistake a third time.
         self.recompute_assist_subject(&pipeline, &entries);
-        self.preview
-            .request(entries, Arc::new(pipeline), self.scoped.clone());
+        self.preview.request(entries, Arc::new(pipeline), self.scoped.clone());
     }
 
     /// Works out the text the strip shows, once per preview generation.
@@ -2142,10 +2082,8 @@ impl RenameItApp {
         use crate::editors::assist::AssistTarget;
 
         let Some(card) = self.expanded else {
-            self.status = Some(
-                "Open an operation first — Visual Assist fills in a position from a filename"
-                    .to_owned(),
-            );
+            self.status =
+                Some("Open an operation first — Visual Assist fills in a position from a filename".to_owned());
             return;
         };
         let Some(index) = self.stack.index_of(card) else {
@@ -2184,11 +2122,7 @@ impl RenameItApp {
     }
 
     /// Opens Visual Assist on a card, as its ⌖ would.
-    pub fn open_visual_assist(
-        &mut self,
-        card: CardId,
-        target: crate::editors::assist::AssistTarget,
-    ) {
+    pub fn open_visual_assist(&mut self, card: CardId, target: crate::editors::assist::AssistTarget) {
         self.point_visual_assist(card, target);
     }
 
@@ -2226,13 +2160,9 @@ impl RenameItApp {
     /// answer behind, and the next run proceeds **without asking** — using an
     /// answer given for a question that is no longer on screen.
     fn forget_stale_answers(&mut self, pipeline: &Pipeline) {
-        let wanted: std::collections::BTreeSet<u8> =
-            pipeline.asks().iter().map(|spec| spec.slot).collect();
+        let wanted: std::collections::BTreeSet<u8> = pipeline.asks().iter().map(|spec| spec.slot).collect();
         self.answers.asks.retain(|slot, _| wanted.contains(slot));
-        if !pipeline
-            .needs()
-            .contains(ren_core::template::TagNeeds::CLIPBOARD)
-        {
+        if !pipeline.needs().contains(ren_core::template::TagNeeds::CLIPBOARD) {
             self.answers.clipboard = None;
         }
     }
@@ -2258,11 +2188,7 @@ impl RenameItApp {
             .scoped
             .iter()
             .zip(&ready.plan.items)
-            .all(|(&entry_index, item)| {
-                entries
-                    .get(entry_index)
-                    .is_some_and(|entry| entry.path == item.source)
-            });
+            .all(|(&entry_index, item)| entries.get(entry_index).is_some_and(|entry| entry.path == item.source));
         if by_position {
             for (position, &entry_index) in ready.scoped.iter().enumerate() {
                 if let Some(slot) = self.plan_index.get_mut(entry_index) {
@@ -2314,8 +2240,7 @@ impl RenameItApp {
         // deferred: a deferred run would wait for the new listing and apply
         // the pipeline a second time to the renamed files.
         if self.session.relist_wanted || self.listing.is_listing() {
-            self.status =
-                Some("The file list is updating — press Rename again in a moment".to_owned());
+            self.status = Some("The file list is updating — press Rename again in a moment".to_owned());
             self.run_when_ready = false;
             return;
         }
@@ -2391,10 +2316,7 @@ impl RenameItApp {
 
     /// Records a run the worker has finished: everything that used to
     /// follow the synchronous `apply`, in the same order.
-    fn finish_run(
-        &mut self,
-        outcome: Result<ren_core::exec::ApplyReport, ren_core::exec::ExecError>,
-    ) {
+    fn finish_run(&mut self, outcome: Result<ren_core::exec::ApplyReport, ren_core::exec::ExecError>) {
         let Some(RunInFlight {
             simulate,
             simulated_plan,
@@ -2416,8 +2338,7 @@ impl RenameItApp {
                 // a run that rewrote two files' tags is the same lie
                 // `blocked_reason` was fixed for a milestone ago — and a file a
                 // script wrote is a third thing again.
-                let mut what =
-                    crate::viewmodel::describe_counts(report.renamed.len(), report.modified());
+                let mut what = crate::viewmodel::describe_counts(report.renamed.len(), report.modified());
                 if !report.wrote.is_empty() {
                     let wrote = ren_core::plural(report.wrote.len(), "file");
                     what = if report.renamed.is_empty() && report.modified() == 0 {
@@ -2558,11 +2479,7 @@ impl RenameItApp {
     }
 
     /// Records an undo the worker has finished.
-    fn finish_undo(
-        &mut self,
-        position: usize,
-        outcome: Result<ren_core::exec::UndoReport, ren_core::exec::ExecError>,
-    ) {
+    fn finish_undo(&mut self, position: usize, outcome: Result<ren_core::exec::UndoReport, ren_core::exec::ExecError>) {
         match outcome {
             Ok(report) => {
                 self.history.record_undo(position, &report);
@@ -2589,11 +2506,7 @@ impl RenameItApp {
             // Nothing was touched; the only question is whether the batch
             // stays on the stack (see `History::undo_failed`).
             Err(e) => {
-                self.status = Some(
-                    self.history
-                        .undo_failed(position, &e)
-                        .unwrap_or_else(|| e.to_string()),
-                );
+                self.status = Some(self.history.undo_failed(position, &e).unwrap_or_else(|| e.to_string()));
             }
         }
     }
@@ -2712,14 +2625,8 @@ impl RenameItApp {
         if self.list_is_updating() {
             return;
         }
-        let Some(index) = self
-            .session
-            .entries()
-            .iter()
-            .position(|entry| entry.path == path)
-        else {
-            self.status =
-                Some("That file is no longer in the list, so nothing was renamed".to_owned());
+        let Some(index) = self.session.entries().iter().position(|entry| entry.path == path) else {
+            self.status = Some("That file is no longer in the list, so nothing was renamed".to_owned());
             return;
         };
         let entry = self.session.entries()[index].clone();
@@ -2802,20 +2709,12 @@ impl RenameItApp {
             // status says what went wrong, and the editor does not move on as
             // though it had worked.
             Ok(report) if !report.failed.is_empty() => {
-                let why = report
-                    .failed
-                    .first()
-                    .map_or("", |(_, error)| error.as_str());
-                self.status = Some(format!(
-                    "Could not rename {} to {new_name}: {why}",
-                    entry.file_name
-                ));
+                let why = report.failed.first().map_or("", |(_, error)| error.as_str());
+                self.status = Some(format!("Could not rename {} to {new_name}: {why}", entry.file_name));
             }
             Ok(report) if simulate => {
                 self.history.record_run(&report, simulate);
-                self.status = Some(format!(
-                    "Simulated: renamed to {new_name} — nothing was written"
-                ));
+                self.status = Some(format!("Simulated: renamed to {new_name} — nothing was written"));
                 // Nothing moved, so the rows are where they were.
                 self.open_editor_on_the_next_row(successor);
             }
@@ -2838,13 +2737,7 @@ impl RenameItApp {
     /// every platform, so the plumbing is testable even though the real
     /// Explorer interaction is not.
     fn handle_drops(&mut self, ctx: &egui::Context) {
-        let dropped: Vec<PathBuf> = ctx.input(|i| {
-            i.raw
-                .dropped_files
-                .iter()
-                .map(|f| f.path().to_path_buf())
-                .collect()
-        });
+        let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
         if !dropped.is_empty() {
             self.session.accept_dropped(dropped);
             self.needs_preview = true;
@@ -2926,9 +2819,7 @@ impl RenameItApp {
         } else if home {
             self.session.selection.jump_to(0, ctrl, shift, &shown)
         } else if end {
-            self.session
-                .selection
-                .jump_to(shown.len() - 1, ctrl, shift, &shown)
+            self.session.selection.jump_to(shown.len() - 1, ctrl, shift, &shown)
         } else {
             return;
         };
@@ -3107,11 +2998,8 @@ impl RenameItApp {
         // window on Windows, and must not start an undo on its way out.
         let keys = ctx.input(|i| {
             let plain = |key| i.modifiers.is_none() && i.key_pressed(key);
-            let command = |key| {
-                !in_number_box
-                    && i.modifiers.matches_exact(egui::Modifiers::COMMAND)
-                    && i.key_pressed(key)
-            };
+            let command =
+                |key| !in_number_box && i.modifiers.matches_exact(egui::Modifiers::COMMAND) && i.key_pressed(key);
             Hotkeys {
                 f2: plain(egui::Key::F2),
                 f4: plain(egui::Key::F4),
@@ -3236,12 +3124,7 @@ impl RenameItApp {
             .iter()
             .next()
             .filter(|_| selection.len() == 1)
-            .filter(|&i| {
-                self.session
-                    .entries()
-                    .get(i)
-                    .is_some_and(|e| e.path == *path)
-            });
+            .filter(|&i| self.session.entries().get(i).is_some_and(|e| e.path == *path));
         let Some(index) = index.filter(|_| self.inline_rename.is_none()) else {
             self.pending_slow_rename = None;
             return;
@@ -3301,8 +3184,7 @@ impl RenameItApp {
                 // copying its names would paste a previous keystroke's
                 // preview somewhere it will be believed.
                 if what.needs_plan() && (self.needs_preview || self.preview.is_stale()) {
-                    self.status =
-                        Some("The preview is still updating — copy again in a moment".to_owned());
+                    self.status = Some("The preview is still updating — copy again in a moment".to_owned());
                     return;
                 }
                 let text = self.rows_as_text(what, &rows);
@@ -3340,13 +3222,9 @@ impl RenameItApp {
             };
             // A row outside the run has no new name; it keeps the one it has,
             // which is what the table shows for it too.
-            let new_name = crate::panels::rows::item_of(
-                self.session.entries(),
-                self.preview.plan(),
-                &self.plan_index,
-                index,
-            )
-            .map_or(entry.file_name.as_str(), |item| item.new_name.as_str());
+            let new_name =
+                crate::panels::rows::item_of(self.session.entries(), self.preview.plan(), &self.plan_index, index)
+                    .map_or(entry.file_name.as_str(), |item| item.new_name.as_str());
 
             match what {
                 CopyWhat::Names => out.push_str(&entry.file_name),
@@ -3441,9 +3319,7 @@ impl RenameItApp {
                         let roll_back = ui.add_enabled(!busy, egui::Button::new("Roll back"));
                         if busy {
                             roll_back.on_disabled_hover_text("A run is still going");
-                        } else if roll_back.clicked()
-                            && !self.jobs.rollback(self.history.unfinished.clone())
-                        {
+                        } else if roll_back.clicked() && !self.jobs.rollback(self.history.unfinished.clone()) {
                             self.status = Some("A run is still going".to_owned());
                         }
                     } else {
@@ -3475,10 +3351,7 @@ impl RenameItApp {
                                     ren_core::meta::write::SCRATCH_PREFIX
                                 )
                             } else {
-                                format!(
-                                    "{name} — {} was interrupted, so it may be under either name",
-                                    flight.op
-                                )
+                                format!("{name} — {} was interrupted, so it may be under either name", flight.op)
                             })
                             .small(),
                         );
@@ -3518,10 +3391,12 @@ impl RenameItApp {
                     match line {
                         LogLine::Renamed { from, to } => ui.label(format!("{from}  →  {to}")),
                         LogLine::Restored { from, to } => ui.label(format!("{from}  ↺  {to}")),
-                        LogLine::Failed { path, error } => ui
-                            .colored_label(ui.visuals().error_fg_color, format!("{path}: {error}")),
-                        LogLine::Skipped { path, reason } => ui
-                            .colored_label(ui.visuals().warn_fg_color, format!("{path}: {reason}")),
+                        LogLine::Failed { path, error } => {
+                            ui.colored_label(ui.visuals().error_fg_color, format!("{path}: {error}"))
+                        }
+                        LogLine::Skipped { path, reason } => {
+                            ui.colored_label(ui.visuals().warn_fg_color, format!("{path}: {reason}"))
+                        }
                         LogLine::Irreversible { path, what } => ui.colored_label(
                             ui.visuals().warn_fg_color,
                             format!("{path}: {what}, so it is still applied"),
@@ -3535,17 +3410,12 @@ impl RenameItApp {
                         // Replacing is warned about; creating is not. The
                         // confirmation already happened — this is the record of
                         // which of the two it turned out to be.
-                        LogLine::Wrote {
-                            path,
-                            replaced: true,
-                        } => ui.colored_label(
+                        LogLine::Wrote { path, replaced: true } => ui.colored_label(
                             ui.visuals().warn_fg_color,
                             format!("replaced {path}, which cannot be undone"),
                         ),
                         LogLine::Wrote { path, .. } => ui.label(format!("wrote {path}")),
-                        LogLine::RemovedFile { path } => {
-                            ui.label(format!("deleted {path}, which the run had written"))
-                        }
+                        LogLine::RemovedFile { path } => ui.label(format!("deleted {path}, which the run had written")),
                         LogLine::RemovedDir { path } => {
                             ui.label(egui::RichText::new(format!("removed folder {path}")).weak())
                         }
@@ -3595,10 +3465,7 @@ impl SelectionCaveat {
     ///   at.
     pub fn for_launch(launch: &crate::launch::Launch) -> Option<Self> {
         let chars = launch.command_line_chars?;
-        if !launch.from_shell
-            || launch.start_in
-            || chars * 5 < ren_platform::SHELL_COMMAND_LINE_LIMIT * 4
-        {
+        if !launch.from_shell || launch.start_in || chars * 5 < ren_platform::SHELL_COMMAND_LINE_LIMIT * 4 {
             return None;
         }
         Some(Self {
@@ -3664,10 +3531,7 @@ pub fn shell_menu<'a>(
 ) -> ren_platform::shell::Menu<'a> {
     use ren_platform::shell::{Fixed, Menu, MenuPreset};
     Menu {
-        fixed: Fixed::ALL
-            .into_iter()
-            .filter(|f| !hidden.contains(f.id()))
-            .collect(),
+        fixed: Fixed::ALL.into_iter().filter(|f| !hidden.contains(f.id())).collect(),
         presets: entries
             .iter()
             .filter(|entry| !hidden.contains(&menu_entry_id(entry)))
@@ -3888,9 +3752,7 @@ impl RenameItApp {
                 default_op: &mut self.default_op,
                 batches: &self.history.batches,
                 newer: match self.updates.status() {
-                    UpdateStatus::Available(version) | UpdateStatus::Ready(version) => {
-                        Some(*version)
-                    }
+                    UpdateStatus::Available(version) | UpdateStatus::Ready(version) => Some(*version),
                     _ => None,
                 },
                 session: &mut self.session.settings,
@@ -4043,9 +3905,7 @@ impl RenameItApp {
             if out.reveal_dir {
                 // Best effort, as the row menu's reveal is: no file manager is
                 // not something to interrupt anything over.
-                let _ = self
-                    .platform
-                    .reveal_in_file_manager(&self.session.settings.dir);
+                let _ = self.platform.reveal_in_file_manager(&self.session.settings.dir);
             }
         });
 
@@ -4203,11 +4063,7 @@ impl RenameItApp {
 
                 let tail_top = ui.cursor().top();
                 ui.add_space(4.0);
-                if ui
-                    .button("+ Add operation")
-                    .on_hover_text("Ctrl+K")
-                    .clicked()
-                {
+                if ui.button("+ Add operation").on_hover_text("Ctrl+K").clicked() {
                     self.add_default_operation();
                 }
 
@@ -4273,8 +4129,7 @@ impl RenameItApp {
                 size: self.session.settings.thumb_size,
                 border: self.session.settings.thumb_border,
             };
-            let free_select =
-                self.session.settings.mode == crate::viewmodel::SourceMode::FreeSelect;
+            let free_select = self.session.settings.mode == crate::viewmodel::SourceMode::FreeSelect;
             let listing = self.session.relist_wanted || self.listing.is_listing();
 
             let mut sort_request = None;
@@ -4361,10 +4216,8 @@ impl RenameItApp {
                         self.needs_preview = true;
                     }
                     _ => {
-                        self.status = Some(
-                            "The preview is still updating — click New name again in a moment"
-                                .to_owned(),
-                        );
+                        self.status =
+                            Some("The preview is still updating — click New name again in a moment".to_owned());
                     }
                 }
             }
@@ -4392,10 +4245,7 @@ impl RenameItApp {
 /// answer rather than from a bare caret — and so the readout means something on
 /// the first frame. `None` for Replace, whose box holds text rather than a
 /// position, and where a seeded selection would be a guess.
-fn seed_selection(
-    op: &ren_core::ops::OpKind,
-    target: crate::editors::assist::AssistTarget,
-) -> Option<(usize, usize)> {
+fn seed_selection(op: &ren_core::ops::OpKind, target: crate::editors::assist::AssistTarget) -> Option<(usize, usize)> {
     use crate::editors::assist::AssistTarget;
     use ren_core::ops::OpKind;
     match (op, target) {
@@ -4403,9 +4253,7 @@ fn seed_selection(
         (OpKind::AddRemove(op), AssistTarget::RemoveSection) if !op.remove_backwards => {
             Some((op.remove_pos, op.delete))
         }
-        (OpKind::MoveSection(op), AssistTarget::MoveCut) if !op.from_backwards => {
-            Some((op.from_pos, op.cut))
-        }
+        (OpKind::MoveSection(op), AssistTarget::MoveCut) if !op.from_backwards => Some((op.from_pos, op.cut)),
         _ => None,
     }
 }
@@ -4469,8 +4317,7 @@ mod tests {
 
         // `headless` has already asked for `first`; ask for `second` before
         // that answer is taken, then let the first answer land by itself.
-        let mut app =
-            RenameItApp::headless(first.path().to_path_buf(), journal.path().to_path_buf());
+        let mut app = RenameItApp::headless(first.path().to_path_buf(), journal.path().to_path_buf());
         app.set_dir(second.path().to_path_buf());
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !app.poll_listing() && std::time::Instant::now() < deadline {
@@ -4479,12 +4326,7 @@ mod tests {
         assert!(app.session.relist_wanted, "the second folder is still owed");
 
         app.settle();
-        let names: Vec<&str> = app
-            .session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.as_str())
-            .collect();
+        let names: Vec<&str> = app.session.entries().iter().map(|e| e.file_name.as_str()).collect();
         assert_eq!(names, ["second.txt"]);
         assert!(!app.listing.is_listing());
     }
@@ -4560,27 +4402,16 @@ mod tests {
         fn replace_file(&self, temp: &Path, target: &Path) -> ren_platform::Result<()> {
             self.inner.replace_file(temp, target)
         }
-        fn get_attributes(
-            &self,
-            path: &Path,
-        ) -> ren_platform::Result<ren_platform::FileAttributes> {
+        fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
             self.inner.get_attributes(path)
         }
-        fn set_attributes(
-            &self,
-            path: &Path,
-            change: ren_platform::AttributeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
             self.inner.set_attributes(path, change)
         }
         fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
             self.inner.get_times(path)
         }
-        fn set_times(
-            &self,
-            path: &Path,
-            change: ren_platform::TimeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_times(&self, path: &Path, change: ren_platform::TimeChange) -> ren_platform::Result<()> {
             self.inner.set_times(path, change)
         }
         fn naming_rules(&self, path: &Path) -> &'static ren_platform::NamingRules {
@@ -4608,20 +4439,14 @@ mod tests {
             std::fs::write(dir.path().join(name), b"x").unwrap();
         }
         let journal = tempfile::TempDir::new().unwrap();
-        let gate = Arc::new((
-            std::sync::Mutex::new((false, false)),
-            std::sync::Condvar::new(),
-        ));
+        let gate = Arc::new((std::sync::Mutex::new((false, false)), std::sync::Condvar::new()));
         let platform = Arc::new(GatedPlatform {
             inner: ren_platform::host(),
             gate: gate.clone(),
             first: std::sync::atomic::AtomicBool::new(true),
         });
-        let mut app = RenameItApp::headless_with_platform(
-            dir.path().to_path_buf(),
-            journal.path().to_path_buf(),
-            platform,
-        );
+        let mut app =
+            RenameItApp::headless_with_platform(dir.path().to_path_buf(), journal.path().to_path_buf(), platform);
         *app.operation_mut() = OpKind::Replace(ren_core::ops::Replace::new("_", "-"));
         app.settle();
 
@@ -4644,34 +4469,18 @@ mod tests {
 
         assert!(!app.is_running());
         assert!(
-            app.status
-                .as_deref()
-                .is_some_and(|s| s.starts_with("Stopped")),
+            app.status.as_deref().is_some_and(|s| s.starts_with("Stopped")),
             "{:?}",
             app.status
         );
-        let mut names: Vec<String> = app
-            .session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.clone())
-            .collect();
+        let mut names: Vec<String> = app.session.entries().iter().map(|e| e.file_name.clone()).collect();
         names.sort();
-        assert_eq!(
-            names,
-            ["a-1.txt", "a_2.txt", "a_3.txt"],
-            "one renamed, then stopped"
-        );
+        assert_eq!(names, ["a-1.txt", "a_2.txt", "a_3.txt"], "one renamed, then stopped");
         assert!(app.history.can_undo());
 
         app.undo();
         app.settle();
-        let mut names: Vec<String> = app
-            .session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.clone())
-            .collect();
+        let mut names: Vec<String> = app.session.entries().iter().map(|e| e.file_name.clone()).collect();
         names.sort();
         assert_eq!(names, ["a_1.txt", "a_2.txt", "a_3.txt"]);
     }
@@ -4804,8 +4613,7 @@ mod tests {
 
         let mut storage = MapStorage::default();
         eframe::set_value(&mut storage, STORAGE_KEY, &original);
-        let back: Persisted =
-            eframe::get_value(&storage, STORAGE_KEY).expect("stored state must read back");
+        let back: Persisted = eframe::get_value(&storage, STORAGE_KEY).expect("stored state must read back");
 
         assert_eq!(back.session, original.session);
         assert_eq!(back.pipeline_name, original.pipeline_name);
@@ -4839,9 +4647,8 @@ mod tests {
     /// expects, so every cell after the gap renders the wrong column's content.
     #[test]
     fn a_blob_from_a_build_with_fewer_columns_gains_the_rest_on_load() {
-        let short: Persisted =
-            serde_json::from_str(r#"{"columns":[{"kind":"Name","width":99.0,"visible":true}]}"#)
-                .expect("an older blob still parses");
+        let short: Persisted = serde_json::from_str(r#"{"columns":[{"kind":"Name","width":99.0,"visible":true}]}"#)
+            .expect("an older blob still parses");
         assert_eq!(short.columns.all().len(), 1, "as stored");
 
         let journal = tempfile::TempDir::new().unwrap();
@@ -4992,10 +4799,7 @@ mod tests {
 
         let mut app = RenameItApp::headless(dir.path().to_path_buf(), journal.path().to_path_buf());
         app.open_in_free_select(vec![folder.clone()]);
-        assert_eq!(
-            app.session.settings.mode,
-            crate::viewmodel::SourceMode::FreeSelect
-        );
+        assert_eq!(app.session.settings.mode, crate::viewmodel::SourceMode::FreeSelect);
         assert_eq!(
             app.session.free_select,
             std::slice::from_ref(&folder),
@@ -5017,12 +4821,7 @@ mod tests {
         app.free_select_folders = FolderIntake::Contents;
         app.open_in_free_select(vec![empty]);
         assert!(app.session.free_select.is_empty());
-        assert!(
-            app.status
-                .as_deref()
-                .unwrap_or_default()
-                .contains("no files")
-        );
+        assert!(app.status.as_deref().unwrap_or_default().contains("no files"));
     }
 
     #[test]
@@ -5053,28 +4852,17 @@ mod tests {
             app.session.settings.guard_system_folders,
             "the one switch whose default is the safe one (D127)"
         );
-        assert_eq!(
-            app.session.settings.thumb_size,
-            crate::viewmodel::THUMB_DEFAULT
-        );
+        assert_eq!(app.session.settings.thumb_size, crate::viewmodel::THUMB_DEFAULT);
 
-        assert_eq!(
-            app.session.settings.dir,
-            dir.path(),
-            "where you are is not a setting"
-        );
-        assert_eq!(
-            app.session.settings.pattern, "*.mp3",
-            "nor is what you filtered to"
-        );
+        assert_eq!(app.session.settings.dir, dir.path(), "where you are is not a setting");
+        assert_eq!(app.session.settings.pattern, "*.mp3", "nor is what you filtered to");
         assert_eq!(app.stack.name, "mine", "nor is the pipeline you built");
     }
 
     /// A stored blob from an older version must not stop the app starting.
     #[test]
     fn a_missing_or_partial_blob_falls_back_to_defaults() {
-        let partial: Persisted =
-            serde_json::from_str(r#"{"theme":"Light"}"#).expect("defaults fill the gaps");
+        let partial: Persisted = serde_json::from_str(r#"{"theme":"Light"}"#).expect("defaults fill the gaps");
         assert_eq!(partial.theme, Theme::Light);
         assert_eq!(partial.steps, None);
         assert!(!partial.simulate);
@@ -5104,18 +4892,14 @@ mod tests {
 
         // Rewrite the tag the way a pre-M4 build would have stored it.
         let stored = eframe::Storage::get_string(&storage, STORAGE_KEY).expect("just stored");
-        assert!(
-            stored.contains("renumber"),
-            "expected the new spelling: {stored}"
-        );
+        assert!(stored.contains("renumber"), "expected the new spelling: {stored}");
         eframe::Storage::set_string(
             &mut storage,
             STORAGE_KEY,
             stored.replace("\"renumber\"", "\"re_number\""),
         );
 
-        let back: Persisted =
-            eframe::get_value(&storage, STORAGE_KEY).expect("an older blob must still load");
+        let back: Persisted = eframe::get_value(&storage, STORAGE_KEY).expect("an older blob must still load");
         assert_eq!(back.steps, original.steps);
     }
 
@@ -5152,8 +4936,8 @@ mod tests {
         );
 
         let text = eframe::Storage::get_string(&storage, STORAGE_KEY).unwrap();
-        let persisted: Persisted = ron::from_str(&text)
-            .unwrap_or_else(|e| panic!("an M3 blob must still load: {e}\n{text}"));
+        let persisted: Persisted =
+            ron::from_str(&text).unwrap_or_else(|e| panic!("an M3 blob must still load: {e}\n{text}"));
         let stack = RenameItApp::restore(&persisted);
 
         assert_eq!(stack.len(), 1, "the operation survived the upgrade");
@@ -5195,14 +4979,8 @@ mod tests {
             .filter_map(Result::ok)
             .collect();
         assert_eq!(kept.len(), 1);
-        assert!(
-            status.contains(&kept[0].path().display().to_string()),
-            "{status}"
-        );
-        assert_eq!(
-            std::fs::read_to_string(kept[0].path()).unwrap(),
-            from_the_future
-        );
+        assert!(status.contains(&kept[0].path().display().to_string()), "{status}");
+        assert_eq!(std::fs::read_to_string(kept[0].path()).unwrap(), from_the_future);
 
         // A readable blob, and no blob at all, say nothing.
         eframe::set_value(&mut storage, STORAGE_KEY, &Persisted::default());
@@ -5221,10 +4999,7 @@ mod tests {
             std::fs::write(dir.path().join(name), b"x").unwrap();
         }
         let journal = tempfile::TempDir::new().unwrap();
-        let gate = Arc::new((
-            std::sync::Mutex::new((false, false)),
-            std::sync::Condvar::new(),
-        ));
+        let gate = Arc::new((std::sync::Mutex::new((false, false)), std::sync::Condvar::new()));
         // Held on its first rename: this run is the one the close meets.
         let mut app = RenameItApp::headless_with_platform(
             dir.path().to_path_buf(),
@@ -5262,10 +5037,7 @@ mod tests {
         };
 
         let commands = frame(&mut app, true);
-        assert!(
-            commands.contains(&egui::ViewportCommand::CancelClose),
-            "{commands:?}"
-        );
+        assert!(commands.contains(&egui::ViewportCommand::CancelClose), "{commands:?}");
         assert!(app.status.as_deref().unwrap_or_default().contains("closes"));
 
         let (state, signal) = &*gate;
@@ -5276,10 +5048,7 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         let commands = frame(&mut app, false);
-        assert!(
-            commands.contains(&egui::ViewportCommand::Close),
-            "{commands:?}"
-        );
+        assert!(commands.contains(&egui::ViewportCommand::Close), "{commands:?}");
         assert_eq!(names_on_disk(dir.path()), ["a-1.txt", "a-2.txt"]);
 
         // With nothing out, a close is a close.
@@ -5298,10 +5067,7 @@ mod tests {
             std::fs::write(dir.path().join(name), b"x").unwrap();
         }
         let journal = tempfile::TempDir::new().unwrap();
-        let gate = Arc::new((
-            std::sync::Mutex::new((false, false)),
-            std::sync::Condvar::new(),
-        ));
+        let gate = Arc::new((std::sync::Mutex::new((false, false)), std::sync::Condvar::new()));
         let mut app = RenameItApp::headless_with_platform(
             dir.path().to_path_buf(),
             journal.path().to_path_buf(),
@@ -5333,10 +5099,7 @@ mod tests {
         };
 
         let commands = hidden(&mut app, true);
-        assert!(
-            commands.contains(&egui::ViewportCommand::CancelClose),
-            "{commands:?}"
-        );
+        assert!(commands.contains(&egui::ViewportCommand::CancelClose), "{commands:?}");
 
         let (state, signal) = &*gate;
         state.lock().unwrap().0 = true;
@@ -5385,10 +5148,7 @@ mod tests {
             self.inner.capabilities()
         }
         fn rename(&self, from: &Path, to: &Path) -> ren_platform::Result<()> {
-            if self
-                .panic_on_rename
-                .load(std::sync::atomic::Ordering::SeqCst)
-            {
+            if self.panic_on_rename.load(std::sync::atomic::Ordering::SeqCst) {
                 panic!("a rename that panics");
             }
             self.inner.rename(from, to)
@@ -5396,27 +5156,16 @@ mod tests {
         fn replace_file(&self, temp: &Path, target: &Path) -> ren_platform::Result<()> {
             self.inner.replace_file(temp, target)
         }
-        fn get_attributes(
-            &self,
-            path: &Path,
-        ) -> ren_platform::Result<ren_platform::FileAttributes> {
+        fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
             self.inner.get_attributes(path)
         }
-        fn set_attributes(
-            &self,
-            path: &Path,
-            change: ren_platform::AttributeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
             self.inner.set_attributes(path, change)
         }
         fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
             self.inner.get_times(path)
         }
-        fn set_times(
-            &self,
-            path: &Path,
-            change: ren_platform::TimeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_times(&self, path: &Path, change: ren_platform::TimeChange) -> ren_platform::Result<()> {
             self.inner.set_times(path, change)
         }
         fn naming_rules(&self, path: &Path) -> &'static ren_platform::NamingRules {
@@ -5494,10 +5243,7 @@ mod tests {
         app.open_inline_rename(0);
         assert!(app.inline_rename.is_none());
         assert!(
-            app.status
-                .as_deref()
-                .unwrap_or_default()
-                .contains("updating"),
+            app.status.as_deref().unwrap_or_default().contains("updating"),
             "{:?}",
             app.status
         );
@@ -5544,10 +5290,7 @@ mod tests {
         assert!(status.contains("b.txt"), "{status}");
         assert_eq!(app.history.log, log, "the last run's log was replaced");
         assert_eq!(app.history.batches.len(), 1);
-        assert!(
-            app.after_listing.is_none(),
-            "the editor moves on as if it worked"
-        );
+        assert!(app.after_listing.is_none(), "the editor moves on as if it worked");
         assert_eq!(names_on_disk(dir.path()), ["a 1.txt", "c.txt"]);
     }
 
@@ -5580,11 +5323,7 @@ mod tests {
             app.session.free_select,
             [dir.path().join("x"), dir.path().join("x/f.txt")]
         );
-        assert!(
-            app.session.problems.is_empty(),
-            "{:?}",
-            app.session.problems
-        );
+        assert!(app.session.problems.is_empty(), "{:?}", app.session.problems);
         assert_eq!(app.session.entries().len(), 2);
     }
 
@@ -5616,11 +5355,7 @@ mod tests {
                 dir.path().join("X/SUB/F.txt"),
             ]
         );
-        assert!(
-            app.session.problems.is_empty(),
-            "{:?}",
-            app.session.problems
-        );
+        assert!(app.session.problems.is_empty(), "{:?}", app.session.problems);
     }
 
     /// An undo that panics is an undo that failed, said out loud — it used to
@@ -5736,10 +5471,7 @@ mod tests {
             std::fs::write(dir.path().join(name), b"x").unwrap();
         }
         let journal = tempfile::TempDir::new().unwrap();
-        let gate = Arc::new((
-            std::sync::Mutex::new((false, false)),
-            std::sync::Condvar::new(),
-        ));
+        let gate = Arc::new((std::sync::Mutex::new((false, false)), std::sync::Condvar::new()));
         let mut app = RenameItApp::headless_with_platform(
             dir.path().to_path_buf(),
             journal.path().to_path_buf(),
@@ -5841,27 +5573,16 @@ mod menu_tests {
         fn replace_file(&self, temp: &Path, target: &Path) -> ren_platform::Result<()> {
             self.inner.replace_file(temp, target)
         }
-        fn get_attributes(
-            &self,
-            path: &Path,
-        ) -> ren_platform::Result<ren_platform::FileAttributes> {
+        fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
             self.inner.get_attributes(path)
         }
-        fn set_attributes(
-            &self,
-            path: &Path,
-            change: ren_platform::AttributeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
             self.inner.set_attributes(path, change)
         }
         fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
             self.inner.get_times(path)
         }
-        fn set_times(
-            &self,
-            path: &Path,
-            change: ren_platform::TimeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_times(&self, path: &Path, change: ren_platform::TimeChange) -> ren_platform::Result<()> {
             self.inner.set_times(path, change)
         }
         fn naming_rules(&self, path: &Path) -> &'static ren_platform::NamingRules {
@@ -5885,11 +5606,7 @@ mod menu_tests {
             self.install
         }
 
-        fn set_context_menu(
-            &self,
-            installed: bool,
-            menu: &ren_platform::shell::Menu<'_>,
-        ) -> ren_platform::Result<()> {
+        fn set_context_menu(&self, installed: bool, menu: &ren_platform::shell::Menu<'_>) -> ren_platform::Result<()> {
             *self.installed.lock().unwrap() = Some(installed);
             self.writes
                 .lock()
@@ -5903,11 +5620,8 @@ mod menu_tests {
         let dir = tempfile::TempDir::new().unwrap();
         let journal = tempfile::TempDir::new().unwrap();
         std::fs::write(dir.path().join("one.txt"), b"x").unwrap();
-        let app = RenameItApp::headless_with_platform(
-            dir.path().to_path_buf(),
-            journal.path().to_path_buf(),
-            spy.clone(),
-        );
+        let app =
+            RenameItApp::headless_with_platform(dir.path().to_path_buf(), journal.path().to_path_buf(), spy.clone());
         (app, dir, journal)
     }
 
@@ -5951,11 +5665,7 @@ mod menu_tests {
 
         app.first_start_menu();
         assert_eq!(spy.writes().len(), 1);
-        assert_eq!(
-            app.context_menu,
-            Some(true),
-            "recorded as this user's choice"
-        );
+        assert_eq!(app.context_menu, Some(true), "recorded as this user's choice");
 
         app.first_start_menu();
         assert_eq!(spy.writes().len(), 1, "a first start happens once");
@@ -6121,10 +5831,7 @@ mod menu_tests {
     #[test]
     fn the_caveat_carries_the_folder_the_selection_came_from() {
         let caveat = SelectionCaveat::for_launch(&crate::launch::Launch {
-            paths: vec![
-                PathBuf::from("/tmp/photos/a.jpg"),
-                "/tmp/photos/b.jpg".into(),
-            ],
+            paths: vec![PathBuf::from("/tmp/photos/a.jpg"), "/tmp/photos/b.jpg".into()],
             from_shell: true,
             command_line_chars: Some(1_900),
             ..Default::default()

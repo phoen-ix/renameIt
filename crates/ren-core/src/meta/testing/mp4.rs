@@ -75,10 +75,7 @@ pub struct M4a {
 impl M4a {
     pub fn tagged(artist: &str, title: &str) -> Self {
         Self {
-            fields: vec![
-                (*b"\xa9ART", artist.to_owned()),
-                (*b"\xa9nam", title.to_owned()),
-            ],
+            fields: vec![(*b"\xa9ART", artist.to_owned()), (*b"\xa9nam", title.to_owned())],
             audio: vec![0xCC; 512],
         }
     }

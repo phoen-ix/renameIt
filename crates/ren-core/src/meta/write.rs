@@ -191,10 +191,7 @@ impl MusicField {
         // `007` is a legitimate way to type 7; `3/12` and `A1` are not numbers.
         let digits = value.trim_start_matches('0');
         let digits = if digits.is_empty() { "0" } else { digits };
-        digits
-            .chars()
-            .all(|c| c.is_ascii_digit())
-            .then(|| digits.to_owned())
+        digits.chars().all(|c| c.is_ascii_digit()).then(|| digits.to_owned())
     }
 }
 
@@ -257,9 +254,7 @@ pub enum WriteError {
     #[error("this is not a music file, or its format is not one we can write")]
     NotAudio,
     /// Refused rather than followed (module docs).
-    #[error(
-        "this is a symbolic link: its tags are in the file it points to, which is not changed through a link"
-    )]
+    #[error("this is a symbolic link: its tags are in the file it points to, which is not changed through a link")]
     Link,
     #[error("{0}")]
     Lofty(String),
@@ -436,11 +431,7 @@ impl Scratch {
             let path = dir.join(name);
             // The name is claimed before the copy, because `fs::copy` would
             // replace whatever already had it.
-            match std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&path)
-            {
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
                 Ok(_) => {
                     let scratch = Self { path, keep: false };
                     // The contents and the permission bits, and on Windows
@@ -647,8 +638,7 @@ impl Native {
             Self::Flac(mut flac) => {
                 let comments = flac.remove_vorbis_comments().unwrap_or_default();
                 flac.set_vorbis_comments(edit_comments(comments));
-                flac.save_to_path(path, WriteOptions::default())
-                    .map_err(lofty)
+                flac.save_to_path(path, WriteOptions::default()).map_err(lofty)
             }
             Self::Ogg(comments) => edit_comments(comments)
                 .save_to_path(path, WriteOptions::default())
@@ -728,8 +718,7 @@ fn write_into(
             for (field, value) in wanted {
                 put(&mut tag, key_in(*field, tag_type), value.clone());
             }
-            tag.save_to_path(path, WriteOptions::default())
-                .map_err(lofty)?;
+            tag.save_to_path(path, WriteOptions::default()).map_err(lofty)?;
         }
     }
 
@@ -749,8 +738,7 @@ fn write_into(
                 put(&mut v1, key_in(*field, TagType::Id3v1), value);
             }
         }
-        v1.save_to_path(path, WriteOptions::default())
-            .map_err(lofty)?;
+        v1.save_to_path(path, WriteOptions::default()).map_err(lofty)?;
     }
     Ok(())
 }
@@ -762,11 +750,7 @@ fn write_into(
 /// removed from a copy that `platform` swaps in (module docs), so a failure
 /// leaves the file as it was, and a file with nothing to remove is not
 /// copied at all.
-pub fn remove_tags(
-    path: &Path,
-    kinds: &[TagKind],
-    platform: &dyn Platform,
-) -> Result<Vec<TagKind>, WriteError> {
+pub fn remove_tags(path: &Path, kinds: &[TagKind], platform: &dyn Platform) -> Result<Vec<TagKind>, WriteError> {
     a_regular_file(path)?;
     let (file_type, _) = primary(path)?;
     let present = present(path, file_type, kinds)?;
@@ -785,20 +769,13 @@ pub fn remove_tags(
 /// Read from the file itself, before any copy is made. The three blocks are
 /// independent — removing one does not remove or reveal another — so what is
 /// present here is what is present in the copy when its turn comes.
-fn present(
-    path: &Path,
-    file_type: FileType,
-    kinds: &[TagKind],
-) -> Result<Vec<TagKind>, WriteError> {
+fn present(path: &Path, file_type: FileType, kinds: &[TagKind]) -> Result<Vec<TagKind>, WriteError> {
     // **The guard that stops this crashing.** An empty tag skips lofty's
     // writability check and reaches a writer that dispatches on the file's
     // format: an empty ID3v1 saved to a FLAC panics outright, and the same
     // request on an Ogg wipes the Vorbis comments and returns `Ok`.
     let carried = |tag_type: TagType| file_type.tag_support(tag_type).is_readable();
-    let tagged = if kinds
-        .iter()
-        .any(|kind| kind.tag_type().is_some_and(carried))
-    {
+    let tagged = if kinds.iter().any(|kind| kind.tag_type().is_some_and(carried)) {
         Some(read_tagged(path)?)
     } else {
         None
@@ -816,12 +793,7 @@ fn present(
             // Stripping an MP4 that has already been stripped deletes the
             // mandatory `hdlr` box and leaves a file lofty itself can no
             // longer parse — every write returning `Ok` the whole way down.
-            Some(tag_type) => {
-                carried(tag_type)
-                    && tagged
-                        .as_ref()
-                        .is_some_and(|tagged| tagged.tag(tag_type).is_some())
-            }
+            Some(tag_type) => carried(tag_type) && tagged.as_ref().is_some_and(|tagged| tagged.tag(tag_type).is_some()),
         };
         if here {
             present.push(kind);
@@ -890,12 +862,7 @@ mod tests {
             .frame("TRCK", "7")
             .write(dir.path(), "t.mp3");
 
-        let written = write_fields(
-            &path,
-            &[field(MusicField::Artist, "NewArtist")],
-            host().as_ref(),
-        )
-        .unwrap();
+        let written = write_fields(&path, &[field(MusicField::Artist, "NewArtist")], host().as_ref()).unwrap();
         assert_eq!(written, [MusicField::Artist]);
 
         let after = tags(&path);
@@ -909,10 +876,7 @@ mod tests {
 
     /// Whether `needle` occurs anywhere in `path`'s bytes.
     fn contains(path: &Path, needle: &[u8]) -> bool {
-        std::fs::read(path)
-            .unwrap()
-            .windows(needle.len())
-            .any(|w| w == needle)
+        std::fs::read(path).unwrap().windows(needle.len()).any(|w| w == needle)
     }
 
     /// Comment is the one field an MP3 can hold several of. iTunes keeps its
@@ -929,12 +893,7 @@ mod tests {
             .frame("COMM", "old comment")
             .write(dir.path(), "itunes.mp3");
 
-        let written = write_fields(
-            &path,
-            &[field(MusicField::Comment, "new comment")],
-            host().as_ref(),
-        )
-        .unwrap();
+        let written = write_fields(&path, &[field(MusicField::Comment, "new comment")], host().as_ref()).unwrap();
         assert_eq!(written, [MusicField::Comment]);
 
         assert!(contains(&path, b"iTunNORM"), "Sound Check was deleted");
@@ -956,10 +915,7 @@ mod tests {
 
         write_fields(
             &path,
-            &[
-                field(MusicField::Artist, "A"),
-                field(MusicField::Title, "B"),
-            ],
+            &[field(MusicField::Artist, "A"), field(MusicField::Title, "B")],
             host().as_ref(),
         )
         .unwrap();
@@ -1010,11 +966,8 @@ mod tests {
     fn a_track_that_is_not_a_number_is_not_written_at_all() {
         let dir = TempDir::new().unwrap();
         for bad in ["A1", "3/12", "one", "-4", " "] {
-            let path = Mp3::tagged("A", "B")
-                .frame("TRCK", "7")
-                .write(dir.path(), "t.mp3");
-            let written =
-                write_fields(&path, &[field(MusicField::Track, bad)], host().as_ref()).unwrap();
+            let path = Mp3::tagged("A", "B").frame("TRCK", "7").write(dir.path(), "t.mp3");
+            let written = write_fields(&path, &[field(MusicField::Track, bad)], host().as_ref()).unwrap();
             assert!(written.is_empty(), "{bad:?} was written");
             assert_eq!(
                 tags(&path).track.as_deref(),
@@ -1041,8 +994,7 @@ mod tests {
     fn an_empty_value_is_skipped_rather_than_clearing_the_field() {
         let dir = TempDir::new().unwrap();
         let path = Mp3::tagged("Keep", "Me").write(dir.path(), "t.mp3");
-        let written =
-            write_fields(&path, &[field(MusicField::Artist, "")], host().as_ref()).unwrap();
+        let written = write_fields(&path, &[field(MusicField::Artist, "")], host().as_ref()).unwrap();
         assert!(written.is_empty());
         assert_eq!(tags(&path).artist.as_deref(), Some("Keep"));
     }
@@ -1061,30 +1013,16 @@ mod tests {
             None,
         ));
         let path = with_v1.write(dir.path(), "hasv1.mp3");
-        write_fields(
-            &path,
-            &[field(MusicField::Artist, "NewArtist")],
-            host().as_ref(),
-        )
-        .unwrap();
+        write_fields(&path, &[field(MusicField::Artist, "NewArtist")], host().as_ref()).unwrap();
         let raw = std::fs::read(&path).unwrap();
-        assert_eq!(
-            &raw[raw.len() - 128..][..3],
-            b"TAG",
-            "the v1 trailer went away"
-        );
+        assert_eq!(&raw[raw.len() - 128..][..3], b"TAG", "the v1 trailer went away");
         assert!(
             String::from_utf8_lossy(&raw[raw.len() - 128..]).contains("NewArtist"),
             "the v1 trailer still says the old artist"
         );
 
         let path = Mp3::tagged("OldArtist", "OldTitle").write(dir.path(), "nov1.mp3");
-        write_fields(
-            &path,
-            &[field(MusicField::Artist, "NewArtist")],
-            host().as_ref(),
-        )
-        .unwrap();
+        write_fields(&path, &[field(MusicField::Artist, "NewArtist")], host().as_ref()).unwrap();
         let raw = std::fs::read(&path).unwrap();
         assert!(
             raw.len() < 128 || &raw[raw.len() - 128..][..3] != b"TAG",
@@ -1101,10 +1039,7 @@ mod tests {
             write_fields(&path, &[field(MusicField::Artist, "A")], host().as_ref()),
             Err(WriteError::NotAudio) | Err(WriteError::Lofty(_))
         ));
-        assert_eq!(
-            std::fs::read(&path).unwrap(),
-            b"this is not a music file at all"
-        );
+        assert_eq!(std::fs::read(&path).unwrap(), b"this is not a music file at all");
     }
 
     // --- Removal ------------------------------------------------------------
@@ -1157,11 +1092,7 @@ mod tests {
         .write(dir.path(), "bare.mp3");
         let before = std::fs::read(&path).unwrap();
 
-        assert!(
-            remove_tags(&path, &TagKind::ALL, host().as_ref())
-                .unwrap()
-                .is_empty()
-        );
+        assert!(remove_tags(&path, &TagKind::ALL, host().as_ref()).unwrap().is_empty());
         assert_eq!(std::fs::read(&path).unwrap(), before);
 
         // And twice over a file that did have one.
@@ -1171,11 +1102,7 @@ mod tests {
             [TagKind::Id3v2]
         );
         let once = std::fs::read(&path).unwrap();
-        assert!(
-            remove_tags(&path, &TagKind::ALL, host().as_ref())
-                .unwrap()
-                .is_empty()
-        );
+        assert!(remove_tags(&path, &TagKind::ALL, host().as_ref()).unwrap().is_empty());
         assert_eq!(std::fs::read(&path).unwrap(), once);
     }
 
@@ -1219,8 +1146,7 @@ mod tests {
     #[test]
     fn a_write_that_fails_part_way_leaves_the_file_as_it_was() {
         const CHILD: &str = "RENAMEIT_TEST_FSIZE_CHILD";
-        const NAME: &str =
-            "meta::write::tests::a_write_that_fails_part_way_leaves_the_file_as_it_was";
+        const NAME: &str = "meta::write::tests::a_write_that_fails_part_way_leaves_the_file_as_it_was";
         if std::env::var_os(CHILD).is_none() {
             // Eight blocks is 4 KB in `dash` and 8 KB in `bash`. The fixture
             // is under both, and the file after the write is over both.
@@ -1253,11 +1179,7 @@ mod tests {
             matches!(result, Err(WriteError::Lofty(_))),
             "the limit was not reached where it should be: {result:?}"
         );
-        assert_unchanged(
-            &path,
-            &before,
-            "a write that failed part-way changed the file",
-        );
+        assert_unchanged(&path, &before, "a write that failed part-way changed the file");
         assert_eq!(names(dir.path()), ["t.mp3"], "the copy was left behind");
     }
 
@@ -1274,22 +1196,15 @@ mod tests {
             ..Spy::default()
         };
 
-        let error = write_fields(&path, &[field(MusicField::Artist, "New")], &platform)
-            .expect_err("the swap fails");
+        let error = write_fields(&path, &[field(MusicField::Artist, "New")], &platform).expect_err("the swap fails");
         assert!(
-            error
-                .to_string()
-                .contains("could not put the copy in the file's place"),
+            error.to_string().contains("could not put the copy in the file's place"),
             "{error}"
         );
         assert_unchanged(&path, &before, "a write whose swap failed changed the file");
 
         remove_tags(&path, &TagKind::ALL, &platform).expect_err("the swap fails");
-        assert_unchanged(
-            &path,
-            &before,
-            "a removal whose swap failed changed the file",
-        );
+        assert_unchanged(&path, &before, "a removal whose swap failed changed the file");
 
         assert_eq!(platform.swaps(), 2);
         assert_eq!(names(dir.path()), ["t.mp3"], "a copy was left behind");
@@ -1310,8 +1225,8 @@ mod tests {
             ..Spy::default()
         };
 
-        let error = write_fields(&path, &[field(MusicField::Artist, "New")], &platform)
-            .expect_err("the swap strands the copy");
+        let error =
+            write_fields(&path, &[field(MusicField::Artist, "New")], &platform).expect_err("the swap strands the copy");
         let WriteError::Stranded { copy, .. } = &error else {
             panic!("an ordinary failure, whose copy would be cleaned up: {error:?}");
         };
@@ -1339,8 +1254,7 @@ mod tests {
         let mut mp3 = Mp3::tagged("A", "B");
         mp3.id3v1 = Some(("T".into(), "A".into(), "Al".into(), "1999".into(), None));
         let path = mp3.write(dir.path(), "t.mp3");
-        let then =
-            std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        let then = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
         std::fs::File::options()
             .write(true)
             .open(&path)
@@ -1355,11 +1269,7 @@ mod tests {
         let modified = || std::fs::metadata(&path).unwrap().modified().unwrap();
 
         write_fields(&path, &[field(MusicField::Artist, "New")], host().as_ref()).unwrap();
-        assert_eq!(
-            tags(&path).artist.as_deref(),
-            Some("New"),
-            "nothing was written"
-        );
+        assert_eq!(tags(&path).artist.as_deref(), Some("New"), "nothing was written");
         assert_eq!(modified(), then, "writing tags moved the date");
 
         assert_eq!(
@@ -1411,8 +1321,7 @@ mod tests {
         let before = std::fs::read(&path).unwrap();
         let platform = Spy::default();
 
-        let error = write_fields(&path, &[field(MusicField::Artist, "New")], &platform)
-            .expect_err("a read-only file");
+        let error = write_fields(&path, &[field(MusicField::Artist, "New")], &platform).expect_err("a read-only file");
         assert!(error.to_string().contains("cannot be written"), "{error}");
         remove_tags(&path, &TagKind::ALL, &platform).expect_err("a read-only file");
 
@@ -1465,11 +1374,7 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
-        assert!(
-            remove_tags(&path, &TagKind::ALL, &platform)
-                .unwrap()
-                .is_empty()
-        );
+        assert!(remove_tags(&path, &TagKind::ALL, &platform).unwrap().is_empty());
         assert_eq!(platform.swaps(), 0);
     }
 
@@ -1494,10 +1399,7 @@ mod tests {
             [TagKind::Lyrics3]
         );
         let after = std::fs::read(&path).unwrap();
-        assert_eq!(
-            after.len(),
-            audio_at + crate::meta::testing::mpeg_frames().len()
-        );
+        assert_eq!(after.len(), audio_at + crate::meta::testing::mpeg_frames().len());
         // And the ID3v2 tag it was asked to leave alone is still there.
         assert_eq!(tags(&path).artist.as_deref(), Some("A"));
     }
@@ -1518,12 +1420,7 @@ mod hazard_tests {
     }
 
     fn block(path: &Path, tag_type: TagType) -> Option<Tag> {
-        Probe::open(path)
-            .unwrap()
-            .read()
-            .unwrap()
-            .tag(tag_type)
-            .cloned()
+        Probe::open(path).unwrap().read().unwrap().tag(tag_type).cloned()
     }
 
     /// A legacy MP3 carrying only an ID3v1 trailer. The policy writes an ID3v2
@@ -1549,17 +1446,9 @@ mod hazard_tests {
             Some(8),
         ));
         let path = legacy.write(dir.path(), "legacy.mp3");
-        assert!(
-            block(&path, TagType::Id3v2).is_none(),
-            "no v2 to begin with"
-        );
+        assert!(block(&path, TagType::Id3v2).is_none(), "no v2 to begin with");
 
-        write_fields(
-            &path,
-            &[field(MusicField::Artist, "NewArtist")],
-            host().as_ref(),
-        )
-        .unwrap();
+        write_fields(&path, &[field(MusicField::Artist, "NewArtist")], host().as_ref()).unwrap();
 
         let v2 = block(&path, TagType::Id3v2).expect("a v2 block was written");
         assert_eq!(v2.artist().as_deref(), Some("NewArtist"));
@@ -1587,15 +1476,11 @@ mod hazard_tests {
         write_fields(&path, &[field(MusicField::Year, "1988")], host().as_ref()).unwrap();
 
         assert_eq!(
-            block(&path, TagType::Id3v2)
-                .unwrap()
-                .get_string(ItemKey::RecordingDate),
+            block(&path, TagType::Id3v2).unwrap().get_string(ItemKey::RecordingDate),
             Some("1988")
         );
         assert_eq!(
-            block(&path, TagType::Id3v1)
-                .unwrap()
-                .get_string(ItemKey::Year),
+            block(&path, TagType::Id3v1).unwrap().get_string(ItemKey::Year),
             Some("1988"),
             "the trailer still says the old year"
         );
@@ -1612,14 +1497,11 @@ mod hazard_tests {
         mp3.id3v1 = Some(("T".into(), "A".into(), "Al".into(), "1999".into(), Some(8)));
         let path = mp3.write(dir.path(), "big.mp3");
 
-        let written =
-            write_fields(&path, &[field(MusicField::Track, "1994")], host().as_ref()).unwrap();
+        let written = write_fields(&path, &[field(MusicField::Track, "1994")], host().as_ref()).unwrap();
         assert_eq!(written, [MusicField::Track], "ID3v2 can hold it");
 
         assert_eq!(
-            block(&path, TagType::Id3v2)
-                .unwrap()
-                .get_string(ItemKey::TrackNumber),
+            block(&path, TagType::Id3v2).unwrap().get_string(ItemKey::TrackNumber),
             Some("1994")
         );
         let raw = std::fs::read(&path).unwrap();

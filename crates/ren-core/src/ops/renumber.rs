@@ -80,12 +80,7 @@ impl NumberAction {
     pub fn needs_number(self) -> bool {
         matches!(
             self,
-            Self::ZeroPadTo
-                | Self::Add
-                | Self::Subtract
-                | Self::Multiply
-                | Self::Divide
-                | Self::RoundTo
+            Self::ZeroPadTo | Self::Add | Self::Subtract | Self::Multiply | Self::Divide | Self::RoundTo
         )
     }
 }
@@ -267,10 +262,7 @@ impl ReNumber {
                 let value = self.value_of(span, original)?;
                 self.format(value.round_dp(places), span)
             }
-            NumberAction::Add
-            | NumberAction::Subtract
-            | NumberAction::Multiply
-            | NumberAction::Divide => {
+            NumberAction::Add | NumberAction::Subtract | NumberAction::Multiply | NumberAction::Divide => {
                 let value = self.value_of(span, original)?;
                 let by = operand.trim().parse::<Decimal>().map_err(|_| {
                     OpError::new(
@@ -304,17 +296,9 @@ impl ReNumber {
         })
     }
 
-    fn value_of(
-        &self,
-        span: &super::numbers::NumberSpan,
-        original: &str,
-    ) -> Result<Decimal, OpError> {
-        span.value.ok_or_else(|| {
-            OpError::new(
-                "re-number",
-                format!("{original:?} is too long to do arithmetic on"),
-            )
-        })
+    fn value_of(&self, span: &super::numbers::NumberSpan, original: &str) -> Result<Decimal, OpError> {
+        span.value
+            .ok_or_else(|| OpError::new("re-number", format!("{original:?} is too long to do arithmetic on")))
     }
 
     /// Renders a computed value back into the name.
@@ -387,12 +371,7 @@ fn whole(operand: &str, what: &str) -> Result<u32, OpError> {
         .parse::<Decimal>()
         .ok()
         .and_then(|d| d.to_u32())
-        .ok_or_else(|| {
-            OpError::new(
-                "re-number",
-                format!("{operand:?} is not a digit count for {what}"),
-            )
-        })
+        .ok_or_else(|| OpError::new("re-number", format!("{operand:?} is not a digit count for {what}")))
 }
 
 #[cfg(test)]
@@ -460,10 +439,7 @@ mod tests {
         };
         assert_eq!(run(&op(NumberAction::Add, "1"), "File 9"), "File 10");
         assert_eq!(run(&op(NumberAction::Subtract, "5"), "File 9"), "File 4");
-        assert_eq!(
-            run(&op(NumberAction::Multiply, "2"), "File 12.50"),
-            "File 25"
-        );
+        assert_eq!(run(&op(NumberAction::Multiply, "2"), "File 12.50"), "File 25");
         assert_eq!(run(&op(NumberAction::Divide, "4"), "File 10"), "File 2.5");
         // The float trap: 0.1 + 0.2 is exactly 0.3 here.
         assert_eq!(run(&op(NumberAction::Add, "0.2"), "v0.1"), "v0.3");
@@ -563,8 +539,7 @@ mod tests {
 
     #[test]
     fn the_operand_may_itself_be_a_tag() {
-        let op =
-            ReNumber::new(NumberTarget::All, NumberAction::ReplaceWith).with_operand("<Parent>");
+        let op = ReNumber::new(NumberTarget::All, NumberAction::ReplaceWith).with_operand("<Parent>");
         let entry = FileEntry::synthetic("/music/rock/Track 7.mp3");
         let run_cx = RunContext::default();
         let cx = EvalCx::new(&entry, 0, 1, &run_cx);
@@ -604,8 +579,7 @@ mod tests {
     fn a_zero_pad_wider_than_any_name_is_an_error() {
         let entry = FileEntry::synthetic("/tmp/Track 7");
         let cx = EvalCx::simple(&entry, 0, 1);
-        let op =
-            ReNumber::new(NumberTarget::All, NumberAction::ZeroPadTo).with_operand("3000000000");
+        let op = ReNumber::new(NumberTarget::All, NumberAction::ZeroPadTo).with_operand("3000000000");
         let err = op.apply("Track 7", &cx).unwrap_err();
         assert!(err.to_string().contains("longer than"), "{err}");
         let op = op.with_operand("255");
@@ -617,8 +591,7 @@ mod tests {
     /// an answer nothing reads.
     #[test]
     fn an_unused_operand_asks_nothing() {
-        let op = ReNumber::new(NumberTarget::All, NumberAction::Remove)
-            .with_operand("<Ask> <Clipboard>");
+        let op = ReNumber::new(NumberTarget::All, NumberAction::Remove).with_operand("<Ask> <Clipboard>");
         assert!(op.asks().is_empty());
         assert_eq!(op.needs(), crate::template::TagNeeds::NONE);
         let op = ReNumber::new(NumberTarget::All, NumberAction::ReplaceWith).with_operand("<Ask>");

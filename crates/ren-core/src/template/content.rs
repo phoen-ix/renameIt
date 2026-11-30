@@ -91,8 +91,5 @@ fn detected_extension(path: &Path) -> Option<&'static str> {
     if !is_regular_file(path) {
         return None;
     }
-    infer::get_from_path(path)
-        .ok()
-        .flatten()
-        .map(|kind| kind.extension())
+    infer::get_from_path(path).ok().flatten().map(|kind| kind.extension())
 }

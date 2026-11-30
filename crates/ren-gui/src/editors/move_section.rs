@@ -31,18 +31,11 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MoveSection, cx: &super::EditorCx<'_>) -> 
             .inner;
 
         changed |= form
-            .row(
-                "and paste at position:",
-                After::Check("counting backwards"),
-                |row| {
-                    let mut changed = super::number_box(row.ui(), &mut op.to_pos).changed();
-                    changed |= row
-                        .ui()
-                        .checkbox(&mut op.to_backwards, "counting backwards")
-                        .changed();
-                    changed
-                },
-            )
+            .row("and paste at position:", After::Check("counting backwards"), |row| {
+                let mut changed = super::number_box(row.ui(), &mut op.to_pos).changed();
+                changed |= row.ui().checkbox(&mut op.to_backwards, "counting backwards").changed();
+                changed
+            })
             .inner;
         // A qualifier of the paste position, so it sits under that box rather
         // than under the labels.

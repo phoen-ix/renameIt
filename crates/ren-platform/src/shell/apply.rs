@@ -46,8 +46,7 @@ pub fn is_registered() -> bool {
 }
 
 fn installed_under(under: Under<'_>) -> bool {
-    let marked =
-        |root: &str| reg::dword(&format!("{under}{root}"), VERSION_VALUE) == Some(MENU_VERSION);
+    let marked = |root: &str| reg::dword(&format!("{under}{root}"), VERSION_VALUE) == Some(MENU_VERSION);
     ShellPlan::verb_roots()
         .iter()
         .zip(ShellPlan::hoisted_roots())
@@ -89,9 +88,8 @@ mod reg {
 
     use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
     use windows_sys::Win32::System::Registry::{
-        HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ,
-        RRF_RT_REG_DWORD, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegGetValueW,
-        RegSetValueExW,
+        HKEY, HKEY_CURRENT_USER, KEY_WRITE, REG_DWORD, REG_OPTION_NON_VOLATILE, REG_SZ, RRF_RT_REG_DWORD, RegCloseKey,
+        RegCreateKeyExW, RegDeleteTreeW, RegGetValueW, RegSetValueExW,
     };
     #[cfg(test)]
     use windows_sys::Win32::System::Registry::{KEY_READ, RegOpenKeyExW};
@@ -104,10 +102,7 @@ mod reg {
     }
 
     fn failed(path: &str, code: u32) -> PlatformError {
-        PlatformError::io(
-            Path::new(path),
-            std::io::Error::from_raw_os_error(code as i32),
-        )
+        PlatformError::io(Path::new(path), std::io::Error::from_raw_os_error(code as i32))
     }
 
     /// Only the tests ask this. Production asks the version marker instead,
@@ -118,8 +113,7 @@ mod reg {
         let mut key: HKEY = std::ptr::null_mut();
         // SAFETY: `wide` is NUL-terminated and outlives the call; `key` is only
         // read when the call reports success.
-        let status =
-            unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, wide.as_ptr(), 0, KEY_READ, &mut key) };
+        let status = unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, wide.as_ptr(), 0, KEY_READ, &mut key) };
         if status == ERROR_SUCCESS {
             // SAFETY: opened above and not used again.
             unsafe { RegCloseKey(key) };
@@ -340,11 +334,7 @@ mod tests {
     fn a_second_install_removes_the_items_the_first_one_left() {
         in_scratch("rewrite", |under| {
             let exe = Path::new(r"C:\Apps\renameit.exe");
-            apply(
-                &ShellPlan::build(exe, &Menu::everything(presets().to_vec())),
-                under,
-            )
-            .unwrap();
+            apply(&ShellPlan::build(exe, &Menu::everything(presets().to_vec())), under).unwrap();
             let gone = format!(r"{under}Software\Classes\RenameIt.ContextMenu\shell\101_50% off");
             assert!(reg::key_exists(&gone));
 
@@ -457,9 +447,7 @@ mod tests {
         let _lock = LIVE_KEYS.lock().unwrap_or_else(|e| e.into_inner());
 
         if is_registered() {
-            eprintln!(
-                "skipped: the RenameIt menu is installed here, and this test would replace it"
-            );
+            eprintln!("skipped: the RenameIt menu is installed here, and this test would replace it");
             return;
         }
         let exe = std::env::current_exe().unwrap();

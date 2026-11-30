@@ -55,11 +55,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut AddRemove, cx: &super::EditorCx<'_>) -> bo
                             .ui()
                             .checkbox(&mut op.remove_backwards, "counting backwards")
                             .changed();
-                        super::assist_button(
-                            row.ui(),
-                            cx,
-                            super::assist::AssistTarget::RemoveSection,
-                        );
+                        super::assist_button(row.ui(), cx, super::assist::AssistTarget::RemoveSection);
                         changed
                     })
                     .inner;
@@ -101,9 +97,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut AddRemove, cx: &super::EditorCx<'_>) -> bo
                     })
                     .inner;
             });
-            changed |= ui
-                .checkbox(&mut op.overwrite, "Overwrite instead of insert")
-                .changed();
+            changed |= ui.checkbox(&mut op.overwrite, "Overwrite instead of insert").changed();
         });
     }
 

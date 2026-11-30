@@ -41,31 +41,26 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Replace, cx: &super::EditorCx<'_>) -> bool
         // The replacement takes tags, so it is a tag field, with the picker and
         // the D29 error report every other one has.
         changed |= form
-            .row(
-                "Replace with:",
-                super::after_tag_field(with_history),
-                |row| {
-                    let width = row.field_width();
-                    row.column(|ui| {
-                        crate::widgets::tag_field::tag_field_hinted_with_history(
-                            ui,
-                            "replace_with",
-                            &mut op.replace,
-                            width,
-                            "leave empty to delete",
-                            with_history,
-                        )
-                    })
-                },
-            )
+            .row("Replace with:", super::after_tag_field(with_history), |row| {
+                let width = row.field_width();
+                row.column(|ui| {
+                    crate::widgets::tag_field::tag_field_hinted_with_history(
+                        ui,
+                        "replace_with",
+                        &mut op.replace,
+                        width,
+                        "leave empty to delete",
+                        with_history,
+                    )
+                })
+            })
             .inner;
 
         let skip = form.row("Skip:", After::Nothing, |row| {
             super::number_box(row.ui(), &mut op.skip).changed()
         });
         changed |= skip.inner;
-        skip.response
-            .on_hover_text("Skip the first N occurrences in each name");
+        skip.response.on_hover_text("Skip the first N occurrences in each name");
 
         let max = form.row("Max:", After::Nothing, |row| {
             super::number_box(row.ui(), &mut op.max).changed()
@@ -76,9 +71,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Replace, cx: &super::EditorCx<'_>) -> bool
     });
 
     ui.add_space(4.0);
-    changed |= ui
-        .checkbox(&mut op.case_sensitive, "Case sensitive")
-        .changed();
+    changed |= ui.checkbox(&mut op.case_sensitive, "Case sensitive").changed();
 
     let swap = ui.checkbox(&mut op.swap, "Swap mode");
     changed |= swap.changed();
@@ -93,12 +86,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Replace, cx: &super::EditorCx<'_>) -> bool
             .on_hover_text("Capture groups are available in the replace box as $1–$9")
             .changed();
         if op.swap && !op.swap_applies() {
-            ui.label(
-                egui::RichText::new("swap ignored here")
-                    .weak()
-                    .italics()
-                    .small(),
-            );
+            ui.label(egui::RichText::new("swap ignored here").weak().italics().small());
         }
     });
 
@@ -108,10 +96,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Replace, cx: &super::EditorCx<'_>) -> bool
     // Replace card copies (D35). Adding to a card that already exists would
     // edit somebody's built pipeline from another card's button.
     if ui
-        .add_enabled(
-            !op.find.is_empty(),
-            egui::Button::new("Add to Batch Replace"),
-        )
+        .add_enabled(!op.find.is_empty(), egui::Button::new("Add to Batch Replace"))
         .on_hover_text(
             "Appends these settings to the Batch Replace list in Settings. A card that \
              already exists keeps its own copy, so nothing you have built changes.",

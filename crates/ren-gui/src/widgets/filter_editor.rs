@@ -66,11 +66,7 @@ impl FilterForm {
     /// halves disagree — only reachable from a hand-written job file — comes
     /// back as `Regex`, the reading that cannot silently mean something else.
     pub fn from_filter(filter: &IncludeFilter) -> Self {
-        let text = |spec: &Option<MatchSpec>| {
-            spec.as_ref()
-                .map(|s| s.text().to_owned())
-                .unwrap_or_default()
-        };
+        let text = |spec: &Option<MatchSpec>| spec.as_ref().map(|s| s.text().to_owned()).unwrap_or_default();
         let is_regex = |spec: &Option<MatchSpec>| matches!(spec, Some(MatchSpec::Regex(_)));
 
         Self {
@@ -137,12 +133,8 @@ impl FilterForm {
                  matches notes.bak",
             )
             .changed();
-        changed |= ui
-            .checkbox(&mut self.whole_path, "Also test the whole path")
-            .changed();
-        changed |= ui
-            .checkbox(&mut self.case_sensitive, "Case sensitive")
-            .changed();
+        changed |= ui.checkbox(&mut self.whole_path, "Also test the whole path").changed();
+        changed |= ui.checkbox(&mut self.case_sensitive, "Case sensitive").changed();
 
         changed
     }
@@ -255,14 +247,9 @@ mod tests {
             include: "holiday".into(),
             ..Default::default()
         };
+        assert!(matches!(plain.to_filter().include, Some(MatchSpec::Substring(_))));
         assert!(matches!(
-            plain.to_filter().include,
-            Some(MatchSpec::Substring(_))
-        ));
-        assert!(matches!(
-            FilterForm::from_filter(&plain.to_filter())
-                .to_filter()
-                .include,
+            FilterForm::from_filter(&plain.to_filter()).to_filter().include,
             Some(MatchSpec::Substring(_))
         ));
 
@@ -271,9 +258,7 @@ mod tests {
             ..Default::default()
         };
         assert!(matches!(
-            FilterForm::from_filter(&wild.to_filter())
-                .to_filter()
-                .include,
+            FilterForm::from_filter(&wild.to_filter()).to_filter().include,
             Some(MatchSpec::Wildcard(_))
         ));
     }

@@ -86,18 +86,14 @@ fn all_nine_shipped_scripts_compile_and_carry_a_header() {
 
     for entry in &scripts {
         let source = std::fs::read_to_string(&entry.path).unwrap();
-        let compiled = ren_core::script::compile(&source)
-            .unwrap_or_else(|e| panic!("{} does not compile: {e}", entry.name));
+        let compiled =
+            ren_core::script::compile(&source).unwrap_or_else(|e| panic!("{} does not compile: {e}", entry.name));
         assert!(
             !compiled.header().description.is_empty(),
             "{} has no description",
             entry.name
         );
-        assert!(
-            source.contains("rename ="),
-            "{} defines no rename function",
-            entry.name
-        );
+        assert!(source.contains("rename ="), "{} defines no rename function", entry.name);
     }
 }
 
@@ -265,14 +261,8 @@ fn insert_space_before_caps_never_leads_with_a_space() {
 
 #[test]
 fn get_html_xml_tags_takes_the_name_from_the_tag() {
-    let fixture = Fixture::with_bodies(&[(
-        "page.html",
-        "<html><head><title>The Real Title</title></head></html>",
-    )]);
-    assert_eq!(
-        fixture.names("Get HTML XML Tags", "title"),
-        ["The Real Title.html"]
-    );
+    let fixture = Fixture::with_bodies(&[("page.html", "<html><head><title>The Real Title</title></head></html>")]);
+    assert_eq!(fixture.names("Get HTML XML Tags", "title"), ["The Real Title.html"]);
 }
 
 /// **A deviation, not a quirk kept.**
@@ -311,14 +301,8 @@ fn get_html_xml_tags_matches_the_tag_name_case_insensitively() {
 fn get_html_xml_tags_survives_a_character_that_changes_width_when_folded() {
     // U+0130 LATIN CAPITAL LETTER I WITH DOT ABOVE is two bytes and lower-cases
     // to three, so every byte offset past it moves.
-    let fixture = Fixture::with_bodies(&[(
-        "page.html",
-        "<p>\u{0130}\u{0130}\u{0130}</p><title>Correct</title>",
-    )]);
-    assert_eq!(
-        fixture.names("Get HTML XML Tags", "title"),
-        ["Correct.html"]
-    );
+    let fixture = Fixture::with_bodies(&[("page.html", "<p>\u{0130}\u{0130}\u{0130}</p><title>Correct</title>")]);
+    assert_eq!(fixture.names("Get HTML XML Tags", "title"), ["Correct.html"]);
 }
 
 /// `if posStop = 0 then posStop = instr(..., "</ " & Args & ">")` — a closing
@@ -390,11 +374,7 @@ fn unique_random_number_is_reproducible_within_a_run_and_varies_between_runs() {
     };
 
     assert_eq!(names(7), names(7), "the same run must preview the same");
-    assert_ne!(
-        names(7),
-        names(8),
-        "a different run must shuffle differently"
-    );
+    assert_ne!(names(7), names(8), "a different run must shuffle differently");
 }
 
 /// > *"If you get an error there is probably a problem with the range you have
@@ -418,15 +398,8 @@ fn unique_random_number_reports_a_bad_range_on_the_row() {
 fn unique_random_number_leaves_the_surplus_files_alone() {
     let fixture = Fixture::new(&["a.txt", "b.txt", "c.txt"]);
     let out = fixture.names("Unique Random Number", "1-2");
-    let untouched: Vec<&String> = out
-        .iter()
-        .filter(|n| n.starts_with(char::is_alphabetic))
-        .collect();
-    assert_eq!(
-        untouched.len(),
-        1,
-        "exactly one file ran out of numbers: {out:?}"
-    );
+    let untouched: Vec<&String> = out.iter().filter(|n| n.starts_with(char::is_alphabetic)).collect();
+    assert_eq!(untouched.len(), 1, "exactly one file ran out of numbers: {out:?}");
 }
 
 // --- 7. CSV List Rename ------------------------------------------------------
@@ -523,10 +496,7 @@ fn create_mp3_playlist_writes_an_m3u_and_renames_nothing() {
     // a while, and the difference is invisible in a diff.
     assert!(contents.starts_with("#EXTM3U\r\n"), "{contents:?}");
     assert!(contents.ends_with("\r\n"), "{contents:?}");
-    assert!(
-        !contents.contains("\n\n"),
-        "no bare LF anywhere: {contents:?}"
-    );
+    assert!(!contents.contains("\n\n"), "no bare LF anywhere: {contents:?}");
     assert!(contents.contains("one.mp3"), "{contents}");
     assert!(contents.contains("two.mp3"), "{contents}");
     assert!(contents.contains("#EXTINF:"), "{contents}");

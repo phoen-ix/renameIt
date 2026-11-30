@@ -178,9 +178,7 @@ fn name_key(name: &str, natural: bool) -> Vec<Chunk> {
     let mut rest = lower.as_str();
     while let Some(first) = rest.chars().next() {
         let digit = first.is_ascii_digit();
-        let end = rest
-            .find(|c: char| c.is_ascii_digit() != digit)
-            .unwrap_or(rest.len());
+        let end = rest.find(|c: char| c.is_ascii_digit() != digit).unwrap_or(rest.len());
         let (run, tail) = rest.split_at(end);
         chunks.push(if digit {
             let value = run.trim_start_matches('0');
@@ -365,11 +363,7 @@ impl Selection {
         ) else {
             return;
         };
-        let (lo, hi) = if from <= end {
-            (from, end)
-        } else {
-            (end, from)
-        };
+        let (lo, hi) = if from <= end { (from, end) } else { (end, from) };
         self.rows = base.clone();
         self.rows.extend(order[lo..=hi].iter().copied());
         self.lead = Some(to);
@@ -387,19 +381,11 @@ impl Selection {
     ///
     /// Clamped at both ends rather than wrapping: a list is not a carousel, and
     /// holding Down past the last row should stop there.
-    pub fn arrow(
-        &mut self,
-        delta: isize,
-        ctrl: bool,
-        shift: bool,
-        order: &[usize],
-    ) -> Option<usize> {
+    pub fn arrow(&mut self, delta: isize, ctrl: bool, shift: bool, order: &[usize]) -> Option<usize> {
         // Nothing on screen, nothing to land on. Said here rather than left to
         // the arithmetic: `clamp(0, -1)` panics and `len - 1` underflows.
         let last = order.len().checked_sub(1)?;
-        let at = self
-            .lead
-            .and_then(|lead| order.iter().position(|&i| i == lead));
+        let at = self.lead.and_then(|lead| order.iter().position(|&i| i == lead));
         let next = match at {
             Some(at) => (at as isize + delta).clamp(0, last as isize) as usize,
             // Nothing has the keyboard yet: the first press lands on the end
@@ -411,13 +397,7 @@ impl Selection {
     }
 
     /// Home and End, and the landing half of [`Selection::arrow`].
-    pub fn jump_to(
-        &mut self,
-        position: usize,
-        ctrl: bool,
-        shift: bool,
-        order: &[usize],
-    ) -> Option<usize> {
+    pub fn jump_to(&mut self, position: usize, ctrl: bool, shift: bool, order: &[usize]) -> Option<usize> {
         let &entry = order.get(position)?;
         if ctrl && !shift {
             self.lead = Some(entry);
@@ -431,11 +411,7 @@ impl Selection {
     /// Follows a permutation, where `moved_to[old] = new`.
     fn remap(&mut self, moved_to: &[usize]) {
         let follow = |i: Option<usize>| i.and_then(|i| moved_to.get(i).copied());
-        self.rows = self
-            .rows
-            .iter()
-            .filter_map(|&i| moved_to.get(i).copied())
-            .collect();
+        self.rows = self.rows.iter().filter_map(|&i| moved_to.get(i).copied()).collect();
         self.lead = follow(self.lead);
         self.anchor = follow(self.anchor);
     }
@@ -608,10 +584,7 @@ impl Session {
     /// silently re-pointing them at different files is how a user renames
     /// something they did not mean to (P23). A relist has no hand-set order
     /// left to preserve, so the previous column takes over again.
-    pub fn install_listing(
-        &mut self,
-        listed: std::io::Result<(Vec<FileEntry>, Vec<ren_core::listing::ListProblem>)>,
-    ) {
+    pub fn install_listing(&mut self, listed: std::io::Result<(Vec<FileEntry>, Vec<ren_core::listing::ListProblem>)>) {
         // `relist_wanted` is deliberately left alone: a listing landing is
         // not the same event as a request being taken up, and a request
         // made *after* this walk started — a folder changed while it ran —
@@ -661,8 +634,7 @@ impl Session {
         if !self.settings.guard_system_folders {
             return None;
         }
-        let dir =
-            (self.settings.mode == SourceMode::Browser).then_some(self.settings.dir.as_path());
+        let dir = (self.settings.mode == SourceMode::Browser).then_some(self.settings.dir.as_path());
         ren_platform::guarded::first_guarded(self.platform.as_ref(), dir, entries)
     }
 
@@ -728,8 +700,7 @@ impl Session {
             .map(|entry| entry.path.as_path())
             .collect();
         let before = self.free_select.len();
-        self.free_select
-            .retain(|path| !leaving.contains(path.as_path()));
+        self.free_select.retain(|path| !leaving.contains(path.as_path()));
         let removed = before - self.free_select.len();
         if removed > 0 {
             self.request_refresh();
@@ -821,10 +792,7 @@ impl Session {
             .entries
             .iter()
             .map(|e| {
-                let name = new_names
-                    .get(e.path.as_path())
-                    .copied()
-                    .unwrap_or(&e.file_name);
+                let name = new_names.get(e.path.as_path()).copied().unwrap_or(&e.file_name);
                 name_key(name, natural)
             })
             .collect();
@@ -832,12 +800,7 @@ impl Session {
         let mut order: Vec<usize> = (0..self.entries.len()).collect();
         order.sort_by(|&a, &b| {
             let by_name = keys[a].cmp(&keys[b]);
-            if ascending {
-                by_name
-            } else {
-                by_name.reverse()
-            }
-            .then(a.cmp(&b))
+            if ascending { by_name } else { by_name.reverse() }.then(a.cmp(&b))
         });
         self.folders_first(&mut order);
 
@@ -868,15 +831,10 @@ impl Session {
         // does), and cloning every entry a second time on top of that made a
         // sort of ten thousand rows two full copies of the listing.
         let entries = Arc::make_mut(&mut self.entries);
-        let mut slots: Vec<Option<FileEntry>> =
-            std::mem::take(entries).into_iter().map(Some).collect();
+        let mut slots: Vec<Option<FileEntry>> = std::mem::take(entries).into_iter().map(Some).collect();
         *entries = order
             .iter()
-            .map(|&old| {
-                slots[old]
-                    .take()
-                    .expect("a permutation names each row once")
-            })
+            .map(|&old| slots[old].take().expect("a permutation names each row once"))
             .collect();
         // The whole `Selection`, in one call — the scope, the keyboard and the
         // anchor a Shift-extend measures from. Remapping the rows and forgetting
@@ -927,9 +885,9 @@ impl Session {
             // user means by "sorted by extension".
             // A folder has no extension (`FileEntry::split`), so `2019.06`
             // sorts with the folders rather than among the `.06` files.
-            SortColumn::Extension => order.sort_by_cached_key(|&i| {
-                name_key(entries[i].split().1.unwrap_or_default(), natural)
-            }),
+            SortColumn::Extension => {
+                order.sort_by_cached_key(|&i| name_key(entries[i].split().1.unwrap_or_default(), natural))
+            }
             // By folder, then by name inside it, or the rows of one folder
             // arrive in whatever order the walk found them.
             SortColumn::Folder => order.sort_by_cached_key(|&i| {
@@ -1049,11 +1007,7 @@ mod tests {
     fn browser_mode_lists_the_folder_sorted() {
         let dir = tree();
         let session = session_on(dir.path());
-        let names: Vec<_> = session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.clone())
-            .collect();
+        let names: Vec<_> = session.entries().iter().map(|e| e.file_name.clone()).collect();
         assert_eq!(names, ["a.txt", "b.txt", "c.mp3"]);
     }
 
@@ -1094,11 +1048,7 @@ mod tests {
 
         assert_eq!(session.error, None, "the run is not a failure");
         assert!(!session.problems.is_empty(), "and it is not silent either");
-        let names: Vec<_> = session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.clone())
-            .collect();
+        let names: Vec<_> = session.entries().iter().map(|e| e.file_name.clone()).collect();
         assert!(
             names.iter().any(|n| n == "a.txt"),
             "the readable rows survive: {names:?}"
@@ -1113,11 +1063,7 @@ mod tests {
     }
 
     fn names_of(session: &Session) -> Vec<String> {
-        session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.clone())
-            .collect()
+        session.entries().iter().map(|e| e.file_name.clone()).collect()
     }
 
     /// Folders and files in one folder, for the P120 sorts.
@@ -1147,15 +1093,7 @@ mod tests {
         let (_dir, mut session) = mixed();
         assert_eq!(
             names_of(&session),
-            [
-                "alpha",
-                "dir9",
-                "dir10",
-                "zeta",
-                "b.txt",
-                "file2.txt",
-                "file10.txt"
-            ]
+            ["alpha", "dir9", "dir10", "zeta", "b.txt", "file2.txt", "file10.txt"]
         );
 
         // Descending flips each group, and folders stay on top.
@@ -1163,23 +1101,12 @@ mod tests {
         assert!(!session.settings.sort.ascending);
         assert_eq!(
             names_of(&session),
-            [
-                "zeta",
-                "dir10",
-                "dir9",
-                "alpha",
-                "file10.txt",
-                "file2.txt",
-                "b.txt"
-            ]
+            ["zeta", "dir10", "dir9", "alpha", "file10.txt", "file2.txt", "b.txt"]
         );
 
         // Any column: a folder has no size worth sorting among the files.
         session.set_sort(SortColumn::Size);
-        let first_file = names_of(&session)
-            .iter()
-            .position(|n| n.contains('.'))
-            .unwrap();
+        let first_file = names_of(&session).iter().position(|n| n.contains('.')).unwrap();
         assert!(session.entries()[..first_file].iter().all(|e| e.is_dir));
         assert!(session.entries()[first_file..].iter().all(|e| !e.is_dir));
     }
@@ -1193,15 +1120,7 @@ mod tests {
         session.sort_entries();
         assert_eq!(
             names_of(&session),
-            [
-                "alpha",
-                "b.txt",
-                "dir10",
-                "dir9",
-                "file10.txt",
-                "file2.txt",
-                "zeta"
-            ]
+            ["alpha", "b.txt", "dir10", "dir9", "file10.txt", "file2.txt", "zeta"]
         );
     }
 
@@ -1325,20 +1244,12 @@ mod tests {
         assert_eq!(selection.iter().collect::<Vec<_>>(), [1]);
 
         selection.click(2, false, false, &order);
-        assert_eq!(
-            selection.iter().collect::<Vec<_>>(),
-            [2],
-            "a plain click replaces"
-        );
+        assert_eq!(selection.iter().collect::<Vec<_>>(), [2], "a plain click replaces");
 
         selection.click(3, true, false, &order);
         assert_eq!(selection.iter().collect::<Vec<_>>(), [2, 3]);
         selection.click(3, true, false, &order);
-        assert_eq!(
-            selection.iter().collect::<Vec<_>>(),
-            [2],
-            "and takes it back out"
-        );
+        assert_eq!(selection.iter().collect::<Vec<_>>(), [2], "and takes it back out");
     }
 
     /// **Shift did not work.** `additive = command || shift` meant a
@@ -1368,11 +1279,7 @@ mod tests {
         assert_eq!(selection.lead, Some(3));
         selection.sweep(1, 0, &none, &order);
         assert_eq!(selection.iter().collect::<Vec<_>>(), [0, 1], "and upwards");
-        assert_eq!(
-            selection.anchor(),
-            Some(1),
-            "a Shift-click extends from the press"
-        );
+        assert_eq!(selection.anchor(), Some(1), "a Shift-click extends from the press");
     }
 
     /// Ctrl-drag adds the swept rows to what was already selected, and moving
@@ -1448,11 +1355,7 @@ mod tests {
 
         selection.arrow(1, true, false, &order);
         assert_eq!(selection.lead, Some(1));
-        assert_eq!(
-            selection.iter().collect::<Vec<_>>(),
-            [0],
-            "the scope did not move"
-        );
+        assert_eq!(selection.iter().collect::<Vec<_>>(), [0], "the scope did not move");
     }
 
     #[test]
@@ -1504,10 +1407,7 @@ mod tests {
     fn home_and_end_reach_the_first_and_last_row_on_screen() {
         let order = [0usize, 3, 7];
         let mut selection = Selection::default();
-        assert_eq!(
-            selection.jump_to(order.len() - 1, false, false, &order),
-            Some(7)
-        );
+        assert_eq!(selection.jump_to(order.len() - 1, false, false, &order), Some(7));
         assert_eq!(selection.jump_to(0, false, false, &order), Some(0));
     }
 
@@ -1603,11 +1503,7 @@ mod tests {
         };
         session.refresh_now();
         session.set_sort(SortColumn::Extension);
-        assert_eq!(
-            names_of(&session)[0],
-            "photos.txt",
-            "no extension sorts first"
-        );
+        assert_eq!(names_of(&session)[0], "photos.txt", "no extension sorts first");
     }
 
     /// With a selection the plan covers only the selected rows, and its
@@ -1735,10 +1631,7 @@ mod tests {
             ..Default::default()
         };
         session.follow_renames(&[
-            (
-                PathBuf::from("/p/x/sub/f.txt"),
-                PathBuf::from("/p/x/sub/F.txt"),
-            ),
+            (PathBuf::from("/p/x/sub/f.txt"), PathBuf::from("/p/x/sub/F.txt")),
             (PathBuf::from("/p/x/sub"), PathBuf::from("/p/x/SUB")),
             (PathBuf::from("/p/x"), PathBuf::from("/p/X")),
         ]);
@@ -1800,11 +1693,7 @@ mod tests {
         let mut session = session_on(dir.path());
         session.set_sort(SortColumn::Name);
         assert!(!session.settings.sort.ascending, "same column flips");
-        let names: Vec<_> = session
-            .entries()
-            .iter()
-            .map(|e| e.file_name.clone())
-            .collect();
+        let names: Vec<_> = session.entries().iter().map(|e| e.file_name.clone()).collect();
         assert_eq!(names, ["c.mp3", "b.txt", "a.txt"]);
     }
 

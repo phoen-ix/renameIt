@@ -134,11 +134,7 @@ impl Script {
     /// the user's. `problem()` has no run to consult, which is why the two are
     /// separate: a card can only ever check against the folder it knows about.
     fn store_in(&self, run: Option<&RunContext>) -> store::ScriptStore {
-        match self
-            .dir
-            .as_ref()
-            .or(run.and_then(|r| r.script_dir.as_ref()))
-        {
+        match self.dir.as_ref().or(run.and_then(|r| r.script_dir.as_ref())) {
             Some(dir) => store::ScriptStore::new(dir),
             None => store::ScriptStore::user(),
         }
@@ -204,12 +200,10 @@ impl NameTransform for Script {
         };
         *state = match &*compiled {
             Err(error) => State::Failed(error.clone()),
-            Ok(compiled) => {
-                match Session::start(compiled, &self.args, entries, run, SCRIPT_DEADLINE) {
-                    Ok(session) => State::Live(Box::new(session)),
-                    Err(error) => State::Failed(error),
-                }
-            }
+            Ok(compiled) => match Session::start(compiled, &self.args, entries, run, SCRIPT_DEADLINE) {
+                Ok(session) => State::Live(Box::new(session)),
+                Err(error) => State::Failed(error),
+            },
         };
     }
 
@@ -300,11 +294,7 @@ mod tests {
     #[test]
     fn a_script_renames_every_row() {
         let dir = TempDir::new().unwrap();
-        write(
-            dir.path(),
-            "Upper",
-            "rename = || fr.filename.to_uppercase()",
-        );
+        write(dir.path(), "Upper", "rename = || fr.filename.to_uppercase()");
         assert_eq!(
             run(Script::new("Upper").in_dir(dir.path()), &["a.mp3", "b.mp3"]),
             ["A.mp3", "B.mp3"],
@@ -374,11 +364,7 @@ mod tests {
     #[test]
     fn two_evaluations_of_a_stateful_script_agree() {
         let dir = TempDir::new().unwrap();
-        write(
-            dir.path(),
-            "Number",
-            "s = {n: 0}\nrename = ||\n  s.n += 1\n  '{s.n}'",
-        );
+        write(dir.path(), "Number", "s = {n: 0}\nrename = ||\n  s.n += 1\n  '{s.n}'");
         let op = Script::new("Number").in_dir(dir.path());
         let names = ["a", "b", "c", "d", "e", "f", "g", "h"];
         let first = run(op.clone(), &names);
@@ -392,11 +378,7 @@ mod tests {
     #[test]
     fn each_run_starts_a_new_session() {
         let dir = TempDir::new().unwrap();
-        write(
-            dir.path(),
-            "Once",
-            "s = {n: 0}\nrename = ||\n  s.n += 1\n  '{s.n}'",
-        );
+        write(dir.path(), "Once", "s = {n: 0}\nrename = ||\n  s.n += 1\n  '{s.n}'");
         let op = Script::new("Once").in_dir(dir.path());
         assert_eq!(run(op.clone(), &["a"]), ["1"]);
         assert_eq!(run(op, &["a"]), ["1"], "the session did not reset");
@@ -416,10 +398,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         write(dir.path(), "Prefix", "rename = || fr.args + fr.filename");
         assert_eq!(
-            run(
-                Script::new("Prefix").in_dir(dir.path()).with_args("x-"),
-                &["a"]
-            ),
+            run(Script::new("Prefix").in_dir(dir.path()).with_args("x-"), &["a"]),
             ["x-a"]
         );
     }
@@ -428,10 +407,7 @@ mod tests {
     fn the_summary_says_what_will_run() {
         assert_eq!(Script::default().summary(), "No script chosen");
         assert_eq!(Script::new("Swap").summary(), "Run 'Swap'");
-        assert_eq!(
-            Script::new("Swap").with_args(" - ").summary(),
-            "Run 'Swap' with ' - '"
-        );
+        assert_eq!(Script::new("Swap").with_args(" - ").summary(), "Run 'Swap' with ' - '");
     }
 
     /// Editing the script file takes effect, because the compile cache is keyed
@@ -469,11 +445,7 @@ mod tests {
     #[test]
     fn a_script_can_render_run_level_tags() {
         let dir = TempDir::new().unwrap();
-        write(
-            dir.path(),
-            "Counted",
-            "rename = || fr.format_tags '<Counter>-<Name>'",
-        );
+        write(dir.path(), "Counted", "rename = || fr.format_tags '<Counter>-<Name>'");
 
         let entries = entries(&["a.txt", "b.txt"]);
         let settings = RunSettings::default();

@@ -68,11 +68,9 @@ impl CounterSetup {
             let folder = entry.parent();
             let base = self.reset_on_base_name.then(|| base_name(&entry.file_name));
 
-            let folder_changed =
-                self.reset_each_folder && previous_folder.is_some_and(|p| p != folder);
-            let base_changed = self.reset_on_base_name
-                && previous_base.is_some()
-                && previous_base.as_deref() != base.as_deref();
+            let folder_changed = self.reset_each_folder && previous_folder.is_some_and(|p| p != folder);
+            let base_changed =
+                self.reset_on_base_name && previous_base.is_some() && previous_base.as_deref() != base.as_deref();
 
             if folder_changed || base_changed {
                 current = self.start;
@@ -101,9 +99,7 @@ impl CounterSetup {
     pub fn advance(&self, current: i64) -> i64 {
         let next = current.saturating_add(self.step);
         match self.reset_at {
-            Some(limit) if passed(current, limit, self.step) || beyond(next, limit, self.step) => {
-                self.start
-            }
+            Some(limit) if passed(current, limit, self.step) || beyond(next, limit, self.step) => self.start,
             _ => next,
         }
     }
@@ -126,21 +122,13 @@ impl CounterSetup {
 /// Whether `value` has reached the reset limit, in whichever direction the
 /// counter is travelling.
 fn passed(value: i64, limit: i64, step: i64) -> bool {
-    if step < 0 {
-        value <= limit
-    } else {
-        value >= limit
-    }
+    if step < 0 { value <= limit } else { value >= limit }
 }
 
 /// Whether `value` is strictly past the limit — a value the counter must not
 /// produce.
 fn beyond(value: i64, limit: i64, step: i64) -> bool {
-    if step < 0 {
-        value < limit
-    } else {
-        value > limit
-    }
+    if step < 0 { value < limit } else { value > limit }
 }
 
 /// The base name the reset compares: the file name with its digits removed.
@@ -196,20 +184,14 @@ mod tests {
             step: 5,
             ..Default::default()
         };
-        assert_eq!(
-            setup.sequence(&in_one_folder(&["a", "b", "c"])),
-            vec![10, 15, 20]
-        );
+        assert_eq!(setup.sequence(&in_one_folder(&["a", "b", "c"])), vec![10, 15, 20]);
 
         let setup = CounterSetup {
             start: 3,
             step: -1,
             ..Default::default()
         };
-        assert_eq!(
-            setup.sequence(&in_one_folder(&["a", "b", "c"])),
-            vec![3, 2, 1]
-        );
+        assert_eq!(setup.sequence(&in_one_folder(&["a", "b", "c"])), vec![3, 2, 1]);
     }
 
     #[test]
@@ -249,13 +231,7 @@ mod tests {
             reset_on_base_name: true,
             ..Default::default()
         };
-        let files = in_one_folder(&[
-            "Song 1.mp3",
-            "Song 2.mp3",
-            "Song 12.mp3",
-            "Other 1.mp3",
-            "Other 2.mp3",
-        ]);
+        let files = in_one_folder(&["Song 1.mp3", "Song 2.mp3", "Song 12.mp3", "Other 1.mp3", "Other 2.mp3"]);
         // "Song .mp3" three times, then "Other .mp3" twice.
         assert_eq!(setup.sequence(&files), vec![1, 2, 3, 1, 2]);
     }

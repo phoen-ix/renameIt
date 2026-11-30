@@ -12,8 +12,8 @@ use ren_core::exec::{Journal, Record};
 use ren_core::model::Scope;
 use ren_core::ops::{EvalCx, NameTransform, OpError};
 use ren_core::{
-    ApplyOptions, ConflictKind, Effect, ListOptions, Pipeline, PlannedOp, RowState, Step,
-    StepConfig, TimeSet, TimeStamp, Undoability, apply, list, plan, undo_last,
+    ApplyOptions, ConflictKind, Effect, ListOptions, Pipeline, PlannedOp, RowState, Step, StepConfig, TimeSet,
+    TimeStamp, Undoability, apply, list, plan, undo_last,
 };
 use tempfile::TempDir;
 
@@ -24,12 +24,7 @@ struct MapNames(BTreeMap<String, String>);
 
 impl MapNames {
     fn new(pairs: &[(&str, &str)]) -> Self {
-        Self(
-            pairs
-                .iter()
-                .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
-                .collect(),
-        )
+        Self(pairs.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect())
     }
 }
 
@@ -179,11 +174,7 @@ fn apply_then_undo_restores_the_tree_exactly() {
     assert!(undo.is_complete(), "skipped: {:?}", undo.skipped);
     assert_eq!(undo.restored.len(), 3);
 
-    assert_eq!(
-        snapshot(fixture.dir.path()),
-        before,
-        "contents or names drifted"
-    );
+    assert_eq!(snapshot(fixture.dir.path()), before, "contents or names drifted");
     assert_eq!(mtimes(fixture.dir.path()), before_mtimes, "mtimes drifted");
 }
 
@@ -272,10 +263,7 @@ fn an_illegal_name_is_reported_before_anything_is_written() {
 
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(
-        matches!(
-            plan.items[0].state,
-            RowState::Conflict(ConflictKind::InvalidName(_))
-        ),
+        matches!(plan.items[0].state, RowState::Conflict(ConflictKind::InvalidName(_))),
         "{:?}",
         plan.items[0].state
     );
@@ -312,10 +300,7 @@ fn a_produced_name_may_not_escape_its_folder() {
         let pipeline = pipeline_of(MapNames::new(&[("a", escape)]), Scope::Name);
         let plan = plan(&entries, &pipeline, platform.as_ref());
         assert!(
-            matches!(
-                plan.items[0].state,
-                RowState::Conflict(ConflictKind::InvalidName(_))
-            ),
+            matches!(plan.items[0].state, RowState::Conflict(ConflictKind::InvalidName(_))),
             "{escape:?} should be rejected, got {:?}",
             plan.items[0].state
         );
@@ -385,10 +370,7 @@ fn a_three_way_rotation_is_resolved_in_one_run() {
     let platform = ren_platform::host();
     let fixture = Fixture::new(&["1.txt", "2.txt", "3.txt"]);
     let entries = fixture.entries();
-    let pipeline = pipeline_of(
-        MapNames::new(&[("1", "2"), ("2", "3"), ("3", "1")]),
-        Scope::Name,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("1", "2"), ("2", "3"), ("3", "1")]), Scope::Name);
 
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert_eq!(plan.conflicts(), 0, "{:?}", plan.items);
@@ -431,12 +413,7 @@ fn two_separate_cycles_are_broken_independently() {
     assert!(report.is_success(), "{:?}", report.failed);
     assert_eq!(
         fixture.names(),
-        vec![
-            "a.txt".to_string(),
-            "b.txt".into(),
-            "x.txt".into(),
-            "y.txt".into()
-        ]
+        vec!["a.txt".to_string(), "b.txt".into(), "x.txt".into(), "y.txt".into()]
     );
 }
 
@@ -448,10 +425,7 @@ fn a_chain_hanging_off_a_cycle_still_resolves() {
     let fixture = Fixture::new(&["a.txt", "b.txt", "c.txt"]);
     let entries = fixture.entries();
     // a<->b is a cycle; c wants b's old name, which only frees up at the end.
-    let pipeline = pipeline_of(
-        MapNames::new(&[("a", "b"), ("b", "a"), ("c", "d")]),
-        Scope::Name,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("a", "b"), ("b", "a"), ("c", "d")]), Scope::Name);
 
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert_eq!(plan.conflicts(), 0, "{:?}", plan.items);
@@ -498,10 +472,7 @@ fn the_journal_records_intent_before_the_rename_happens() {
         .expect("a completed record");
     assert!(plan_at < done_at, "intent must be durable before the act");
     assert!(matches!(lines[0].record, Record::Begin { .. }));
-    assert!(matches!(
-        lines.last().unwrap().record,
-        Record::Commit { .. }
-    ));
+    assert!(matches!(lines.last().unwrap().record, Record::Commit { .. }));
 }
 
 #[test]
@@ -583,10 +554,7 @@ fn a_folder_renames_after_a_swap_inside_it_has_finished() {
     .unwrap();
     // 1 ↔ 2 everywhere: the folder `1` becomes `2`, and the two files inside
     // trade names.
-    let pipeline = pipeline_of(
-        ren_core::ops::Replace::new("1", "2").swap(true),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(ren_core::ops::Replace::new("1", "2").swap(true), Scope::Both);
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(plan.is_executable(), "{:?}", plan.items);
 
@@ -734,10 +702,7 @@ fn the_subfolder_tag_moves_files_and_undo_removes_the_folders_it_made() {
     assert!(fixture.path("A").join("alpha.txt").is_file());
     assert!(fixture.path("A").join("acorn.txt").is_file());
     assert!(fixture.path("B").join("beta.txt").is_file());
-    assert!(
-        snapshot(fixture.dir.path()).is_empty(),
-        "nothing left at the top"
-    );
+    assert!(snapshot(fixture.dir.path()).is_empty(), "nothing left at the top");
 
     let undo = ren_core::undo_last(platform.as_ref(), fixture.journal.path()).unwrap();
     assert!(undo.is_complete(), "{:?}", undo.skipped);
@@ -937,10 +902,7 @@ fn a_subfolder_blocked_by_a_file_of_the_same_name_is_a_conflict() {
     let entries = fixture.entries();
 
     // "notes.txt" -> "report/notes.txt", but "report" is a file.
-    let pipeline = pipeline_of(
-        MapNames::new(&[("notes.txt", "report/notes.txt")]),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("notes.txt", "report/notes.txt")]), Scope::Both);
     let plan = plan(&entries, &pipeline, platform.as_ref());
 
     let blocked = plan
@@ -949,10 +911,7 @@ fn a_subfolder_blocked_by_a_file_of_the_same_name_is_a_conflict() {
         .find(|i| i.source.ends_with("notes.txt"))
         .expect("the moved file");
     assert!(
-        matches!(
-            blocked.state,
-            RowState::Conflict(ConflictKind::BlockedByFile { .. })
-        ),
+        matches!(blocked.state, RowState::Conflict(ConflictKind::BlockedByFile { .. })),
         "{:?}",
         blocked.state
     );
@@ -976,13 +935,7 @@ fn a_subfolder_blocked_by_a_file_of_the_same_name_is_a_conflict() {
 /// unmatched file (`not in list.txt`) are both silently left alone.
 #[test]
 fn the_csv_worked_example_renames_verbatim() {
-    let fixture = Fixture::new(&[
-        "dolor.txt",
-        "ipsum.txt",
-        "lorem.txt",
-        "not in list.txt",
-        "sit.txt",
-    ]);
+    let fixture = Fixture::new(&["dolor.txt", "ipsum.txt", "lorem.txt", "not in list.txt", "sit.txt"]);
     let list = fixture.aux_file(
         "list.csv",
         "Old,New\nLorem,Some\nipsum,example\ndolor,text\nsit,I just made\namet,up\n",
@@ -1015,13 +968,7 @@ fn the_csv_worked_example_renames_verbatim() {
     assert_eq!(undone.restored.len(), 4);
     assert_eq!(
         fixture.names(),
-        [
-            "dolor.txt",
-            "ipsum.txt",
-            "lorem.txt",
-            "not in list.txt",
-            "sit.txt",
-        ]
+        ["dolor.txt", "ipsum.txt", "lorem.txt", "not in list.txt", "sit.txt",]
     );
 }
 
@@ -1040,10 +987,7 @@ fn a_filename_editor_that_does_not_match_the_listing_blocks_the_run() {
     assert!(apply(&plan_short, platform.as_ref(), &fixture.options()).is_err());
     assert_eq!(fixture.names(), ["a.txt", "b.txt", "c.txt"]);
 
-    let exact = pipeline_of(
-        ren_core::ops::FilenameEditor::new("One\nTwo\nThree"),
-        Scope::Name,
-    );
+    let exact = pipeline_of(ren_core::ops::FilenameEditor::new("One\nTwo\nThree"), Scope::Name);
     let plan_exact = plan(&fixture.entries(), &exact, platform.as_ref());
     assert!(plan_exact.is_executable());
     apply(&plan_exact, platform.as_ref(), &fixture.options()).unwrap();
@@ -1142,10 +1086,7 @@ fn an_action_only_plan_is_not_a_no_op() {
     assert_eq!(plan.acted(), 2);
     assert_eq!(plan.affected(), 2);
     assert_eq!(plan.unchanged(), 0, "acted rows are not untouched");
-    assert!(
-        !plan.ops.is_empty(),
-        "or apply() returns early and does nothing"
-    );
+    assert!(!plan.ops.is_empty(), "or apply() returns early and does nothing");
     assert!(plan.is_executable());
 
     let report = apply(&plan, platform.as_ref(), &fixture.options()).unwrap();
@@ -1153,10 +1094,7 @@ fn an_action_only_plan_is_not_a_no_op() {
     assert!(report.is_success());
     for name in ["a.txt", "b.txt"] {
         assert_eq!(
-            std::fs::metadata(fixture.path(name))
-                .unwrap()
-                .modified()
-                .unwrap(),
+            std::fs::metadata(fixture.path(name)).unwrap().modified().unwrap(),
             stamp(),
         );
     }
@@ -1195,10 +1133,7 @@ fn a_run_that_renames_and_acts_is_one_transaction_and_one_undo() {
 
     let pipeline = Pipeline::new()
         .then(ren_core::ops::Replace::new("a", "z"))
-        .with(
-            Step::Action(Box::new(StampModified(stamp()))),
-            StepConfig::default(),
-        );
+        .with(Step::Action(Box::new(StampModified(stamp()))), StepConfig::default());
     let plan = plan(&fixture.entries(), &pipeline, platform.as_ref());
     assert_eq!(plan.changed(), 1);
     assert_eq!(plan.acted(), 1);
@@ -1327,10 +1262,7 @@ fn an_announced_action_counts_as_in_flight() {
         "an announced-but-unconfirmed action is in flight"
     );
     assert_eq!(unfinished[0].in_flight[0].op, "stamp_modified");
-    assert_eq!(
-        unfinished[0].in_flight[0].path,
-        std::path::PathBuf::from("/x/a.txt")
-    );
+    assert_eq!(unfinished[0].in_flight[0].path, std::path::PathBuf::from("/x/a.txt"));
     assert!(
         !unfinished[0].in_flight.iter().any(|f| f.rewrote_contents),
         "a metadata edit leaves the file's contents alone"
@@ -1354,10 +1286,7 @@ fn setting_an_attribute_changes_it_on_disk_and_undo_puts_it_back() {
         .iter()
         .map(|n| platform.get_attributes(&fixture.path(n)).unwrap())
         .collect();
-    assert!(
-        before.iter().all(|a| !a.read_only),
-        "fixture starts writable"
-    );
+    assert!(before.iter().all(|a| !a.read_only), "fixture starts writable");
 
     // Tick the attributes to set and leave the rest grey: a grey box means
     // "leave it alone", so nothing else about the files may change.
@@ -1468,10 +1397,7 @@ fn setting_the_dates_changes_them_on_disk_and_undo_puts_them_back() {
                 continue;
             }
             let stamp = ren_core::TimeStamp::from_system(stamp.expect("reported"));
-            assert_eq!(
-                stamp.secs, expected.secs,
-                "{name}'s {which} date should have changed"
-            );
+            assert_eq!(stamp.secs, expected.secs, "{name}'s {which} date should have changed");
         }
     }
 
@@ -1531,9 +1457,7 @@ fn changing_only_the_year_leaves_the_rest_of_the_date_alone() {
     apply(&plan, platform.as_ref(), &fixture.options()).unwrap();
 
     let now = platform.get_times(&fixture.path("a.txt")).unwrap();
-    let expected =
-        ren_core::datetime::localise(&jiff::tz::TimeZone::system(), wall(2008, 5, 9, 10, 18, 5))
-            .unwrap();
+    let expected = ren_core::datetime::localise(&jiff::tz::TimeZone::system(), wall(2008, 5, 9, 10, 18, 5)).unwrap();
     assert_eq!(
         ren_core::TimeStamp::from_system(now.modified.unwrap()).secs,
         expected.secs,
@@ -1563,10 +1487,7 @@ fn an_action_pipeline_plans_ten_thousand_files_inside_the_budget() {
     let dir = TempDir::new().unwrap();
     let entries = many(dir.path(), 10_000);
     let platform = ren_platform::host();
-    let pipeline = set_date_to(
-        wall(2008, 2, 17, 11, 23, 50),
-        ren_core::ops::DateTargets::default(),
-    );
+    let pipeline = set_date_to(wall(2008, 2, 17, 11, 23, 50), ren_core::ops::DateTargets::default());
 
     let started = std::time::Instant::now();
     let plan = plan(&entries, &pipeline, platform.as_ref());
@@ -1588,9 +1509,7 @@ fn a_csv_pipeline_plans_ten_thousand_files_against_a_ten_thousand_row_list() {
     let entries = many(dir.path(), 10_000);
     let list_dir = TempDir::new().unwrap();
     let csv = list_dir.path().join("list.csv");
-    let body: String = (0..10_000)
-        .map(|i| format!("track_{i:05},renamed_{i:05}\n"))
-        .collect();
+    let body: String = (0..10_000).map(|i| format!("track_{i:05},renamed_{i:05}\n")).collect();
     std::fs::write(&csv, body).unwrap();
 
     let platform = ren_platform::host();
@@ -1656,35 +1575,19 @@ fn an_irreversible_run_is_refused_until_it_is_explicitly_allowed() {
     let platform = ren_platform::host();
     let before = mtimes(fixture.dir.path());
 
-    let plan = plan(
-        &fixture.entries(),
-        &irreversible_pipeline(),
-        platform.as_ref(),
-    );
+    let plan = plan(&fixture.entries(), &irreversible_pipeline(), platform.as_ref());
     assert_eq!(plan.undoability(), Undoability::None);
     assert_eq!(plan.irreversible(), 2);
-    assert!(
-        plan.is_executable(),
-        "it is runnable, just not without asking"
-    );
+    assert!(plan.is_executable(), "it is runnable, just not without asking");
 
-    let err = apply(&plan, platform.as_ref(), &fixture.options())
-        .expect_err("must refuse without permission");
-    assert!(
-        matches!(err, ren_core::ExecError::Irreversible { items: 2 }),
-        "{err:?}"
-    );
+    let err = apply(&plan, platform.as_ref(), &fixture.options()).expect_err("must refuse without permission");
+    assert!(matches!(err, ren_core::ExecError::Irreversible { items: 2 }), "{err:?}");
     // Nothing was touched, and no journal was even opened.
     assert_eq!(mtimes(fixture.dir.path()), before);
     assert!(Journal::list(fixture.journal.path()).unwrap().is_empty());
 
     // With consent it runs.
-    let report = apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .unwrap();
+    let report = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).unwrap();
     assert_eq!(report.acted.len(), 2);
     assert_ne!(mtimes(fixture.dir.path()), before);
 }
@@ -1699,22 +1602,15 @@ fn undoing_an_irreversible_change_reports_it_rather_than_failing() {
     let fixture = Fixture::new(&["a.txt"]);
     let platform = ren_platform::host();
 
-    let pipeline = Pipeline::new()
-        .then(ren_core::ops::Replace::new("a", "z"))
-        .with(
-            Step::Action(Box::new(PretendIrreversible(stamp()))),
-            StepConfig::default(),
-        );
+    let pipeline = Pipeline::new().then(ren_core::ops::Replace::new("a", "z")).with(
+        Step::Action(Box::new(PretendIrreversible(stamp()))),
+        StepConfig::default(),
+    );
     let plan = plan(&fixture.entries(), &pipeline, platform.as_ref());
     assert_eq!(plan.changed(), 1);
     assert_eq!(plan.irreversible(), 1);
 
-    apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .unwrap();
+    apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).unwrap();
     assert_eq!(fixture.names(), ["z.txt"]);
 
     let report = undo_last(platform.as_ref(), fixture.journal.path()).unwrap();
@@ -1730,10 +1626,7 @@ fn undoing_an_irreversible_change_reports_it_rather_than_failing() {
     );
     // ...and none of that is a failure.
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
-    assert!(
-        report.is_complete(),
-        "an irreversible change is not an incomplete undo"
-    );
+    assert!(report.is_complete(), "an irreversible change is not an incomplete undo");
 }
 
 /// A crash between the write-ahead record and its confirmation must count an
@@ -1764,10 +1657,7 @@ fn an_announced_irreversible_change_counts_as_in_flight() {
     assert_eq!(unfinished[0].in_flight.len(), 1);
     // The whole point of naming them: this is the file that may be
     // half-written, and it is the only one in the batch that is.
-    assert_eq!(
-        unfinished[0].in_flight[0].path,
-        std::path::PathBuf::from("/x/a.mp3")
-    );
+    assert_eq!(unfinished[0].in_flight[0].path, std::path::PathBuf::from("/x/a.mp3"));
     assert_eq!(unfinished[0].in_flight[0].op, "music_tagger");
     assert!(
         unfinished[0].in_flight.iter().any(|f| f.rewrote_contents),
@@ -1784,10 +1674,7 @@ fn a_runs_undoability_is_its_worst_action() {
     let platform = ren_platform::host();
 
     let both = Pipeline::new()
-        .with(
-            Step::Action(Box::new(StampModified(stamp()))),
-            StepConfig::default(),
-        )
+        .with(Step::Action(Box::new(StampModified(stamp()))), StepConfig::default())
         .with(
             Step::Action(Box::new(PretendIrreversible(stamp()))),
             StepConfig::default(),
@@ -1852,10 +1739,7 @@ fn every_action_agrees_with_its_effect_about_undoability() {
         checked += 1;
     }
     assert_eq!(checked, actions, "every action is checked");
-    assert_eq!(
-        actions, 4,
-        "Set Attributes, Set Date, Music Tagger, Remove Tags"
-    );
+    assert_eq!(actions, 4, "Set Attributes, Set Date, Music Tagger, Remove Tags");
 }
 
 /// The one that would catch a music tag being read per keystroke instead of
@@ -1884,10 +1768,7 @@ fn a_music_pipeline_reads_ten_thousand_files_once_not_once_per_keystroke() {
     assert_eq!(entries.len(), 10_000);
 
     let platform = ren_platform::host();
-    let pipeline = pipeline_of(
-        ren_core::ops::FreeFormat::new("<Artist> - <Title>"),
-        Scope::Name,
-    );
+    let pipeline = pipeline_of(ren_core::ops::FreeFormat::new("<Artist> - <Title>"), Scope::Name);
 
     ren_core::meta::audio::forget_all();
     let started = std::time::Instant::now();
@@ -1895,11 +1776,7 @@ fn a_music_pipeline_reads_ten_thousand_files_once_not_once_per_keystroke() {
     let before = ren_core::meta::audio::parses_so_far();
     let first = plan(&entries, &pipeline, platform.as_ref());
     let cold = ren_core::meta::audio::parses_so_far() - before;
-    assert_eq!(
-        first.changed(),
-        10_000,
-        "every file has tags to rename from"
-    );
+    assert_eq!(first.changed(), 10_000, "every file has tags to rename from");
     assert!(cold >= 10_000, "the first pass has to actually read them");
 
     let before = ren_core::meta::audio::parses_so_far();
@@ -1977,12 +1854,7 @@ fn the_tagger_writes_the_filename_into_the_file() {
     let plan = plan(&fixture.entries(), &pipeline, platform.as_ref());
 
     assert_eq!(plan.irreversible(), 1);
-    let report = apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .expect("allowed");
+    let report = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).expect("allowed");
     assert!(report.is_success(), "{:?}", report.failed);
     assert_eq!(report.acted.len(), 1);
     assert_eq!(report.acted[0].1, "Title → One, Artist → Metallica");
@@ -2021,12 +1893,7 @@ fn remove_tags_strips_tags_and_leaves_the_audio_byte_identical() {
         &Pipeline::new().with(Step::Action(Box::new(op)), StepConfig::default()),
         platform.as_ref(),
     );
-    let report = apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .expect("allowed");
+    let report = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).expect("allowed");
     assert!(report.is_success(), "{:?}", report.failed);
 
     assert_eq!(
@@ -2054,11 +1921,7 @@ fn a_tag_write_on_a_symbolic_link_is_a_conflict_in_the_preview() {
     let fixture = Fixture::new(&[]);
     Mp3::tagged("Old", "Old").write(library.path(), "target.mp3");
     Mp3::tagged("Old", "Old").write(fixture.dir.path(), "a real.mp3");
-    std::os::unix::fs::symlink(
-        library.path().join("target.mp3"),
-        fixture.path("b link.mp3"),
-    )
-    .unwrap();
+    std::os::unix::fs::symlink(library.path().join("target.mp3"), fixture.path("b link.mp3")).unwrap();
     Mp3::tagged("Old", "Old").write(fixture.dir.path(), "c real.mp3");
     ren_core::meta::audio::forget_all();
     let before = std::fs::read(fixture.path("a real.mp3")).unwrap();
@@ -2081,32 +1944,16 @@ fn a_tag_write_on_a_symbolic_link_is_a_conflict_in_the_preview() {
         let plan = plan(&fixture.entries(), pipeline, platform.as_ref());
         assert!(!plan.is_executable(), "{:?}", plan.items);
         assert_eq!(plan.conflicts(), 1, "{:?}", plan.items);
-        let link = plan
-            .items
-            .iter()
-            .find(|i| i.source.ends_with("b link.mp3"))
-            .unwrap();
+        let link = plan.items.iter().find(|i| i.source.ends_with("b link.mp3")).unwrap();
         assert_eq!(
             link.state,
             RowState::Conflict(ConflictKind::TagsThroughLink),
             "{link:?}"
         );
-        assert!(
-            ConflictKind::TagsThroughLink
-                .to_string()
-                .contains("symbolic link")
-        );
+        assert!(ConflictKind::TagsThroughLink.to_string().contains("symbolic link"));
 
-        let error = apply(
-            &plan,
-            platform.as_ref(),
-            &fixture.options_allowing_irreversible(),
-        )
-        .unwrap_err();
-        assert!(
-            matches!(error, ren_core::ExecError::Blocked { .. }),
-            "{error:?}"
-        );
+        let error = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).unwrap_err();
+        assert!(matches!(error, ren_core::ExecError::Blocked { .. }), "{error:?}");
         assert_eq!(
             std::fs::read(fixture.path("a real.mp3")).unwrap(),
             before,
@@ -2139,11 +1986,7 @@ fn making_a_symbolic_link_read_only_is_refused_in_the_preview_where_it_cannot_ru
     };
 
     let planned = plan(&fixture.entries(), &set(true), platform.as_ref());
-    let link = planned
-        .items
-        .iter()
-        .find(|i| i.source.ends_with("link.txt"))
-        .unwrap();
+    let link = planned.items.iter().find(|i| i.source.ends_with("link.txt")).unwrap();
     if platform.supports(Capability::LinkReadOnly) {
         assert!(planned.is_executable(), "{:?}", planned.items);
     } else {
@@ -2221,12 +2064,7 @@ fn removing_a_tag_a_format_cannot_carry_skips_it_rather_than_crashing() {
         &Pipeline::new().with(Step::Action(Box::new(op)), StepConfig::default()),
         platform.as_ref(),
     );
-    let report = apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .expect("allowed");
+    let report = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).expect("allowed");
 
     assert!(report.is_success(), "{:?}", report.failed);
     assert_eq!(
@@ -2270,12 +2108,7 @@ fn undo_after_a_mixed_batch_restores_the_names_and_reports_the_tag_write() {
 
     let platform = ren_platform::host();
     let plan = plan(&fixture.entries(), &pipeline, platform.as_ref());
-    let report = apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .expect("allowed");
+    let report = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).expect("allowed");
     assert_eq!(fixture.names(), ["tune.mp3"]);
     ren_core::meta::audio::forget_all();
     assert_eq!(
@@ -2287,14 +2120,9 @@ fn undo_after_a_mixed_batch_restores_the_names_and_reports_the_tag_write() {
     );
 
     let undone =
-        ren_core::exec::undo_transaction(&report.journal.clone().unwrap(), platform.as_ref())
-            .expect("undo runs");
+        ren_core::exec::undo_transaction(&report.journal.clone().unwrap(), platform.as_ref()).expect("undo runs");
 
-    assert_eq!(
-        fixture.names(),
-        ["song.mp3"],
-        "the rename did not come back"
-    );
+    assert_eq!(fixture.names(), ["song.mp3"], "the rename did not come back");
     assert_eq!(undone.irreversible.len(), 1, "{undone:?}");
     assert!(
         undone.skipped.is_empty(),
@@ -2340,22 +2168,14 @@ fn a_file_that_moved_is_tagged_where_it_landed() {
 
     let platform = ren_platform::host();
     let plan = plan(&fixture.entries(), &pipeline, platform.as_ref());
-    let report = apply(
-        &plan,
-        platform.as_ref(),
-        &fixture.options_allowing_irreversible(),
-    )
-    .expect("allowed");
+    let report = apply(&plan, platform.as_ref(), &fixture.options_allowing_irreversible()).expect("allowed");
     assert!(report.is_success(), "{:?}", report.failed);
 
     let moved = fixture.dir.path().join("albums").join("song.mp3");
     assert!(moved.is_file(), "expected {}", moved.display());
     ren_core::meta::audio::forget_all();
     assert_eq!(
-        ren_core::meta::audio::tags_of(&moved)
-            .unwrap()
-            .artist
-            .as_deref(),
+        ren_core::meta::audio::tags_of(&moved).unwrap().artist.as_deref(),
         Some("Written")
     );
 }
@@ -2394,21 +2214,11 @@ fn a_journal_from_a_newer_build_still_reads_and_is_not_acted_on() {
     let Record::PlanIrreversible { change, .. } = &act.record else {
         unreachable!()
     };
-    assert_eq!(
-        *change,
-        Effect::Unknown,
-        "the payload should degrade, not fail"
-    );
-    assert!(
-        !act.understood(),
-        "and a line from the future must not be acted on"
-    );
+    assert_eq!(*change, Effect::Unknown, "the payload should degrade, not fail");
+    assert!(!act.understood(), "and a line from the future must not be acted on");
     // The safest reading of a change we cannot name.
     assert_eq!(change.undoability(), Undoability::None);
-    assert!(
-        !change.is_empty(),
-        "unknown is not the same as nothing to do"
-    );
+    assert!(!change.is_empty(), "unknown is not the same as nothing to do");
 }
 
 /// The other half of D73, and the one that is easy to undo by accident.
@@ -2489,11 +2299,7 @@ fn a_rename_interrupted_before_its_completed_record_is_rolled_back() {
     assert_eq!(found[0].in_flight.len(), 1);
 
     let report = ren_core::exec::rollback(&found[0], ren_platform::host().as_ref()).unwrap();
-    assert_eq!(
-        fixture.names(),
-        ["a.txt"],
-        "the interrupted rename was left in place"
-    );
+    assert_eq!(fixture.names(), ["a.txt"], "the interrupted rename was left in place");
     assert_eq!(report.restored.len(), 1);
     assert!(report.is_complete());
 }
@@ -2553,12 +2359,7 @@ fn a_run_that_only_wrote_tags_is_not_offered_for_undo() {
         })
         .unwrap();
     journal.write(Record::Completed { seq: 0 }).unwrap();
-    journal
-        .write(Record::Commit {
-            renamed: 0,
-            failed: 0,
-        })
-        .unwrap();
+    journal.write(Record::Commit { renamed: 0, failed: 0 }).unwrap();
     drop(journal);
 
     assert_eq!(
@@ -2597,9 +2398,7 @@ fn a_run_that_only_wrote_tags_is_not_offered_for_undo() {
     journal.write(Record::Completed { seq: 1 }).unwrap();
     drop(journal);
     assert!(
-        Journal::latest_undoable(fixture2.journal.path())
-            .unwrap()
-            .is_some(),
+        Journal::latest_undoable(fixture2.journal.path()).unwrap().is_some(),
         "a mixed batch has a half that can be put back"
     );
 }
@@ -2657,12 +2456,7 @@ fn a_swap_reports_two_renames_not_three() {
     // Undo is the mirror: one `(current, original)` pair per file, however
     // many hops the file took.
     let undo = undo_last(platform.as_ref(), fixture.journal.path()).unwrap();
-    assert_eq!(
-        sorted(undo.restored.clone()),
-        swapped,
-        "{:?}",
-        undo.restored
-    );
+    assert_eq!(sorted(undo.restored.clone()), swapped, "{:?}", undo.restored);
     assert_eq!(snapshot(fixture.dir.path())["a.txt"], b"contents of 0");
 }
 
@@ -2673,17 +2467,11 @@ fn one_run_quotes_one_number_for_one_file() {
     let fixture = Fixture::new(&["a.txt"]);
     let platform = ren_platform::host();
     let pipeline = Pipeline::new()
-        .with(
-            Step::Action(Box::new(StampModified(stamp()))),
-            StepConfig::default(),
-        )
+        .with(Step::Action(Box::new(StampModified(stamp()))), StepConfig::default())
         // A second card on the same file. Two of a kind rather than one of
         // each, because `StampCreated` needs a capability Linux does not have
         // (P5) and the run would be blocked before it could be counted.
-        .with(
-            Step::Action(Box::new(StampModified(stamp()))),
-            StepConfig::default(),
-        );
+        .with(Step::Action(Box::new(StampModified(stamp()))), StepConfig::default());
     let plan = plan(&fixture.entries(), &pipeline, platform.as_ref());
     assert_eq!(plan.acted(), 1, "one file");
 
@@ -2736,10 +2524,7 @@ fn an_image_pipeline_reads_each_photograph_once_however_many_tags_name_it() {
 
     // The positive control: without it a reader that answered nothing at all
     // would look brilliantly cached.
-    assert!(
-        cold >= 200,
-        "the first pass has to actually read them: {cold}"
-    );
+    assert!(cold >= 200, "the first pass has to actually read them: {cold}");
     assert!(
         cold < 300,
         "{cold} parses for 200 files — a pattern naming two Exif tags is \
@@ -2892,10 +2677,7 @@ fn a_folder_cannot_be_moved_inside_itself() {
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(!plan.is_executable());
     assert!(
-        matches!(
-            plan.items[0].state,
-            RowState::Conflict(ConflictKind::IntoItself)
-        ),
+        matches!(plan.items[0].state, RowState::Conflict(ConflictKind::IntoItself)),
         "{:?}",
         plan.items[0].state
     );
@@ -2941,11 +2723,7 @@ impl ren_platform::Platform for WindowsFolding {
     fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
         self.0.get_attributes(path)
     }
-    fn set_attributes(
-        &self,
-        path: &Path,
-        change: ren_platform::AttributeChange,
-    ) -> ren_platform::Result<()> {
+    fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
         self.0.set_attributes(path, change)
     }
     fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
@@ -2984,10 +2762,7 @@ fn a_name_that_differs_only_in_case_from_a_wanted_folder_still_collides() {
     .unwrap();
 
     // `sub` as a folder, `SUB` as a filename.
-    let pipeline = pipeline_of(
-        MapNames::new(&[("holiday", "sub/holiday"), ("1", "SUB")]),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("holiday", "sub/holiday"), ("1", "SUB")]), Scope::Both);
     let plan = plan(&entries, &pipeline, &platform);
 
     let one = plan
@@ -2996,10 +2771,7 @@ fn a_name_that_differs_only_in_case_from_a_wanted_folder_still_collides() {
         .find(|i| i.source.ends_with("1"))
         .expect("the file is in the listing");
     assert!(
-        matches!(
-            one.state,
-            RowState::Conflict(ConflictKind::NeededAsFolder { .. })
-        ),
+        matches!(one.state, RowState::Conflict(ConflictKind::NeededAsFolder { .. })),
         "{:?}",
         one.state
     );
@@ -3028,10 +2800,7 @@ fn a_case_sensitive_volume_lets_the_same_two_names_coexist() {
     )
     .unwrap();
 
-    let pipeline = pipeline_of(
-        MapNames::new(&[("holiday", "sub/holiday"), ("1", "SUB")]),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("holiday", "sub/holiday"), ("1", "SUB")]), Scope::Both);
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(plan.is_executable(), "{:?}", plan.items);
 }
@@ -3068,10 +2837,7 @@ fn a_name_that_is_also_a_folder_this_run_creates_is_a_conflict() {
 
     // `holiday` moves into a new `sub`, so the run has to create `.../sub`.
     // `1` is renamed to `sub`, so a file wants that exact name.
-    let pipeline = pipeline_of(
-        MapNames::new(&[("holiday", "sub/holiday"), ("1", "sub")]),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("holiday", "sub/holiday"), ("1", "sub")]), Scope::Both);
     let plan = plan(&entries, &pipeline, platform.as_ref());
 
     let one = plan
@@ -3080,10 +2846,7 @@ fn a_name_that_is_also_a_folder_this_run_creates_is_a_conflict() {
         .find(|i| i.source.ends_with("1"))
         .expect("the file is in the listing");
     assert!(
-        matches!(
-            one.state,
-            RowState::Conflict(ConflictKind::NeededAsFolder { .. })
-        ),
+        matches!(one.state, RowState::Conflict(ConflictKind::NeededAsFolder { .. })),
         "{:?}",
         one.state
     );
@@ -3123,10 +2886,7 @@ fn a_folder_this_run_creates_is_fine_when_no_row_claims_its_name() {
     )
     .unwrap();
 
-    let pipeline = pipeline_of(
-        MapNames::new(&[("holiday", "sub/holiday"), ("1", "one")]),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("holiday", "sub/holiday"), ("1", "one")]), Scope::Both);
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(plan.is_executable(), "{:?}", plan.items);
     assert!(
@@ -3222,10 +2982,7 @@ fn an_action_on_an_unchanged_file_inside_a_renamed_folder_finds_it_where_it_land
             Step::Name(Box::new(ren_core::Replace::new("_", " "))),
             StepConfig::scoped(Scope::Name),
         )
-        .with(
-            Step::Action(Box::new(StampModified(stamp()))),
-            StepConfig::default(),
-        );
+        .with(Step::Action(Box::new(StampModified(stamp()))), StepConfig::default());
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(plan.is_executable(), "{:?}", plan.items);
 
@@ -3275,11 +3032,7 @@ fn a_move_into_a_folder_the_same_run_renames_is_a_conflict() {
     );
     let plan = plan(&entries, &pipeline, platform.as_ref());
     assert!(!plan.is_executable(), "{:?}", plan.items);
-    let img = plan
-        .items
-        .iter()
-        .find(|i| i.source.ends_with("img.jpg"))
-        .unwrap();
+    let img = plan.items.iter().find(|i| i.source.ends_with("img.jpg")).unwrap();
     assert!(
         matches!(
             &img.state,
@@ -3300,17 +3053,9 @@ fn more_than_a_thousand_swaps_in_one_folder_all_resolve() {
     let platform = ren_platform::host();
     let dir = TempDir::new().unwrap();
     let pairs: Vec<(String, String)> = (0..1_100)
-        .flat_map(|i| {
-            [
-                (format!("a{i}"), format!("b{i}")),
-                (format!("b{i}"), format!("a{i}")),
-            ]
-        })
+        .flat_map(|i| [(format!("a{i}"), format!("b{i}")), (format!("b{i}"), format!("a{i}"))])
         .collect();
-    let refs: Vec<(&str, &str)> = pairs
-        .iter()
-        .map(|(a, b)| (a.as_str(), b.as_str()))
-        .collect();
+    let refs: Vec<(&str, &str)> = pairs.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     // Synthetic entries, so nothing is written: the planner only reads the
     // folder, and an empty one is the case being asked about.
     let entries: Vec<ren_core::FileEntry> = pairs
@@ -3359,16 +3104,10 @@ fn a_folder_moved_inside_itself_is_caught_through_the_volumes_case_rules() {
         },
     )
     .unwrap();
-    let pipeline = pipeline_of(
-        MapNames::new(&[("Holiday", "holiday/holiday")]),
-        Scope::Both,
-    );
+    let pipeline = pipeline_of(MapNames::new(&[("Holiday", "holiday/holiday")]), Scope::Both);
     let plan = plan(&entries, &pipeline, &platform);
     assert!(
-        matches!(
-            plan.items[0].state,
-            RowState::Conflict(ConflictKind::IntoItself)
-        ),
+        matches!(plan.items[0].state, RowState::Conflict(ConflictKind::IntoItself)),
         "{:?}",
         plan.items[0].state
     );
@@ -3394,9 +3133,7 @@ fn files_in_two_folders_whose_names_are_not_unicode_do_not_collide() {
         std::fs::write(folder.join("a.txt"), b"x").unwrap();
     }
     std::fs::write(
-        dir.path()
-            .join(std::ffi::OsStr::from_bytes(b"Caf\xE8"))
-            .join("b.txt"),
+        dir.path().join(std::ffi::OsStr::from_bytes(b"Caf\xE8")).join("b.txt"),
         b"y",
     )
     .unwrap();
@@ -3459,10 +3196,7 @@ fn folders_that_differ_only_in_case_are_created_once_where_case_folds() {
     let platform = WindowsFolding::new();
     let fixture = Fixture::new(&["apple.jpg", "Avocado.jpg"]);
     let pipeline = pipeline_of(
-        MapNames::new(&[
-            ("apple.jpg", "a/apple.jpg"),
-            ("Avocado.jpg", "A/Avocado.jpg"),
-        ]),
+        MapNames::new(&[("apple.jpg", "a/apple.jpg"), ("Avocado.jpg", "A/Avocado.jpg")]),
         Scope::Both,
     );
     let plan = plan(&fixture.entries(), &pipeline, &platform);
@@ -3490,10 +3224,7 @@ fn script_in(dir: &Path, name: &str, source: &str) -> ren_core::ops::Script {
 /// A path as a Koto string literal: Koto reads escapes in both quote styles,
 /// and a Windows path is mostly backslashes.
 fn koto_literal(path: &Path) -> String {
-    path.display()
-        .to_string()
-        .replace('\\', "\\\\")
-        .replace('\'', "\\'")
+    path.display().to_string().replace('\\', "\\\\").replace('\'', "\\'")
 }
 
 /// A script that renames nothing and asks for `target` to be written.
@@ -3526,22 +3257,11 @@ fn a_script_write_outside_the_listed_folders_blocks_the_run() {
     let climbing = fixture.path("..").join("climbed.txt");
     for (name, target) in [("Outside", &outside), ("Climbing", &climbing)] {
         let op = writer(scripts.path(), name, target);
-        let plan = plan(
-            &fixture.entries(),
-            &Pipeline::new().then(op),
-            platform.as_ref(),
-        );
-        assert!(
-            !plan.is_executable(),
-            "{target:?} was planned: {:?}",
-            plan.ops
-        );
+        let plan = plan(&fixture.entries(), &Pipeline::new().then(op), platform.as_ref());
+        assert!(!plan.is_executable(), "{target:?} was planned: {:?}", plan.ops);
 
         let error = apply(&plan, platform.as_ref(), &fixture.options()).unwrap_err();
-        assert!(
-            matches!(error, ren_core::ExecError::Blocked { .. }),
-            "{error:?}"
-        );
+        assert!(matches!(error, ren_core::ExecError::Blocked { .. }), "{error:?}");
         assert!(
             error
                 .to_string()
@@ -3550,15 +3270,7 @@ fn a_script_write_outside_the_listed_folders_blocks_the_run() {
         );
     }
     assert!(!outside.exists());
-    assert!(
-        !fixture
-            .dir
-            .path()
-            .parent()
-            .unwrap()
-            .join("climbed.txt")
-            .exists()
-    );
+    assert!(!fixture.dir.path().parent().unwrap().join("climbed.txt").exists());
 }
 
 /// A write onto the name a rename in the same run produces would truncate the
@@ -3644,10 +3356,7 @@ fn a_script_write_into_a_folder_the_run_renames_lands_under_its_new_name() {
     let report = apply(&plan, platform.as_ref(), &options).unwrap();
     assert!(report.is_success(), "{:?}", report.failed);
     let landed = dir.path().join("My Album").join("list.m3u");
-    assert_eq!(
-        std::fs::read_to_string(&landed).unwrap(),
-        "written by a script"
-    );
+    assert_eq!(std::fs::read_to_string(&landed).unwrap(), "written by a script");
 
     // Undo takes the file off *before* the folder goes back to its old name:
     // reverse order, which is the order the run performed them in, turned
@@ -3696,10 +3405,7 @@ fn a_script_write_into_a_listed_folder_named_through_dotdot_is_allowed() {
     };
     let report = apply(&planned, platform.as_ref(), &options).unwrap();
     assert!(report.is_success(), "{:?}", report.failed);
-    assert_eq!(
-        std::fs::read_to_string(music.join("list.m3u")).unwrap(),
-        "x"
-    );
+    assert_eq!(std::fs::read_to_string(music.join("list.m3u")).unwrap(), "x");
 
     let climbing = script_in(
         scripts.path(),
@@ -3738,10 +3444,7 @@ fn two_script_writes_to_one_file_block_the_run() {
         planned.blockers
     );
     let error = apply(&planned, platform.as_ref(), &fixture.options()).unwrap_err();
-    assert!(
-        matches!(error, ren_core::ExecError::Blocked { .. }),
-        "{error:?}"
-    );
+    assert!(matches!(error, ren_core::ExecError::Blocked { .. }), "{error:?}");
     assert!(!target.exists());
 
     // An existing file named twice is refused the same way: the second write
@@ -3770,10 +3473,7 @@ fn a_file_that_appeared_since_planning_is_not_overwritten() {
     std::fs::write(&target, "the user's own playlist").unwrap();
     let report = apply(&plan, platform.as_ref(), &fixture.options()).unwrap();
     assert!(!report.is_success(), "the write should have been refused");
-    assert_eq!(
-        std::fs::read_to_string(&target).unwrap(),
-        "the user's own playlist"
-    );
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "the user's own playlist");
 }
 
 /// Undo removes a file the run created — unless somebody has changed it since.

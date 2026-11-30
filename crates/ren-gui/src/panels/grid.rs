@@ -165,10 +165,7 @@ impl<'a> Grid<'a> {
                 {
                     let row = at / columns;
                     ui.scroll_to_rect(
-                        egui::Rect::from_min_size(
-                            ui.min_rect().min + egui::vec2(0.0, row as f32 * cell.y),
-                            cell,
-                        ),
+                        egui::Rect::from_min_size(ui.min_rect().min + egui::vec2(0.0, row as f32 * cell.y), cell),
                         None,
                     );
                 }
@@ -183,9 +180,8 @@ impl<'a> Grid<'a> {
                 // those — the same bound `TableDelegate::prepare` puts on the
                 // list, reached differently because there is no delegate here.
                 let ppp = ui.pixels_per_point();
-                let on_screen: Vec<usize> = self.visible
-                    [(first * columns).min(count)..(last * columns).min(count)]
-                    .to_vec();
+                let on_screen: Vec<usize> =
+                    self.visible[(first * columns).min(count)..(last * columns).min(count)].to_vec();
                 let wanted: Vec<_> = on_screen
                     .iter()
                     .filter_map(|&index| self.entries.get(index))
@@ -270,14 +266,7 @@ impl<'a> Grid<'a> {
             }
 
             // The same gestures as in the list (P115).
-            rows::take_click(
-                ui,
-                &picture,
-                index,
-                self.selection,
-                &self.visible,
-                &mut self.row_action,
-            );
+            rows::take_click(ui, &picture, index, self.selection, &self.visible, &mut self.row_action);
         });
     }
 

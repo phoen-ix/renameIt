@@ -80,10 +80,7 @@ impl FileEntry {
     /// whose `walkdir` record is free on Windows and one syscall on Unix. A
     /// second `stat` per entry was the whole cost of listing a folder on the
     /// platform that ships first.
-    pub fn from_metadata(
-        path: impl Into<PathBuf>,
-        metadata: &std::fs::Metadata,
-    ) -> std::io::Result<Self> {
+    pub fn from_metadata(path: impl Into<PathBuf>, metadata: &std::fs::Metadata) -> std::io::Result<Self> {
         let path = path.into();
         let raw = path.file_name().ok_or_else(|| {
             std::io::Error::new(
@@ -153,11 +150,7 @@ impl FileEntry {
 /// filter's stem agree. A macOS bundle (`Photos.app`) is a folder too, so its
 /// `.app` is part of the name — one rule for every folder is worth that.
 pub fn split_name(name: &str, is_dir: bool) -> (&str, Option<&str>) {
-    if is_dir {
-        (name, None)
-    } else {
-        split_file_name(name)
-    }
+    if is_dir { (name, None) } else { split_file_name(name) }
 }
 
 /// Splits a file name into stem and extension at the last period.
@@ -295,10 +288,7 @@ mod tests {
     #[test]
     fn the_extension_is_everything_after_the_last_period() {
         assert_eq!(split_file_name("song.mp3"), ("song", Some("mp3")));
-        assert_eq!(
-            split_file_name("archive.tar.gz"),
-            ("archive.tar", Some("gz"))
-        );
+        assert_eq!(split_file_name("archive.tar.gz"), ("archive.tar", Some("gz")));
         assert_eq!(split_file_name("README"), ("README", None));
     }
 
@@ -365,10 +355,7 @@ mod tests {
         let s = Scope::Name.slice("regex-1.13.1", FOLDER).unwrap();
         assert_eq!(parts(&s), ("", "regex-1.13.1", ""));
         assert!(Scope::Extension.slice("Vol. 2", FOLDER).is_none());
-        assert_eq!(
-            parts(&Scope::Both.slice("Vol. 2", FOLDER).unwrap()),
-            ("", "Vol. 2", "")
-        );
+        assert_eq!(parts(&Scope::Both.slice("Vol. 2", FOLDER).unwrap()), ("", "Vol. 2", ""));
 
         let mut entry = FileEntry::synthetic("/music/Vol. 2");
         assert_eq!(entry.split(), ("Vol", Some(" 2")));

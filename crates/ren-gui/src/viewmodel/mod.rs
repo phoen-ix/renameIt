@@ -19,8 +19,8 @@ pub use history::{Batch, History, JournalProblem, LogLine, describe_counts};
 pub use listing::{Listed, ListingWorker, Source};
 pub use preview::{PreviewWorker, Ready};
 pub use session::{
-    RowFilter, Selection, Session, SessionSettings, Sort, SortColumn, SourceMode, THUMB_DEFAULT,
-    THUMB_MAX, THUMB_MIN, ViewMode,
+    RowFilter, Selection, Session, SessionSettings, Sort, SortColumn, SourceMode, THUMB_DEFAULT, THUMB_MAX, THUMB_MIN,
+    ViewMode,
 };
 pub use stack::{Card, CardId, CardStack};
 pub use update::{Install, Status as UpdateStatus, UpdateMode, Updates, Version};

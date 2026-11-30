@@ -118,9 +118,7 @@ impl NameTransform for SpaceTrim {
                 // `Song (Live) , 2020` is not what anyone writes.
                 if self.maintain_after.contains(c)
                     && chars.peek().is_some_and(|&next| {
-                        next != ' '
-                            && !self.maintain_after.contains(next)
-                            && !CLOSING_PUNCTUATION.contains(next)
+                        next != ' ' && !self.maintain_after.contains(next) && !CLOSING_PUNCTUATION.contains(next)
                     })
                 {
                     spaced.push(' ');
@@ -323,10 +321,7 @@ mod tests {
         // after another opener, are one unit: no space inside them.
         assert_eq!(run(&op, "Song (Live), 2020"), "Song (Live), 2020");
         assert_eq!(run(&op, "((x))"), "((x))");
-        assert_eq!(
-            run(&op, "Album [Deluxe (Remastered)]"),
-            "Album [Deluxe (Remastered)]"
-        );
+        assert_eq!(run(&op, "Album [Deluxe (Remastered)]"), "Album [Deluxe (Remastered)]");
         assert_eq!(run(&op, "(live).mp3"), "(live).mp3");
         assert_eq!(run(&op, "[x]; y"), "[x]; y");
     }
@@ -340,11 +335,7 @@ mod tests {
             run(&op, "Song (Live), 2020 [Remix]; Edit"),
             "Song (Live), 2020 [Remix]; Edit"
         );
-        assert_eq!(
-            run(&op, "a(b)c"),
-            "a (b) c",
-            "a word either side is still spaced"
-        );
+        assert_eq!(run(&op, "a(b)c"), "a (b) c", "a word either side is still spaced");
     }
 
     #[test]
@@ -384,16 +375,8 @@ mod tests {
                 leading: bits & 1 != 0,
                 trailing: bits & 2 != 0,
                 shrink: bits & 4 != 0,
-                maintain_before: if bits & 8 != 0 {
-                    "([".into()
-                } else {
-                    String::new()
-                },
-                maintain_after: if bits & 16 != 0 {
-                    ")],".into()
-                } else {
-                    String::new()
-                },
+                maintain_before: if bits & 8 != 0 { "([".into() } else { String::new() },
+                maintain_after: if bits & 16 != 0 { ")],".into() } else { String::new() },
                 underscores_to_spaces: bits & 32 != 0,
             };
             for name in names {

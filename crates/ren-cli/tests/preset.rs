@@ -120,10 +120,7 @@ fn a_three_operation_preset_runs_headless_and_undoes_as_one_transaction() {
     ]);
     assert!(applied.status.success(), "{}", stderr(&applied));
 
-    assert_eq!(
-        fixture.names(),
-        ["1. Another One.jpg", "2. My Holiday Photo.jpg"]
-    );
+    assert_eq!(fixture.names(), ["1. Another One.jpg", "2. My Holiday Photo.jpg"]);
     assert_eq!(fixture.journals(), 1, "three operations, one transaction");
 
     let undone = fixture.run(&["undo"]);
@@ -154,18 +151,9 @@ fn a_preset_survives_a_restart_and_runs_by_name() {
     assert!(imported.status.success(), "{}", stderr(&imported));
 
     // A brand-new process, which knows only where the folder is.
-    let listed = fixture.run(&[
-        "presets",
-        "list",
-        "--preset-dir",
-        library.path().to_str().unwrap(),
-    ]);
+    let listed = fixture.run(&["presets", "list", "--preset-dir", library.path().to_str().unwrap()]);
     assert!(listed.status.success(), "{}", stderr(&listed));
-    assert!(
-        stdout(&listed).contains("Photo cleanup"),
-        "{}",
-        stdout(&listed)
-    );
+    assert!(stdout(&listed).contains("Photo cleanup"), "{}", stdout(&listed));
 
     // And it runs by name, the way `/r "preset name"` does.
     let applied = fixture.run(&[
@@ -193,10 +181,7 @@ fn a_preset_needs_a_directory_and_a_job_file_refuses_one() {
     assert!(!no_dir.status.success());
     let message = stderr(&no_dir);
     for expected in ["folder", "--list", "--file"] {
-        assert!(
-            message.contains(expected),
-            "{expected} missing from: {message}"
-        );
+        assert!(message.contains(expected), "{expected} missing from: {message}");
     }
 
     let job = fixture.write_preset(
@@ -242,11 +227,7 @@ fn a_preset_ignores_a_source_section_and_says_so() {
         preset.to_str().unwrap(),
     ]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert!(
-        stderr(&output).contains("ignoring the [source]"),
-        "{}",
-        stderr(&output)
-    );
+    assert!(stderr(&output).contains("ignoring the [source]"), "{}", stderr(&output));
     assert_eq!(fixture.names(), ["a b.txt"], "it renamed *our* folder");
 }
 
@@ -339,11 +320,7 @@ fn previewing_a_preset_with_an_ask_never_prompts_and_changes_nothing() {
     ]);
     // Nothing to do, so the preview reports no executable change — but it
     // returned, which is the point.
-    assert!(
-        stdout(&output).contains("0 to rename"),
-        "{}",
-        stdout(&output)
-    );
+    assert!(stdout(&output).contains("0 to rename"), "{}", stdout(&output));
     assert_eq!(fixture.names(), ["one.txt"]);
 }
 
@@ -378,11 +355,7 @@ fn a_shipped_example_imports_as_a_preset() {
         fixture.presets.path().to_str().unwrap(),
     ]);
     assert!(output.status.success(), "{}", stderr(&output));
-    assert!(
-        stderr(&output).contains("dropped the [source]"),
-        "{}",
-        stderr(&output)
-    );
+    assert!(stderr(&output).contains("dropped the [source]"), "{}", stderr(&output));
 
     let listed = fixture.run(&[
         "presets",
@@ -427,11 +400,7 @@ fn export_writes_a_file_that_import_reads_back() {
         "--preset-dir",
         library.path().to_str().unwrap(),
     ]);
-    assert!(
-        stdout(&shown).contains("Photo cleanup"),
-        "{}",
-        stdout(&shown)
-    );
+    assert!(stdout(&shown).contains("Photo cleanup"), "{}", stdout(&shown));
     assert!(!stdout(&shown).contains("[source]"), "{}", stdout(&shown));
 }
 
@@ -523,14 +492,9 @@ title = "<%2>"
         "--allow-irreversible",
     ]);
     assert!(allowed.status.success(), "{}", stderr(&allowed));
-    assert!(
-        stdout(&allowed).contains("modified 1 item"),
-        "{}",
-        stdout(&allowed)
-    );
+    assert!(stdout(&allowed).contains("modified 1 item"), "{}", stdout(&allowed));
     ren_core::meta::audio::forget_all();
-    let tags = ren_core::meta::audio::tags_of(&fixture.dir.path().join("Metallica - One.mp3"))
-        .expect("still audio");
+    let tags = ren_core::meta::audio::tags_of(&fixture.dir.path().join("Metallica - One.mp3")).expect("still audio");
     assert_eq!(tags.artist.as_deref(), Some("Metallica"));
     assert_eq!(tags.title.as_deref(), Some("One"));
 }
@@ -577,17 +541,10 @@ artist = "Written"
         "an irreversible change is not a failure (D54): {}",
         stderr(&undone)
     );
-    assert_eq!(
-        fixture.names(),
-        ["song.mp3"],
-        "the rename did not come back"
-    );
+    assert_eq!(fixture.names(), ["song.mp3"], "the rename did not come back");
 
     let said = stdout(&undone);
-    assert!(
-        said.contains("still applied"),
-        "undo must say what stayed: {said}"
-    );
+    assert!(said.contains("still applied"), "undo must say what stayed: {said}");
     // Named at the path it was written to. The reverse replay reverts the tag
     // write's record before the rename that produced that name, so this is the
     // file as it was when the change landed — which is what "still applied"
@@ -657,12 +614,7 @@ fn an_answer_for_a_slot_nobody_asks_for_is_refused() {
             "--answer",
             answer,
         ]);
-        assert_eq!(
-            output.status.code(),
-            Some(1),
-            "{answer}: {}",
-            stderr(&output)
-        );
+        assert_eq!(output.status.code(), Some(1), "{answer}: {}", stderr(&output));
         assert_eq!(fixture.names(), ["one.txt"]);
     }
     let output = fixture.run(&[
@@ -737,11 +689,7 @@ fn export_never_replaces_a_file_unless_told_to() {
 
     let forced = export(true);
     assert!(forced.status.success(), "{}", stderr(&forced));
-    assert!(
-        std::fs::read_to_string(&notes)
-            .unwrap()
-            .contains("Photo cleanup")
-    );
+    assert!(std::fs::read_to_string(&notes).unwrap().contains("Photo cleanup"));
 }
 
 // --- What undo says -------------------------------------------------------
@@ -794,12 +742,7 @@ fn every_shipped_example_previews_without_losing_an_extension() {
             continue;
         }
         seen += 1;
-        let fixture = Fixture::new(&[
-            "notes_file.txt",
-            "Metallica - One.txt",
-            "shot.png",
-            "x cant y.txt",
-        ]);
+        let fixture = Fixture::new(&["notes_file.txt", "Metallica - One.txt", "shot.png", "x cant y.txt"]);
         std::fs::write(
             fixture.dir.path().join("IMG_0001.jpg"),
             ren_core::meta::testing::jpeg_with_exif(Some("2021:07:04 10:11:12"), None, None),
@@ -814,12 +757,7 @@ fn every_shipped_example_previews_without_losing_an_extension() {
         ]);
         let name = path.file_name().unwrap().to_string_lossy();
         let said = stdout(&output);
-        assert_eq!(
-            output.status.code(),
-            Some(0),
-            "{name}: {said}{}",
-            stderr(&output)
-        );
+        assert_eq!(output.status.code(), Some(0), "{name}: {said}{}", stderr(&output));
 
         for line in said.lines() {
             let Some(row) = line.trim_start().strip_prefix("→") else {

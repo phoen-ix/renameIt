@@ -149,10 +149,7 @@ impl SideEffectAction for MusicTagger {
         // includes but this operation cannot touch is a row left alone (P45),
         // not an error — a folder of 500 tracks with three text files in it
         // has to run.
-        if !crate::meta::folder::has_extension(
-            &cx.entry.path,
-            &crate::meta::audio::AUDIO_EXTENSIONS,
-        ) {
+        if !crate::meta::folder::has_extension(&cx.entry.path, &crate::meta::audio::AUDIO_EXTENSIONS) {
             return Ok(None);
         }
 
@@ -261,8 +258,7 @@ mod tests {
     /// Setup Parts mapping a name onto fields, as a preview.
     #[test]
     fn the_parts_example_maps_a_filename_onto_fields() {
-        let effect = effect_for(&tagger(), "Metallica - One.mp3", "<%1> - <%2>")
-            .expect("something to write");
+        let effect = effect_for(&tagger(), "Metallica - One.mp3", "<%1> - <%2>").expect("something to write");
         let Effect::WriteTags { fields, .. } = &effect else {
             panic!("wrong effect: {effect:?}");
         };
@@ -280,10 +276,7 @@ mod tests {
                 },
             ]
         );
-        assert_eq!(
-            tagger().describe(&effect),
-            "Title → One, Artist → Metallica"
-        );
+        assert_eq!(tagger().describe(&effect), "Title → One, Artist → Metallica");
     }
 
     /// P34: a freshly added card does nothing at all.
@@ -386,10 +379,7 @@ mod tests {
         let op = tagger();
         let text = toml::to_string(&op).unwrap();
         assert!(text.contains("artist"), "{text}");
-        assert!(
-            !text.contains("album"),
-            "an unticked box should say nothing: {text}"
-        );
+        assert!(!text.contains("album"), "an unticked box should say nothing: {text}");
         assert_eq!(toml::from_str::<MusicTagger>(&text).unwrap(), op);
     }
 
@@ -436,20 +426,14 @@ mod skipped_tests {
             track: Some(TextTemplate::new("<%1>")),
             ..Default::default()
         };
-        let effect = op
-            .effect(&cx)
-            .unwrap()
-            .expect("a row with something to say");
+        let effect = op.effect(&cx).unwrap().expect("a row with something to say");
         let Effect::WriteTags { fields, skipped } = &effect else {
             panic!("wrong effect: {effect:?}");
         };
         assert!(fields.is_empty(), "nothing should be written");
         assert_eq!(skipped.len(), 1);
         assert_eq!(skipped[0].field, MusicField::Track);
-        assert_eq!(
-            op.describe(&effect),
-            "Track skipped, \"A1\" is not a track number"
-        );
+        assert_eq!(op.describe(&effect), "Track skipped, \"A1\" is not a track number");
 
         // And it survives into the plan, rather than being dropped as an empty
         // effect the way a card with nothing enabled is.

@@ -118,10 +118,7 @@ impl<'a> EvalCx<'a> {
     /// answered yet — either way the caller must leave the name alone.
     /// A field with no tags in it is borrowed rather than rendered — that is
     /// most fields, and this runs once per file per keystroke.
-    pub fn render<'f>(
-        &self,
-        field: &'f crate::template::TextTemplate,
-    ) -> Result<Option<Cow<'f, str>>, OpError> {
+    pub fn render<'f>(&self, field: &'f crate::template::TextTemplate) -> Result<Option<Cow<'f, str>>, OpError> {
         self.render_with(field, |value, out| out.push_str(value))
     }
 
@@ -136,9 +133,7 @@ impl<'a> EvalCx<'a> {
         field: &'f crate::template::TextTemplate,
         on_tag: impl FnMut(&str, &mut String),
     ) -> Result<Option<Cow<'f, str>>, OpError> {
-        let template = field
-            .compiled()
-            .map_err(|e| OpError::new("tags", e.to_string()))?;
+        let template = field.compiled().map_err(|e| OpError::new("tags", e.to_string()))?;
         if let Some(text) = template.literal_text() {
             return Ok(Some(Cow::Borrowed(text)));
         }
@@ -165,10 +160,7 @@ fn default_run() -> &'static RunContext {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum OpError {
     #[error("{operation}: {message}")]
-    Failed {
-        operation: &'static str,
-        message: String,
-    },
+    Failed { operation: &'static str, message: String },
 }
 
 impl OpError {
@@ -395,9 +387,7 @@ pub struct AppendSuffix {
 
 impl AppendSuffix {
     pub fn new(suffix: impl Into<String>) -> Self {
-        Self {
-            suffix: suffix.into(),
-        }
+        Self { suffix: suffix.into() }
     }
 }
 

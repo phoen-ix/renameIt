@@ -12,9 +12,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    AddCounter, AddRemove, BatchReplace, Casing, CsvList, FilenameEditor, FreeFormat, MoveSection,
-    MusicRename, MusicTagger, NameTransform, ReNumber, Rearrange, RemoveTags, Replace, Script,
-    SetAttributes, SetDate, SideEffectAction, SpaceTrim, ZeroPadding,
+    AddCounter, AddRemove, BatchReplace, Casing, CsvList, FilenameEditor, FreeFormat, MoveSection, MusicRename,
+    MusicTagger, NameTransform, ReNumber, Rearrange, RemoveTags, Replace, Script, SetAttributes, SetDate,
+    SideEffectAction, SpaceTrim, ZeroPadding,
 };
 use crate::model::Scope;
 use crate::pipeline::Step;
@@ -443,11 +443,7 @@ impl OpKind {
 
     /// Comma-separated list of every valid name, for error messages.
     pub fn known_names() -> String {
-        Self::all()
-            .iter()
-            .map(Self::name)
-            .collect::<Vec<_>>()
-            .join(", ")
+        Self::all().iter().map(Self::name).collect::<Vec<_>>().join(", ")
     }
 }
 
@@ -588,9 +584,7 @@ mod tests {
         let three_lines = OpKind::FilenameEditor(FilenameEditor::new("one\ntwo\nthree"));
         assert_eq!(three_lines.problem(), None);
         let typo = OpKind::FilenameEditor(FilenameEditor::new("one\n<Nmae>"));
-        let message = typo
-            .problem()
-            .expect("a bad tag is a configuration problem");
+        let message = typo.problem().expect("a bad tag is a configuration problem");
         assert!(message.contains("<Nmae>"), "{message}");
 
         // The camera-clock case: every real file has a modified date to shift.

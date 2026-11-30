@@ -74,10 +74,7 @@ impl Confirm {
         // of thing this modal exists to name. By path, because "1 item" would
         // tell the user nothing about which file.
         for op in &plan.ops {
-            let PlannedOp::WriteFile {
-                path, undoability, ..
-            } = op
-            else {
+            let PlannedOp::WriteFile { path, undoability, .. } = op else {
                 continue;
             };
             if lines.len() < SHOWN {
@@ -160,10 +157,7 @@ pub fn ui(ctx: &egui::Context, state: &Confirm) -> Outcome {
         ui.heading(if state.irreversible > 0 {
             format!("This run {}", state.verdict)
         } else {
-            format!(
-                "A script asks to write {}",
-                ren_core::plural(state.writes, "file")
-            )
+            format!("A script asks to write {}", ren_core::plural(state.writes, "file"))
         });
         ui.add_space(6.0);
 
@@ -198,18 +192,10 @@ pub fn ui(ctx: &egui::Context, state: &Confirm) -> Outcome {
             .id_salt("confirm_detail")
             .show(ui, |ui| {
                 for (file, what) in &state.lines {
-                    ui.label(
-                        egui::RichText::new(format!("{file}  —  {what}"))
-                            .weak()
-                            .small(),
-                    );
+                    ui.label(egui::RichText::new(format!("{file}  —  {what}")).weak().small());
                 }
                 if state.more > 0 {
-                    ui.label(
-                        egui::RichText::new(format!("+ {} more", state.more))
-                            .weak()
-                            .small(),
-                    );
+                    ui.label(egui::RichText::new(format!("+ {} more", state.more)).weak().small());
                 }
             });
 
@@ -394,8 +380,7 @@ mod tests {
     fn a_long_list_is_capped_and_says_how_many_it_left_out() {
         let dir = TempDir::new().unwrap();
         for i in 0..10 {
-            ren_core::meta::testing::Mp3::tagged("A", "B")
-                .write(dir.path(), &format!("song{i}.mp3"));
+            ren_core::meta::testing::Mp3::tagged("A", "B").write(dir.path(), &format!("song{i}.mp3"));
         }
         ren_core::meta::audio::forget_all();
         let entries = ren_core::list(dir.path(), Default::default()).unwrap();
@@ -468,10 +453,7 @@ mod tests {
             confirm.lines,
             [
                 ("/p/new.m3u".to_owned(), "create this file".to_owned()),
-                (
-                    "/p/old.m3u".to_owned(),
-                    "replace this file's contents".to_owned()
-                ),
+                ("/p/old.m3u".to_owned(), "replace this file's contents".to_owned()),
             ]
         );
 

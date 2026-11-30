@@ -9,9 +9,7 @@ use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
-use super::{
-    EvalCx, NameTransform, OpError, byte_of_position, byte_range, char_len, position_label,
-};
+use super::{EvalCx, NameTransform, OpError, byte_of_position, byte_range, char_len, position_label};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -144,10 +142,7 @@ mod tests {
     #[test]
     fn moving_a_section_to_the_front_is_the_common_case() {
         // "Artist - Title" -> move "Title" to the front.
-        assert_eq!(
-            run(&MoveSection::new(5, 9, 0), "Artist - Title"),
-            "TitleArtist - "
-        );
+        assert_eq!(run(&MoveSection::new(5, 9, 0), "Artist - Title"), "TitleArtist - ");
     }
 
     /// Steps are counted from where the section was cut, on the name after
@@ -155,25 +150,16 @@ mod tests {
     #[test]
     fn relative_mode_moves_a_number_of_steps_from_the_original_position() {
         // Cut "ab" at 0, then move 2 steps right of where it was.
-        assert_eq!(
-            run(&MoveSection::new(2, 0, 2).relative(true), "abcdef"),
-            "cdabef"
-        );
+        assert_eq!(run(&MoveSection::new(2, 0, 2).relative(true), "abcdef"), "cdabef");
         // Zero steps puts it straight back.
-        assert_eq!(
-            run(&MoveSection::new(2, 2, 0).relative(true), "abcdef"),
-            "abcdef"
-        );
+        assert_eq!(run(&MoveSection::new(2, 2, 0).relative(true), "abcdef"), "abcdef");
     }
 
     #[test]
     fn relative_mode_can_move_left_by_counting_backwards() {
         // Cut "ef" at 4, move 2 steps towards the beginning.
         assert_eq!(
-            run(
-                &MoveSection::new(2, 4, 2).relative(true).to_backwards(true),
-                "abcdef"
-            ),
+            run(&MoveSection::new(2, 4, 2).relative(true).to_backwards(true), "abcdef"),
             "abefcd"
         );
     }
@@ -181,25 +167,16 @@ mod tests {
     #[test]
     fn the_two_backwards_flags_are_independent() {
         // Cut 2 chars starting 2 from the end ("ef"), paste at the front.
-        assert_eq!(
-            run(&MoveSection::new(2, 2, 0).from_backwards(true), "abcdef"),
-            "efabcd"
-        );
+        assert_eq!(run(&MoveSection::new(2, 2, 0).from_backwards(true), "abcdef"), "efabcd");
         // Cut from the front, paste 0 from the end.
-        assert_eq!(
-            run(&MoveSection::new(2, 0, 0).to_backwards(true), "abcdef"),
-            "cdefab"
-        );
+        assert_eq!(run(&MoveSection::new(2, 0, 0).to_backwards(true), "abcdef"), "cdefab");
     }
 
     /// The summary is the only text on a collapsed card, so it says which
     /// positions count from the end, and which way a relative move goes.
     #[test]
     fn the_summary_says_where_each_position_counts_from() {
-        assert_eq!(
-            MoveSection::new(2, 0, 2).summary(),
-            "Move 2 chars at 0 to 2"
-        );
+        assert_eq!(MoveSection::new(2, 0, 2).summary(), "Move 2 chars at 0 to 2");
         assert_eq!(
             MoveSection::new(2, 2, 0)
                 .from_backwards(true)
@@ -212,10 +189,7 @@ mod tests {
             "Move 2 chars at 4, 3 steps right"
         );
         assert_eq!(
-            MoveSection::new(2, 4, 1)
-                .relative(true)
-                .to_backwards(true)
-                .summary(),
+            MoveSection::new(2, 4, 1).relative(true).to_backwards(true).summary(),
             "Move 2 chars at 4, 1 step left"
         );
     }

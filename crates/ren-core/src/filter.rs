@@ -127,12 +127,7 @@ impl IncludeFilter {
 
     /// [`Self::accepts`] for a listed row, which may be a folder. A folder's
     /// name has no extension ([`split_name`]), so its stem is the whole name.
-    pub fn accepts_entry(
-        &self,
-        path: &str,
-        file_name: &str,
-        is_dir: bool,
-    ) -> Result<bool, RegexError> {
+    pub fn accepts_entry(&self, path: &str, file_name: &str, is_dir: bool) -> Result<bool, RegexError> {
         let compiled = self.compiled()?;
         if let Some(include) = &compiled.include
             && !self.matches_any(include, path, file_name, is_dir)?
@@ -148,13 +143,7 @@ impl IncludeFilter {
     }
 
     /// True if any of the enabled subjects matches.
-    fn matches_any(
-        &self,
-        matcher: &Matcher,
-        path: &str,
-        file_name: &str,
-        is_dir: bool,
-    ) -> Result<bool, RegexError> {
+    fn matches_any(&self, matcher: &Matcher, path: &str, file_name: &str, is_dir: bool) -> Result<bool, RegexError> {
         let (stem, ext) = split_name(file_name, is_dir);
 
         // The stem is always tested.

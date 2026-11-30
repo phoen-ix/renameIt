@@ -23,11 +23,7 @@ fn entry(out: &mut Vec<u8>, tag: u16, kind: u16, count: u32, value: u32) {
 }
 
 /// `original`, `digitized` and `modified` are `"YYYY:MM:DD HH:MM:SS"`.
-pub fn jpeg_with_exif(
-    original: Option<&str>,
-    digitized: Option<&str>,
-    modified: Option<&str>,
-) -> Vec<u8> {
+pub fn jpeg_with_exif(original: Option<&str>, digitized: Option<&str>, modified: Option<&str>) -> Vec<u8> {
     // TIFF block: header, IFD0, the Exif sub-IFD, then the string pool.
     let mut tiff = Vec::new();
     tiff.extend_from_slice(b"II\x2a\x00"); // little-endian, magic 42
@@ -65,22 +61,10 @@ pub fn jpeg_with_exif(
     // The Exif sub-IFD: 0x9003 then 0x9004.
     tiff.extend_from_slice(&sub_count.to_le_bytes());
     if let (Some(text), Some(at)) = (original, original_at) {
-        entry(
-            &mut tiff,
-            DATE_TIME_ORIGINAL,
-            ASCII,
-            text.len() as u32 + 1,
-            at,
-        );
+        entry(&mut tiff, DATE_TIME_ORIGINAL, ASCII, text.len() as u32 + 1, at);
     }
     if let (Some(text), Some(at)) = (digitized, digitized_at) {
-        entry(
-            &mut tiff,
-            DATE_TIME_DIGITIZED,
-            ASCII,
-            text.len() as u32 + 1,
-            at,
-        );
+        entry(&mut tiff, DATE_TIME_DIGITIZED, ASCII, text.len() as u32 + 1, at);
     }
     tiff.extend_from_slice(&0u32.to_le_bytes());
     tiff.extend_from_slice(&pool);
@@ -183,10 +167,7 @@ pub fn jpeg_rotated(width: u32, height: u32, orientation: u16) -> Vec<u8> {
         // makes a poor stand-in for a photograph.
         ::image::Rgb([(x * 7) as u8, 128, 200])
     })
-    .write_to(
-        &mut std::io::Cursor::new(&mut raw),
-        ::image::ImageFormat::Jpeg,
-    )
+    .write_to(&mut std::io::Cursor::new(&mut raw), ::image::ImageFormat::Jpeg)
     .expect("encoding a jpeg");
 
     // One IFD0 entry, no sub-IFD, no string pool.

@@ -156,10 +156,7 @@ mod tests {
 
     #[test]
     fn the_labels_are_the_ones_on_the_card() {
-        assert_eq!(
-            SetAttributes::LABELS,
-            ["Write Protect", "Hidden", "System", "Archive"]
-        );
+        assert_eq!(SetAttributes::LABELS, ["Write Protect", "Hidden", "System", "Archive"]);
         assert_eq!(
             OpKind::SetAttributes(SetAttributes::default()).label(),
             "Set Attributes"

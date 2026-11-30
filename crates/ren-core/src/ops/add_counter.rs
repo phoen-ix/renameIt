@@ -170,11 +170,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            run_over(
-                &op,
-                &["firstfile.ext", "secondfile.ext", "thirdfile.ext"],
-                setup
-            ),
+            run_over(&op, &["firstfile.ext", "secondfile.ext", "thirdfile.ext"], setup),
             ["001--firstfile", "002--secondfile", "003--thirdfile"]
         );
     }

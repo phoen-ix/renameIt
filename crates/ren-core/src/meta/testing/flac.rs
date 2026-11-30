@@ -115,8 +115,7 @@ impl Flac {
             out.extend_from_slice(&block(!has_tags, 6, &picture(cover)));
         }
         if has_tags {
-            let fields: Vec<(&str, &str)> =
-                self.fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            let fields: Vec<(&str, &str)> = self.fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
             out.extend_from_slice(&block(true, 4, &vorbis_comment("renameit", &fields)));
         }
         out.extend_from_slice(&self.audio);
@@ -156,9 +155,7 @@ mod tests {
             .expect("a FLAC lofty can parse");
         assert_eq!(file.file_type(), lofty::file::FileType::Flac);
 
-        let tag = file
-            .tag(TagType::VorbisComments)
-            .expect("the comment block we wrote");
+        let tag = file.tag(TagType::VorbisComments).expect("the comment block we wrote");
         assert_eq!(tag.artist().as_deref(), Some("Metallica"));
         assert_eq!(tag.title().as_deref(), Some("One"));
         assert_eq!(tag.album().as_deref(), Some("And Justice For All"));

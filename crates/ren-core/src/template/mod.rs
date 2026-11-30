@@ -190,11 +190,7 @@ impl Template {
     /// already state the rule: what the data said is sanitised, what the user
     /// wrote is obeyed. This is the seam that lets one field apply it without
     /// every other field paying for it.
-    pub fn render_with(
-        &self,
-        cx: &EvalCx<'_>,
-        mut on_tag: impl FnMut(&str, &mut String),
-    ) -> Rendered {
+    pub fn render_with(&self, cx: &EvalCx<'_>, mut on_tag: impl FnMut(&str, &mut String)) -> Rendered {
         let mut out = Rendered {
             text: String::with_capacity(self.source.len() + 16),
             missing: Vec::new(),
@@ -252,9 +248,7 @@ impl TextTemplate {
     /// Compiles on first use and keeps the result — including the error, so a
     /// broken field does not recompile once per file.
     pub fn compiled(&self) -> Result<&Template, &TemplateError> {
-        self.compiled
-            .get_or_init(|| Template::compile(&self.text))
-            .as_ref()
+        self.compiled.get_or_init(|| Template::compile(&self.text)).as_ref()
     }
 
     pub fn needs(&self) -> TagNeeds {
@@ -381,9 +375,7 @@ impl<'a> Resolver<'a> {
     fn resolve(&mut self, tag: &Tag, position: usize) -> Option<String> {
         match tag {
             Tag::Name => Some(self.stem().to_owned()),
-            Tag::Ext => split_name(self.current(), self.cx.entry.is_dir)
-                .1
-                .map(str::to_owned),
+            Tag::Ext => split_name(self.current(), self.cx.entry.is_dir).1.map(str::to_owned),
             Tag::FullName => Some(self.current().to_owned()),
 
             Tag::Left(n) => Some(self.stem().chars().take(*n).collect()),
@@ -415,8 +407,7 @@ impl<'a> Resolver<'a> {
                     // is rendered as it stands: sent through the machine's zone
                     // and back, a time that zone skips had no answer at all.
                     TimeSource::Exif => {
-                        return crate::meta::exif::date_of_entry(entry)
-                            .map(|at| format.render_naive(at));
+                        return crate::meta::exif::date_of_entry(entry).map(|at| format.render_naive(at));
                     }
                 };
                 format.render(instant?)
@@ -440,9 +431,7 @@ impl<'a> Resolver<'a> {
             Tag::DetectedExt => content::detected_extension_of_entry(self.cx.entry),
 
             Tag::Audio(field) => self.audio_field(*field).map(|v| safe(&v)),
-            Tag::Id3(name) => self
-                .audio_tags()
-                .and_then(|tags| tags.extended(name).map(safe)),
+            Tag::Id3(name) => self.audio_tags().and_then(|tags| tags.extended(name).map(safe)),
             Tag::Exif(name) => {
                 // A folder peeks inside, exactly as `<ExifDate>` does: nothing
                 // about that peek is specific to the date, and a folder that
@@ -467,11 +456,7 @@ impl<'a> Resolver<'a> {
                 crate::meta::html::title_of_entry(entry).map(|title| safe(&title))
             }
 
-            Tag::Folder {
-                field,
-                recursive,
-                pad,
-            } => {
+            Tag::Folder { field, recursive, pad } => {
                 // A folder row asks about itself; a file row asks about the
                 // folder it is in. Both are what the tag name says, and for a
                 // file there is nothing else `<DirFiles>` could usefully mean.
@@ -485,9 +470,7 @@ impl<'a> Resolver<'a> {
                 use crate::template::tag::FolderField;
                 match field {
                     FolderField::FirstFile => crate::meta::folder::first_file(dir, false),
-                    FolderField::FirstFileWithExtension => {
-                        crate::meta::folder::first_file(dir, true)
-                    }
+                    FolderField::FirstFileWithExtension => crate::meta::folder::first_file(dir, true),
                     _ => {
                         let stats = crate::meta::folder::stats_of_entry(entry, *recursive)?;
                         Some(match field {
@@ -586,8 +569,7 @@ fn random_number(value: u64, digits: usize, range: Option<(i64, i64)>, pad: bool
         Some((low, high)) => {
             // Via i128 so a range spanning the whole of i64 cannot overflow.
             let width = ((high as i128) - (low as i128) + 1).clamp(1, u64::MAX as i128) as u64;
-            let picked = ((low as i128) + (value % width) as i128)
-                .clamp(i64::MIN as i128, i64::MAX as i128) as i64;
+            let picked = ((low as i128) + (value % width) as i128).clamp(i64::MIN as i128, i64::MAX as i128) as i64;
             let text = picked.to_string();
             if pad { zero_pad(&text, digits) } else { text }
         }
@@ -665,8 +647,7 @@ fn parent_name(path: &Path, level: usize) -> Option<String> {
     for _ in 1..level {
         at = at.parent()?;
     }
-    at.file_name()
-        .map(|name| name.to_string_lossy().into_owned())
+    at.file_name().map(|name| name.to_string_lossy().into_owned())
 }
 
 /// `<Size>` — the largest binary unit that keeps the number at or
@@ -716,12 +697,7 @@ fn safe(value: &str) -> String {
 
 /// `<Length>` — `h:mm:ss`.
 fn long_duration(seconds: u64) -> String {
-    format!(
-        "{}:{:02}:{:02}",
-        seconds / 3600,
-        (seconds / 60) % 60,
-        seconds % 60
-    )
+    format!("{}:{:02}:{:02}", seconds / 3600, (seconds / 60) % 60, seconds % 60)
 }
 
 /// `<LengthS>` — `m:ss`, the minutes running past 59.
@@ -795,9 +771,7 @@ mod safety_tests {
         crate::meta::audio::forget_all();
         let entry = FileEntry::from_path(&path).unwrap();
         let cx = EvalCx::simple(&entry, 0, 1);
-        let rendered = Template::compile("<Artist><\\><Title>")
-            .unwrap()
-            .render(&cx);
+        let rendered = Template::compile("<Artist><\\><Title>").unwrap().render(&cx);
 
         assert_eq!(
             rendered.text, "AC-DC/Highway",
@@ -815,9 +789,7 @@ mod safety_tests {
         // tags are *missing* for it — the file is left alone rather than
         // renamed with a number nobody wrote.
         for (raw, padded, bare) in [("7", "07", "7"), ("12", "12", "12"), ("A1", "", "")] {
-            let path = Mp3::tagged("A", "B")
-                .frame("TRCK", raw)
-                .write(dir.path(), "t.mp3");
+            let path = Mp3::tagged("A", "B").frame("TRCK", raw).write(dir.path(), "t.mp3");
             crate::meta::audio::forget_all();
             let entry = FileEntry::from_path(&path).unwrap();
             let cx = EvalCx::simple(&entry, 0, 1);
@@ -1001,9 +973,7 @@ mod tests {
         let e = entry("/music/rock/song.mp3");
         assert_eq!(
             render("<Date>", &e).text,
-            dates::DateFormat::parse(dates::DEFAULT_DATE)
-                .render(stamp())
-                .unwrap()
+            dates::DateFormat::parse(dates::DEFAULT_DATE).render(stamp()).unwrap()
         );
         // Nothing set the created time, so it is unavailable rather than wrong.
         assert_eq!(render("<CDate>", &e).missing, ["<CDate>"]);
@@ -1018,9 +988,7 @@ mod tests {
             .render(&EvalCx::new(&e, 0, 1, &run));
         assert_eq!(
             out.text,
-            dates::DateFormat::parse(dates::DEFAULT_DATE)
-                .render(run.now)
-                .unwrap()
+            dates::DateFormat::parse(dates::DEFAULT_DATE).render(run.now).unwrap()
         );
     }
 
@@ -1098,17 +1066,13 @@ mod tests {
             ..Default::default()
         };
         let run = RunContext::build(std::slice::from_ref(&e), &settings, Answers::default());
-        let out = Template::compile("<%2>")
-            .unwrap()
-            .render(&EvalCx::new(&e, 0, 1, &run));
+        let out = Template::compile("<%2>").unwrap().render(&EvalCx::new(&e, 0, 1, &run));
         assert_eq!(out.missing, ["<%2>"]);
     }
 
     #[test]
     fn random_tags_are_stable_for_a_seed_and_vary_between_files() {
-        let entries: Vec<_> = (0..8)
-            .map(|i| FileEntry::synthetic(format!("/a/{i}.txt")))
-            .collect();
+        let entries: Vec<_> = (0..8).map(|i| FileEntry::synthetic(format!("/a/{i}.txt"))).collect();
         let settings = RunSettings {
             seed: 12345,
             ..Default::default()
@@ -1119,20 +1083,12 @@ mod tests {
         let once: Vec<String> = entries
             .iter()
             .enumerate()
-            .map(|(i, e)| {
-                template
-                    .render(&EvalCx::new(e, i, entries.len(), &run))
-                    .text
-            })
+            .map(|(i, e)| template.render(&EvalCx::new(e, i, entries.len(), &run)).text)
             .collect();
         let twice: Vec<String> = entries
             .iter()
             .enumerate()
-            .map(|(i, e)| {
-                template
-                    .render(&EvalCx::new(e, i, entries.len(), &run))
-                    .text
-            })
+            .map(|(i, e)| template.render(&EvalCx::new(e, i, entries.len(), &run)).text)
             .collect();
         assert_eq!(once, twice, "the same seed must give the same names");
 
@@ -1140,24 +1096,17 @@ mod tests {
         assert!(distinct.len() > 1, "every file got {once:?}");
         for value in &once {
             assert_eq!(value.chars().count(), 4, "{value}");
-            assert!(
-                value.chars().next().unwrap().is_ascii_uppercase(),
-                "{value}"
-            );
+            assert!(value.chars().next().unwrap().is_ascii_uppercase(), "{value}");
         }
     }
 
     #[test]
     fn a_random_range_stays_inside_its_bounds() {
-        let entries: Vec<_> = (0..50)
-            .map(|i| FileEntry::synthetic(format!("/a/{i}.txt")))
-            .collect();
+        let entries: Vec<_> = (0..50).map(|i| FileEntry::synthetic(format!("/a/{i}.txt"))).collect();
         let run = RunContext::build(&entries, &RunSettings::default(), Answers::default());
         let template = Template::compile("<RndZ3-10-20>").unwrap();
         for (i, e) in entries.iter().enumerate() {
-            let text = template
-                .render(&EvalCx::new(e, i, entries.len(), &run))
-                .text;
+            let text = template.render(&EvalCx::new(e, i, entries.len(), &run)).text;
             assert_eq!(text.len(), 3, "{text} should be zero padded");
             let value: i64 = text.parse().unwrap();
             assert!((10..=20).contains(&value), "{value}");
@@ -1185,12 +1134,7 @@ mod tests {
     #[test]
     fn the_subfolder_tag_renders_a_separator() {
         assert_eq!(text("<Left-1><\\><Name>", "abcdef.txt"), "a/abcdef");
-        assert!(
-            Template::compile("<\\>")
-                .unwrap()
-                .needs()
-                .contains(TagNeeds::SUBFOLDER)
-        );
+        assert!(Template::compile("<\\>").unwrap().needs().contains(TagNeeds::SUBFOLDER));
     }
 
     #[test]

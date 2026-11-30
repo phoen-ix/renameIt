@@ -18,10 +18,7 @@ use std::time::Duration;
 use spike::{PreviewEngine, PreviewTable, RecomputeStats, synthetic_entries};
 
 fn main() -> eframe::Result {
-    let rows: usize = std::env::args()
-        .nth(1)
-        .and_then(|a| a.parse().ok())
-        .unwrap_or(10_000);
+    let rows: usize = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(10_000);
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1200.0, 800.0]),
@@ -65,8 +62,7 @@ impl eframe::App for SpikeApp {
                 ui.label("Find (regex):");
                 let find = ui.add(egui::TextEdit::singleline(&mut self.find).desired_width(220.0));
                 ui.label("Replace:");
-                let replace =
-                    ui.add(egui::TextEdit::singleline(&mut self.replace).desired_width(220.0));
+                let replace = ui.add(egui::TextEdit::singleline(&mut self.replace).desired_width(220.0));
                 if find.changed() || replace.changed() {
                     self.last = Some(self.engine.recompute(&self.find, &self.replace));
                 }
@@ -88,10 +84,7 @@ impl eframe::App for SpikeApp {
                     None => ui.label("—"),
                 };
                 ui.separator();
-                ui.label(format!(
-                    "last frame {:.2} ms",
-                    self.frame_time.as_secs_f64() * 1000.0
-                ));
+                ui.label(format!("last frame {:.2} ms", self.frame_time.as_secs_f64() * 1000.0));
             });
         });
 

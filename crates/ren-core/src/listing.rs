@@ -96,9 +96,7 @@ impl ListOptions {
             return true; // The default; nothing to ask.
         }
         let seen = ren_platform::visibility(path, metadata);
-        (self.hidden || !seen.hidden)
-            && (self.system || !seen.system)
-            && (self.read_only || !seen.read_only)
+        (self.hidden || !seen.hidden) && (self.system || !seen.system) && (self.read_only || !seen.read_only)
     }
 
     /// Whether the walk goes into this folder at all.
@@ -193,10 +191,7 @@ pub fn list(root: &Path, options: ListOptions) -> std::io::Result<Vec<FileEntry>
 /// cannot be opened is the user's own question answered wrongly, and returning
 /// an empty list for it would look like an empty folder. Everything *inside*
 /// the tree is a problem rather than a failure.
-pub fn list_reporting(
-    root: &Path,
-    options: ListOptions,
-) -> std::io::Result<(Vec<FileEntry>, Vec<ListProblem>)> {
+pub fn list_reporting(root: &Path, options: ListOptions) -> std::io::Result<(Vec<FileEntry>, Vec<ListProblem>)> {
     list_reporting_with(root, options, &|| false)
 }
 
@@ -221,9 +216,8 @@ pub fn list_reporting_with(
         .max_depth(if options.subfolders { usize::MAX } else { 1 })
         .sort_by_file_name();
 
-    let invalid = |e: crate::regex_flavor::RegexError| {
-        std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
-    };
+    let invalid =
+        |e: crate::regex_flavor::RegexError| std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string());
     let compile = |spec: &Option<MatchSpec>| {
         spec.as_ref()
             .map(|spec| spec.compile_for_filter(options.filter_case))
@@ -237,19 +231,13 @@ pub fn list_reporting_with(
         let name = entry.file_name().to_string_lossy();
         Ok::<bool, std::io::Error>(
             matcher.is_match(&name).map_err(invalid)?
-                || (options.filter_whole_path
-                    && matcher
-                        .is_match(&entry.path().to_string_lossy())
-                        .map_err(invalid)?),
+                || (options.filter_whole_path && matcher.is_match(&entry.path().to_string_lossy()).map_err(invalid)?),
         )
     };
 
     let mut entries = Vec::new();
     let mut problems = Vec::new();
-    for entry in walker
-        .into_iter()
-        .filter_entry(|entry| options.enters(entry))
-    {
+    for entry in walker.into_iter().filter_entry(|entry| options.enters(entry)) {
         if stop() {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::Interrupted,
@@ -325,11 +313,7 @@ mod tests {
     use tempfile::TempDir;
 
     fn names_of(root: &Path, options: ListOptions) -> Vec<String> {
-        list(root, options)
-            .unwrap()
-            .into_iter()
-            .map(|e| e.file_name)
-            .collect()
+        list(root, options).unwrap().into_iter().map(|e| e.file_name).collect()
     }
 
     /// A symlink is listed as the entry it is, not as what it points at: a
@@ -393,10 +377,7 @@ mod tests {
 
         // Or the tempdir cannot be cleaned up on Windows.
         let mut perms = std::fs::metadata(&locked).unwrap().permissions();
-        #[expect(
-            clippy::permissions_set_readonly_false,
-            reason = "restoring the fixture"
-        )]
+        #[expect(clippy::permissions_set_readonly_false, reason = "restoring the fixture")]
         perms.set_readonly(false);
         std::fs::set_permissions(&locked, perms).unwrap();
     }
@@ -410,10 +391,7 @@ mod tests {
         for name in [".secret", "plain.txt"] {
             std::fs::write(dir.path().join(name), b"x").unwrap();
         }
-        assert_eq!(
-            names_of(dir.path(), ListOptions::default()),
-            [".secret", "plain.txt"]
-        );
+        assert_eq!(names_of(dir.path(), ListOptions::default()), [".secret", "plain.txt"]);
         assert_eq!(
             names_of(
                 dir.path(),
@@ -451,13 +429,7 @@ mod tests {
             "shown by default (D126)"
         );
         assert_eq!(
-            names_of(
-                dir.path(),
-                ListOptions {
-                    hidden: false,
-                    ..deep
-                }
-            ),
+            names_of(dir.path(), ListOptions { hidden: false, ..deep }),
             ["src", "main.rs"]
         );
     }
@@ -674,10 +646,7 @@ mod tests {
     fn the_filter_box_takes_an_exclude_a_regex_and_case() {
         let jpg = || ListOptions::default().with_pattern("*.jpg");
         assert_eq!(filtered(jpg()), ["B.JPG", "a.jpg", "a_old.jpg"]);
-        assert_eq!(
-            filtered(jpg().excluding("*_old*", false)),
-            ["B.JPG", "a.jpg"]
-        );
+        assert_eq!(filtered(jpg().excluding("*_old*", false)), ["B.JPG", "a.jpg"]);
         assert_eq!(filtered(jpg().matching_case(true)), ["a.jpg", "a_old.jpg"]);
         assert_eq!(
             filtered(ListOptions::default().with_regex_pattern(r"^a.*\.jpg$")),
@@ -687,10 +656,7 @@ mod tests {
             filtered(ListOptions::default().excluding(r"\.png$", true)),
             ["B.JPG", "a.jpg", "a_old.jpg"]
         );
-        assert_eq!(
-            filtered(ListOptions::default().excluding("  ", false)).len(),
-            4
-        );
+        assert_eq!(filtered(ListOptions::default().excluding("  ", false)).len(), 4);
     }
 
     /// With *whole path* the folder a file sits in counts too.
@@ -706,18 +672,9 @@ mod tests {
             ..Default::default()
         }
         .excluding("skip", false);
-        let names = |o: ListOptions| -> Vec<String> {
-            list(dir.path(), o)
-                .unwrap()
-                .into_iter()
-                .map(|e| e.file_name)
-                .collect()
-        };
-        assert_eq!(
-            names(options.clone()).len(),
-            2,
-            "the name alone: nothing excluded"
-        );
+        let names =
+            |o: ListOptions| -> Vec<String> { list(dir.path(), o).unwrap().into_iter().map(|e| e.file_name).collect() };
+        assert_eq!(names(options.clone()).len(), 2, "the name alone: nothing excluded");
         assert_eq!(names(options.testing_whole_path(true)), ["x.txt"]);
     }
 

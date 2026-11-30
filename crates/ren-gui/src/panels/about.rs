@@ -108,10 +108,7 @@ mod tests {
 
     #[test]
     fn a_fresh_session_says_so_rather_than_reporting_zero() {
-        assert_eq!(
-            SessionTally::of(&[]).summary(),
-            "Nothing renamed yet this session."
-        );
+        assert_eq!(SessionTally::of(&[]).summary(), "Nothing renamed yet this session.");
     }
 
     /// A simulation is the one run that deliberately did nothing, and counting
@@ -136,9 +133,6 @@ mod tests {
     #[test]
     fn several_runs_are_summed_and_pluralised() {
         let tally = SessionTally::of(&[batch(2, 0, false), batch(3, 0, false)]);
-        assert_eq!(
-            tally.summary(),
-            "Renamed 5 items, over 2 runs this session."
-        );
+        assert_eq!(tally.summary(), "Renamed 5 items, over 2 runs this session.");
     }
 }

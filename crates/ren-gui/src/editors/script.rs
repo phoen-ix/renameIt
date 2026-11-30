@@ -36,9 +36,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Script, cx: &crate::editors::EditorCx<'_>)
                         // Only here, so the folder is read when the user opens the
                         // list rather than sixty times a second.
                         let (scripts, legacy) = store.list();
-                        changed |= ui
-                            .selectable_value(&mut op.script, String::new(), "— none —")
-                            .changed();
+                        changed |= ui.selectable_value(&mut op.script, String::new(), "— none —").changed();
                         for entry in &scripts {
                             let response = ui
                                 .selectable_value(&mut op.script, entry.name.clone(), &entry.name)
@@ -50,11 +48,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut Script, cx: &crate::editors::EditorCx<'_>)
                             changed |= response.changed();
                         }
                         if scripts.is_empty() {
-                            ui.label(
-                                egui::RichText::new("No scripts in the folder.")
-                                    .weak()
-                                    .small(),
-                            );
+                            ui.label(egui::RichText::new("No scripts in the folder.").weak().small());
                         }
                         // Listed, not hidden: a folder of .frs files that simply did
                         // not appear would leave the user with nothing to go on.

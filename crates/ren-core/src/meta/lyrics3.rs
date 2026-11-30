@@ -110,9 +110,7 @@ fn id3v2_end(head: &[u8]) -> u64 {
     if head.len() < 10 || &head[..3] != b"ID3" {
         return 0;
     }
-    let syncsafe = head[6..10]
-        .iter()
-        .fold(0u64, |acc, b| (acc << 7) | u64::from(b & 0x7F));
+    let syncsafe = head[6..10].iter().fold(0u64, |acc, b| (acc << 7) | u64::from(b & 0x7F));
     // Bit 4 of the flags byte is the footer-present flag, which adds ten more.
     let footer = if head[5] & 0x10 != 0 { 10 } else { 0 };
     10 + syncsafe + footer
@@ -215,8 +213,7 @@ fn locate(file: &mut std::fs::File, len: u64) -> Result<Option<Block>, Error> {
 
     // A Lyrics3 block sits *before* an ID3v1 trailer, so that is where to start
     // looking backwards from.
-    let has_id3v1 =
-        tail.len() as u64 >= ID3V1_LEN && &tail[tail.len() - ID3V1_LEN as usize..][..3] == b"TAG";
+    let has_id3v1 = tail.len() as u64 >= ID3V1_LEN && &tail[tail.len() - ID3V1_LEN as usize..][..3] == b"TAG";
     let end = if has_id3v1 { len - ID3V1_LEN } else { len };
 
     // A v2 block longer than the window: read back exactly as far as its size
@@ -268,10 +265,7 @@ pub fn find(path: &Path) -> Result<Option<Block>, Error> {
 /// ones that were searched for. Two opens would leave a window in which
 /// something else rewrites the file and the write lands inside the audio.
 pub fn remove(path: &Path) -> Result<bool, Error> {
-    let mut file = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)?;
+    let mut file = std::fs::OpenOptions::new().read(true).write(true).open(path)?;
     let len = file.metadata()?.len();
     let Some(block) = locate(&mut file, len)? else {
         return Ok(false);
@@ -348,10 +342,7 @@ mod tests {
                 let (file, audio) = build(&block, with_id3v1);
                 let path = write(&dir, &format!("{label}{with_id3v1}.mp3"), &file);
 
-                assert!(
-                    remove(&path).unwrap(),
-                    "{label}/{with_id3v1}: nothing found"
-                );
+                assert!(remove(&path).unwrap(), "{label}/{with_id3v1}: nothing found");
                 let after = std::fs::read(&path).unwrap();
 
                 assert_eq!(
@@ -381,10 +372,7 @@ mod tests {
     fn a_v2_block_larger_than_the_tail_window_is_found_and_removed() {
         let dir = TempDir::new().unwrap();
         let block = v2_block(&"[00:01.00]la la la\n".repeat(1000));
-        assert!(
-            block.len() as u64 > TAIL,
-            "the block must outgrow the window"
-        );
+        assert!(block.len() as u64 > TAIL, "the block must outgrow the window");
         for with_id3v1 in [false, true] {
             let (file, audio) = build(&block, with_id3v1);
             let path = write(&dir, &format!("long{with_id3v1}.mp3"), &file);
@@ -459,11 +447,7 @@ mod tests {
             let path = write(&dir, name, &file);
 
             assert!(remove(&path).unwrap(), "{name}: the header was findable");
-            assert_eq!(
-                std::fs::read(&path).unwrap(),
-                audio,
-                "{name}: recovered the wrong span"
-            );
+            assert_eq!(std::fs::read(&path).unwrap(), audio, "{name}: recovered the wrong span");
         }
 
         // And with the header gone there is nothing to recover from.

@@ -82,14 +82,7 @@ pub enum DateProblem {
 
 /// A wall-clock reading from its six numbers; `None` when it is not a real
 /// date, or lies outside the years -9999 to 9999 jiff holds.
-pub fn civil(
-    year: i32,
-    month: u32,
-    day: u32,
-    hour: u32,
-    minute: u32,
-    second: u32,
-) -> Option<DateTime> {
+pub fn civil(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Option<DateTime> {
     DateTime::new(
         year.try_into().ok()?,
         month.try_into().ok()?,
@@ -112,26 +105,14 @@ pub fn civil(
 /// source; unticked, the previous nanoseconds survive. Nothing in the dialog
 /// addresses sub-seconds, so this is our decision to make.
 pub fn merge(previous: DateTime, candidate: DateTime, mask: DateComponents) -> Option<DateTime> {
-    let year = if mask.year {
-        candidate.year()
-    } else {
-        previous.year()
-    };
+    let year = if mask.year { candidate.year() } else { previous.year() };
     let month = if mask.month {
         candidate.month()
     } else {
         previous.month()
     };
-    let day = if mask.day {
-        candidate.day()
-    } else {
-        previous.day()
-    };
-    let hour = if mask.hour {
-        candidate.hour()
-    } else {
-        previous.hour()
-    };
+    let day = if mask.day { candidate.day() } else { previous.day() };
+    let hour = if mask.hour { candidate.hour() } else { previous.hour() };
     let minute = if mask.minute {
         candidate.minute()
     } else {
@@ -266,11 +247,7 @@ pub fn widen_year(text: &str) -> Option<i32> {
     let digits = text.trim();
     let value: i32 = digits.parse().ok()?;
     if digits.len() <= 2 && (0..=99).contains(&value) {
-        Some(if value >= 80 {
-            1900 + value
-        } else {
-            2000 + value
-        })
+        Some(if value >= 80 { 1900 + value } else { 2000 + value })
     } else {
         Some(value)
     }
@@ -326,11 +303,7 @@ mod tests {
     #[test]
     fn the_second_pass_sets_only_the_year() {
         assert_eq!(
-            merge(
-                at(1999, 5, 9, 10, 18, 5),
-                at(2008, 2, 17, 11, 23, 50),
-                only("year")
-            ),
+            merge(at(1999, 5, 9, 10, 18, 5), at(2008, 2, 17, 11, 23, 50), only("year")),
             Some(at(2008, 5, 9, 10, 18, 5))
         );
     }
@@ -359,11 +332,7 @@ mod tests {
     fn an_all_on_mask_takes_the_candidate_whole() {
         let candidate = at(2008, 2, 17, 11, 23, 50);
         assert_eq!(
-            merge(
-                at(1999, 5, 9, 10, 18, 5),
-                candidate,
-                DateComponents::default()
-            ),
+            merge(at(1999, 5, 9, 10, 18, 5), candidate, DateComponents::default()),
             Some(candidate)
         );
         assert!(DateComponents::default().all());
@@ -373,10 +342,7 @@ mod tests {
     fn a_fresh_mask_has_every_component_and_the_dialogs_labels() {
         assert!(DateComponents::default().all());
         assert!(!DateComponents::default().none());
-        assert_eq!(
-            DateComponents::LABELS,
-            ["Year", "Month", "Day", "Hour", "Min.", "Sec."]
-        );
+        assert_eq!(DateComponents::LABELS, ["Year", "Month", "Day", "Hour", "Min.", "Sec."]);
     }
 
     /// Six units and no weeks: a week is seven days, which `Day(s)` already
@@ -385,32 +351,16 @@ mod tests {
     fn the_interval_units_are_the_six_the_dialog_offers() {
         assert_eq!(
             IntervalUnit::ALL.map(IntervalUnit::label),
-            [
-                "Year(s)",
-                "Month(s)",
-                "Day(s)",
-                "Hour(s)",
-                "Minute(s)",
-                "Second(s)"
-            ]
+            ["Year(s)", "Month(s)", "Day(s)", "Hour(s)", "Minute(s)", "Second(s)"]
         );
     }
 
     #[test]
     fn an_interval_moves_a_date_both_ways() {
         let base = at(2000, 6, 15, 12, 30, 45);
-        assert_eq!(
-            shift(base, 1, IntervalUnit::Years),
-            Some(at(2001, 6, 15, 12, 30, 45))
-        );
-        assert_eq!(
-            shift(base, -1, IntervalUnit::Years),
-            Some(at(1999, 6, 15, 12, 30, 45))
-        );
-        assert_eq!(
-            shift(base, 1, IntervalUnit::Hours),
-            Some(at(2000, 6, 15, 13, 30, 45))
-        );
+        assert_eq!(shift(base, 1, IntervalUnit::Years), Some(at(2001, 6, 15, 12, 30, 45)));
+        assert_eq!(shift(base, -1, IntervalUnit::Years), Some(at(1999, 6, 15, 12, 30, 45)));
+        assert_eq!(shift(base, 1, IntervalUnit::Hours), Some(at(2000, 6, 15, 13, 30, 45)));
         assert_eq!(
             shift(base, -90, IntervalUnit::Minutes),
             Some(at(2000, 6, 15, 11, 0, 45))
@@ -428,10 +378,7 @@ mod tests {
     /// An interval must not wrap silently at the edge of what jiff can hold.
     #[test]
     fn an_absurd_interval_is_reported_rather_than_wrapped() {
-        assert_eq!(
-            shift(at(2000, 1, 1, 0, 0, 0), 1_000_000, IntervalUnit::Years),
-            None
-        );
+        assert_eq!(shift(at(2000, 1, 1, 0, 0, 0), 1_000_000, IntervalUnit::Years), None);
     }
 
     #[test]
@@ -441,23 +388,15 @@ mod tests {
         assert!(check_range(at(1979, 12, 31, 23, 59, 59)).is_err());
         assert!(check_range(at(2100, 1, 1, 0, 0, 0)).is_err());
         // And the message names the range, so the user knows what to do.
-        let message = check_range(at(1900, 1, 1, 0, 0, 0))
-            .unwrap_err()
-            .to_string();
-        assert!(
-            message.contains("1980") && message.contains("2099"),
-            "{message}"
-        );
+        let message = check_range(at(1900, 1, 1, 0, 0, 0)).unwrap_err().to_string();
+        assert!(message.contains("1980") && message.contains("2099"), "{message}");
     }
 
     #[test]
     fn an_ordinary_local_time_becomes_an_instant() {
         let stamp = localise(&TimeZone::UTC, at(2000, 1, 1, 0, 0, 0)).unwrap();
         assert_eq!(stamp.secs, 946_684_800);
-        assert_eq!(
-            to_local(&TimeZone::UTC, stamp),
-            Some(at(2000, 1, 1, 0, 0, 0))
-        );
+        assert_eq!(to_local(&TimeZone::UTC, stamp), Some(at(2000, 1, 1, 0, 0, 0)));
     }
 
     /// The hour that happens twice: whichever we pick, it has to be the same
@@ -478,10 +417,7 @@ mod tests {
     #[test]
     fn a_time_that_daylight_saving_skips_is_reported_not_nudged() {
         let err = localise(&dst_zone(), at(1999, 3, 28, 2, 30, 0)).unwrap_err();
-        assert!(
-            matches!(err, DateProblem::SkippedByDaylightSaving(_)),
-            "{err:?}"
-        );
+        assert!(matches!(err, DateProblem::SkippedByDaylightSaving(_)), "{err:?}");
         assert!(err.to_string().contains("1999-03-28 02:30:00"), "{err}");
         // The hour either side is perfectly fine.
         assert!(localise(&dst_zone(), at(1999, 3, 28, 1, 30, 0)).is_ok());

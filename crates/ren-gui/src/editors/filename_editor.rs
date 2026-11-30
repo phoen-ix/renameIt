@@ -72,11 +72,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut FilenameEditor, cx: &EditorCx<'_>) -> bool
             op.text.push_str(tag);
             changed = true;
         }
-        ui.label(
-            egui::RichText::new("Lines may contain <tags>.")
-                .weak()
-                .small(),
-        );
+        ui.label(egui::RichText::new("Lines may contain <tags>.").weak().small());
     });
 
     let lines = op.line_count();

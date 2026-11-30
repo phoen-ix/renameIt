@@ -30,8 +30,8 @@ use ren_core::exec::{ExecError, UndoReport, default_journal_dir};
 use ren_core::model::Scope;
 use ren_core::preset::{Preset, PresetStore, default_preset_dir};
 use ren_core::{
-    AppendSuffix, ApplyOptions, AskSpec, FileEntry, Job, ListOptions, Pipeline, RowState, Step,
-    StepConfig, apply, plan, undo_last,
+    AppendSuffix, ApplyOptions, AskSpec, FileEntry, Job, ListOptions, Pipeline, RowState, Step, StepConfig, apply,
+    plan, undo_last,
 };
 use ren_platform::Platform;
 
@@ -403,8 +403,7 @@ fn free_source(paths: Vec<PathBuf>, notes: &mut Vec<String>) -> Result<Source, A
 /// write UTF-16, its `Set-Content` the ANSI code page. A byte-order mark is
 /// never part of the first path.
 fn read_list(path: &Path) -> Result<Vec<PathBuf>, AnyError> {
-    let bytes = std::fs::read(path)
-        .map_err(|e| format!("could not read the list file {}: {e}", shown_path(path)))?;
+    let bytes = std::fs::read(path).map_err(|e| format!("could not read the list file {}: {e}", shown_path(path)))?;
     let paths: Vec<PathBuf> = ren_platform::list_file::lines(&bytes)
         .into_iter()
         .filter(|line| !line.is_empty() && line.as_encoded_bytes().first() != Some(&b'#'))
@@ -477,9 +476,9 @@ impl JobArgs {
             });
         }
 
-        let source = self.source(&mut notes)?.ok_or(
-            "give a directory to rename, or --list <FILE>, or --job <FILE>, or --preset <NAME>",
-        )?;
+        let source = self
+            .source(&mut notes)?
+            .ok_or("give a directory to rename, or --list <FILE>, or --job <FILE>, or --preset <NAME>")?;
         Ok(Resolved {
             source,
             pipeline: Pipeline::new().with(
@@ -508,10 +507,7 @@ impl JobArgs {
             return;
         };
         if let Err(e) = std::fs::remove_file(list) {
-            eprintln!(
-                "warning: could not delete the list file {}: {e}",
-                shown_path(list)
-            );
+            eprintln!("warning: could not delete the list file {}: {e}", shown_path(list));
         }
     }
 
@@ -606,8 +602,7 @@ impl JobArgs {
             .cloned()
             .collect();
         if ask && !unanswered.is_empty() {
-            let from_stdin =
-                ren_core::run::collect(&unanswered, false, &ren_core::StdinInteraction);
+            let from_stdin = ren_core::run::collect(&unanswered, false, &ren_core::StdinInteraction);
             answers.asks.extend(from_stdin.asks);
             let missing: Vec<String> = unanswered
                 .iter()
@@ -628,11 +623,7 @@ impl JobArgs {
     /// The listing, the system-folder guard and the answers — everything a
     /// plan needs — in the order that asks nothing of a run that will be
     /// refused. `None` when the guard refused it; the reason is already said.
-    fn prepare(
-        &self,
-        platform: &dyn Platform,
-        ask: bool,
-    ) -> Result<Option<(Vec<FileEntry>, Pipeline)>, AnyError> {
+    fn prepare(&self, platform: &dyn Platform, ask: bool) -> Result<Option<(Vec<FileEntry>, Pipeline)>, AnyError> {
         let mut resolved = self.resolve()?;
         resolved.report_notes();
         // D127, the same check the GUI's Rename button makes: before the
@@ -646,11 +637,7 @@ impl JobArgs {
             return Ok(None);
         }
         let entries = resolved.entries()?;
-        if self.refuse_guarded(
-            platform,
-            None,
-            entries.iter().map(|entry| entry.path.as_path()),
-        ) {
+        if self.refuse_guarded(platform, None, entries.iter().map(|entry| entry.path.as_path())) {
             return Ok(None);
         }
         resolved.pipeline.answers = self.answers(&resolved.pipeline.asks(), ask)?;
@@ -690,8 +677,7 @@ impl JobArgs {
 /// shown escaped (`\r`, `\u{1b}`, `\u{202e}`), which is also a name the user
 /// can recognise as odd.
 fn shown(text: &str) -> Cow<'_, str> {
-    let hostile =
-        |c: char| c.is_control() || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+    let hostile = |c: char| c.is_control() || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
     if !text.chars().any(hostile) {
         return Cow::Borrowed(text);
     }
@@ -847,10 +833,7 @@ fn run() -> Result<Exit, AnyError> {
                     } else {
                         ("renamed", "modified")
                     };
-                    println!(
-                        "\n{renamed} {}",
-                        ren_core::plural(report.renamed.len(), "item")
-                    );
+                    println!("\n{renamed} {}", ren_core::plural(report.renamed.len(), "item"));
                     if !report.acted.is_empty() {
                         println!("{modified} {}", ren_core::plural(report.modified(), "item"));
                     }
@@ -873,11 +856,7 @@ fn run() -> Result<Exit, AnyError> {
                         println!("transaction {txn}");
                     }
                     for (path, error) in &report.failed {
-                        eprintln!(
-                            "failed: {} — {}",
-                            shown_path(path),
-                            shown(&error.to_string())
-                        );
+                        eprintln!("failed: {} — {}", shown_path(path), shown(&error.to_string()));
                     }
                     if !report.is_success() {
                         return Ok(Exit::Failed);
@@ -964,11 +943,7 @@ fn run() -> Result<Exit, AnyError> {
                         shown_path(path)
                     );
                 } else {
-                    eprintln!(
-                        "could not check {}: {}",
-                        shown_path(path),
-                        shown(&error.to_string())
-                    );
+                    eprintln!("could not check {}: {}", shown_path(path), shown(&error.to_string()));
                     complete = false;
                 }
             }
@@ -976,11 +951,7 @@ fn run() -> Result<Exit, AnyError> {
                 if problems.is_empty() {
                     println!("no unfinished transactions in {}", shown_path(&journal_dir));
                 }
-                return Ok(if complete {
-                    Exit::Success
-                } else {
-                    Exit::Failed
-                });
+                return Ok(if complete { Exit::Success } else { Exit::Failed });
             }
 
             for item in &pending {
@@ -1023,10 +994,7 @@ fn run() -> Result<Exit, AnyError> {
                         continue;
                     }
                 };
-                println!(
-                    "  rolled back {}",
-                    ren_core::plural(report.restored.len(), "change")
-                );
+                println!("  rolled back {}", ren_core::plural(report.restored.len(), "change"));
                 print_undo_details(&report, "  ");
                 if !report.is_complete() {
                     complete = false;
@@ -1035,11 +1003,7 @@ fn run() -> Result<Exit, AnyError> {
             if !rollback {
                 println!("\nre-run with --rollback to revert them");
             }
-            Ok(if complete {
-                Exit::Success
-            } else {
-                Exit::Failed
-            })
+            Ok(if complete { Exit::Success } else { Exit::Failed })
         }
     }
 }
@@ -1055,10 +1019,7 @@ fn print_undo_details(report: &UndoReport, indent: &str) {
         println!("{indent}still applied: {} — {what}", shown_path(path));
     }
     for path in &report.removed_files {
-        println!(
-            "{indent}removed {}, which the run had written",
-            shown_path(path)
-        );
+        println!("{indent}removed {}, which the run had written", shown_path(path));
     }
     for path in &report.removed_dirs {
         println!("{indent}removed folder {}", shown_path(path));
@@ -1114,10 +1075,7 @@ fn print_plan(plan: &ren_core::Plan) {
             RowState::Unchanged => println!("  ~  {name}{acted}"),
             RowState::Changed => println!("  →  {name}  ->  {new_name}{acted}"),
             RowState::Conflict(kind) => {
-                println!(
-                    "  !  {name}  ->  {new_name}  [{}]",
-                    shown(&kind.to_string())
-                );
+                println!("  !  {name}  ->  {new_name}  [{}]", shown(&kind.to_string()));
             }
             RowState::Error(message) => println!("  x  {name}  [{}]", shown(message)),
         }
@@ -1129,11 +1087,7 @@ fn print_plan(plan: &ren_core::Plan) {
     parts.push(format!("{} unchanged", plan.unchanged()));
     parts.push(ren_core::plural(plan.conflicts(), "conflict"));
     parts.push(ren_core::plural(plan.errors(), "error"));
-    println!(
-        "\n{}: {}",
-        ren_core::plural(plan.items.len(), "item"),
-        parts.join(", ")
-    );
+    println!("\n{}: {}", ren_core::plural(plan.items.len(), "item"), parts.join(", "));
     // What blocks the run besides its rows — a script's write outside the
     // listed folders — or the exit code 2 would come with no reason.
     for reason in &plan.blockers {
@@ -1207,11 +1161,7 @@ fn run_presets(action: &PresetAction) -> Result<Exit, AnyError> {
             // is no save dialog here to ask before replacing it — `notes.txt`
             // typed for `notes.toml` would become TOML with no undo.
             if !force && to.symlink_metadata().is_ok() {
-                return Err(format!(
-                    "{} already exists; pass --force to replace it",
-                    shown_path(to)
-                )
-                .into());
+                return Err(format!("{} already exists; pass --force to replace it", shown_path(to)).into());
             }
             let store = store_at(preset_dir);
             let preset = store.load_named(name)?;

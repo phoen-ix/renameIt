@@ -151,12 +151,7 @@ impl PreviewWorker {
 
     /// Asks for a fresh plan over `entries`, which are listing rows `scoped`.
     /// Cheap — the work happens on the worker.
-    pub fn request(
-        &mut self,
-        entries: Arc<Vec<FileEntry>>,
-        pipeline: Arc<Pipeline>,
-        scoped: Vec<usize>,
-    ) {
+    pub fn request(&mut self, entries: Arc<Vec<FileEntry>>, pipeline: Arc<Pipeline>, scoped: Vec<usize>) {
         self.generation += 1;
         // A closed channel means the worker died; the UI keeps its last plan
         // rather than panicking mid-frame.
@@ -393,20 +388,10 @@ mod tests {
         let mut worker = worker();
         let files = entries(&["boom.txt"]);
 
-        worker.request(
-            files.clone(),
-            Arc::new(Pipeline::new().then(Explodes)),
-            vec![0],
-        );
+        worker.request(files.clone(), Arc::new(Pipeline::new().then(Explodes)), vec![0]);
         assert!(worker.wait(Duration::from_secs(5)).is_none(), "no plan");
-        assert!(
-            !worker.is_stale(),
-            "the failed generation counts as answered"
-        );
-        assert_eq!(
-            worker.failure(),
-            Some("byte index 12 is not a char boundary")
-        );
+        assert!(!worker.is_stale(), "the failed generation counts as answered");
+        assert_eq!(worker.failure(), Some("byte index 12 is not a char boundary"));
 
         // The thread is still there and a sound pipeline still gets a plan.
         worker.request(
@@ -414,9 +399,7 @@ mod tests {
             Arc::new(Pipeline::new().then(Replace::new("boom", "ok"))),
             vec![0],
         );
-        let plan = worker
-            .wait(Duration::from_secs(5))
-            .expect("the worker survived");
+        let plan = worker.wait(Duration::from_secs(5)).expect("the worker survived");
         assert_eq!(plan.items[0].new_name, "ok.txt");
         assert_eq!(worker.failure(), None, "cleared by the next plan");
     }

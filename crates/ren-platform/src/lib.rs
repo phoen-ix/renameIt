@@ -226,11 +226,7 @@ impl AttributeChange {
                 v.push(capability);
             }
         };
-        want(
-            self.read_only,
-            base.read_only,
-            Capability::ReadOnlyAttribute,
-        );
+        want(self.read_only, base.read_only, Capability::ReadOnlyAttribute);
         want(self.hidden, base.hidden, Capability::HiddenAttribute);
         want(self.system, base.system, Capability::SystemAttribute);
         want(self.archive, base.archive, Capability::ArchiveAttribute);
@@ -525,10 +521,9 @@ pub fn app_data_dir(app: &str) -> PathBuf {
         return root.clone();
     }
     let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from).or_else(|| {
-            std::env::var_os("USERPROFILE")
-                .map(|p| PathBuf::from(p).join("AppData").join("Roaming"))
-        })
+        std::env::var_os("APPDATA")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("AppData").join("Roaming")))
     } else if cfg!(target_os = "macos") {
         home_dir().map(|h| h.join("Library").join("Application Support"))
     } else {
@@ -602,9 +597,7 @@ fn portable_root_in(dir: &Path) -> Option<PathBuf> {
 }
 
 fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .map(PathBuf::from)
+    std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from)
 }
 
 /// How many characters the OS handed this process as its command line.
@@ -817,10 +810,7 @@ mod tests {
                 archive: false,
             }
         );
-        assert_eq!(
-            change.required_capabilities(),
-            vec![Capability::HiddenAttribute]
-        );
+        assert_eq!(change.required_capabilities(), vec![Capability::HiddenAttribute]);
     }
 
     #[test]
@@ -846,17 +836,10 @@ mod portable_tests {
     #[test]
     fn a_marker_in_a_writable_folder_is_what_makes_an_install_portable() {
         let dir = tempfile::TempDir::new().unwrap();
-        assert_eq!(
-            portable_root_in(dir.path()),
-            None,
-            "no marker, not portable"
-        );
+        assert_eq!(portable_root_in(dir.path()), None, "no marker, not portable");
 
         std::fs::write(dir.path().join(PORTABLE_MARKER), b"").unwrap();
-        assert_eq!(
-            portable_root_in(dir.path()),
-            Some(dir.path().join("RenameIt-data"))
-        );
+        assert_eq!(portable_root_in(dir.path()), Some(dir.path().join("RenameIt-data")));
         assert!(
             !dir.path().join(".renameit-write-probe").exists(),
             "the write probe cleans up after itself"
@@ -884,10 +867,7 @@ mod portable_tests {
             eprintln!("skipped: running as root, so the folder is writable anyway");
             return;
         }
-        assert_eq!(
-            verdict, None,
-            "a read-only folder cannot hold a portable install"
-        );
+        assert_eq!(verdict, None, "a read-only folder cannot hold a portable install");
     }
 
     /// Nothing here is portable unless something says so, which is what keeps
@@ -936,10 +916,7 @@ mod command_line_tests {
             "a run of whitespace is one separator, and a bare pair of quotes is \
              an empty argument"
         );
-        assert_eq!(
-            split(r#""C:\Program Files\x.exe" y"#),
-            [r"C:\Program Files\x.exe", "y"]
-        );
+        assert_eq!(split(r#""C:\Program Files\x.exe" y"#), [r"C:\Program Files\x.exe", "y"]);
     }
 
     /// Only Windows has an unsplit line to give.

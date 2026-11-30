@@ -59,10 +59,7 @@ pub fn title_of_entry(entry: &crate::model::FileEntry) -> Option<String> {
 }
 
 fn title_at(path: &Path, stamp: Stamp) -> Option<String> {
-    if stamp.is_dir
-        || stamp.len < MIN_HTML_BYTES
-        || !super::folder::has_extension(path, &HTML_EXTENSIONS)
-    {
+    if stamp.is_dir || stamp.len < MIN_HTML_BYTES || !super::folder::has_extension(path, &HTML_EXTENSIONS) {
         return None;
     }
     READ.get_or_init(Default::default)
@@ -213,10 +210,7 @@ mod tests {
     /// Attributes on the tag, and the case a page actually uses.
     #[test]
     fn the_tag_may_carry_attributes_and_any_case() {
-        assert_eq!(
-            extract(r#"<TITLE lang="en">Notes</TITLE>"#).as_deref(),
-            Some("Notes")
-        );
+        assert_eq!(extract(r#"<TITLE lang="en">Notes</TITLE>"#).as_deref(), Some("Notes"));
     }
 
     /// `<titlebar>` is not `<title>`, and a bare prefix match takes it.
@@ -246,8 +240,7 @@ mod tests {
     #[test]
     fn the_entities_a_title_really_contains_are_decoded() {
         assert_eq!(
-            extract("<title>Tom &amp; Jerry &lt;1940&gt; &#8211; &quot;classic&quot;</title>")
-                .as_deref(),
+            extract("<title>Tom &amp; Jerry &lt;1940&gt; &#8211; &quot;classic&quot;</title>").as_deref(),
             Some("Tom & Jerry <1940> – \"classic\"")
         );
     }

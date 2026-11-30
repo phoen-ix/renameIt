@@ -108,11 +108,7 @@ fn folded_roots(rules: &NamingRules) -> &'static [String] {
 /// Case folded by `rules`, `/` as the separator, no trailing separator — so
 /// `C:\Windows\` and `c:/windows` are one string, and the root `/` is `""`.
 fn fold_text(text: &str, rules: &NamingRules) -> String {
-    rules
-        .fold(text)
-        .replace('\\', "/")
-        .trim_end_matches('/')
-        .to_owned()
+    rules.fold(text).replace('\\', "/").trim_end_matches('/').to_owned()
 }
 
 /// `.` dropped and `..` applied to the text, without asking the disk.
@@ -144,28 +140,22 @@ fn under_a_root(folded: &str, roots: &[String]) -> bool {
         // Equal, or a *path* prefix — `/usrlocal` must not match `/usr`, which
         // a bare `starts_with` would let through.
         folded == root
-            || (folded.len() > root.len()
-                && folded.starts_with(root.as_str())
-                && folded.as_bytes()[root.len()] == b'/')
+            || (folded.len() > root.len() && folded.starts_with(root.as_str()) && folded.as_bytes()[root.len()] == b'/')
     })
 }
 
 /// True if a guarded root sits directly in `folded` — `/` holds `/usr`,
 /// `C:\` holds `C:\Windows`.
 fn holds_a_root(folded: &str, roots: &[String]) -> bool {
-    roots.iter().any(|root| {
-        root.rsplit_once('/')
-            .is_some_and(|(parent, _)| parent == folded)
-    })
+    roots
+        .iter()
+        .any(|root| root.rsplit_once('/').is_some_and(|(parent, _)| parent == folded))
 }
 
 /// True if `path` is a guarded root or lives under one.
 pub fn is_system_folder(path: &Path, rules: &NamingRules) -> bool {
     let normal = lexically_normal(path);
-    under_a_root(
-        &fold_text(&normal.to_string_lossy(), rules),
-        folded_roots(rules),
-    )
+    under_a_root(&fold_text(&normal.to_string_lossy(), rules), folded_roots(rules))
 }
 
 /// The first folder a run over `paths` would touch that the OS needs left
@@ -212,10 +202,7 @@ pub fn first_guarded<'a>(
             let rules = platform.naming_rules(&normal);
             if platform.is_system_folder(&normal) {
                 Parent::Guarded
-            } else if holds_a_root(
-                &fold_text(&normal.to_string_lossy(), rules),
-                folded_roots(rules),
-            ) {
+            } else if holds_a_root(&fold_text(&normal.to_string_lossy(), rules), folded_roots(rules)) {
                 Parent::HoldsARoot
             } else {
                 Parent::Clear
@@ -274,19 +261,13 @@ mod tests {
     fn a_parent_step_does_not_walk_past_the_guard() {
         assert!(is_system_folder(Path::new("/home/mk/../../etc"), RULES));
         assert!(is_system_folder(Path::new("/home/./../usr/lib"), RULES));
-        assert!(
-            is_system_folder(Path::new("/../../etc"), RULES),
-            "above / is /"
-        );
+        assert!(is_system_folder(Path::new("/../../etc"), RULES), "above / is /");
         assert!(!is_system_folder(Path::new("/etc/../home/mk"), RULES));
     }
 
     #[test]
     fn lexical_normalisation_applies_dots_without_the_disk() {
-        assert_eq!(
-            lexically_normal(Path::new("/a/./b/../c")),
-            Path::new("/a/c")
-        );
+        assert_eq!(lexically_normal(Path::new("/a/./b/../c")), Path::new("/a/c"));
         assert_eq!(lexically_normal(Path::new("/..")), Path::new("/"));
         assert_eq!(lexically_normal(Path::new("../a")), Path::new("../a"));
         assert_eq!(lexically_normal(Path::new("a/../../b")), Path::new("../b"));
@@ -312,20 +293,12 @@ mod tests {
             "and the answer names the real folder"
         );
         assert_eq!(
-            first_guarded(
-                platform,
-                None,
-                [Path::new("/home/mk/a.txt"), Path::new("/etc/hosts")]
-            ),
+            first_guarded(platform, None, [Path::new("/home/mk/a.txt"), Path::new("/etc/hosts")]),
             Some(PathBuf::from("/etc")),
             "a Free Select list reaching into one"
         );
         assert_eq!(
-            first_guarded(
-                platform,
-                Some(Path::new("/")),
-                [Path::new("/home"), Path::new("/usr")]
-            ),
+            first_guarded(platform, Some(Path::new("/")), [Path::new("/home"), Path::new("/usr")]),
             Some(PathBuf::from("/usr")),
             "listing / with folders offers /usr itself for renaming"
         );
@@ -357,18 +330,12 @@ mod tests {
     #[cfg(windows)]
     fn an_ordinary_folder_is_not_guarded() {
         assert!(!is_system_folder(Path::new(r"D:\Photos\2009"), RULES));
-        assert!(!is_system_folder(
-            Path::new(r"C:\Users\mk\Documents"),
-            RULES
-        ));
+        assert!(!is_system_folder(Path::new(r"C:\Users\mk\Documents"), RULES));
     }
 
     #[test]
     #[cfg(windows)]
     fn a_parent_step_does_not_walk_past_the_guard_on_windows() {
-        assert!(is_system_folder(
-            Path::new(r"C:\Users\mk\..\..\Windows"),
-            RULES
-        ));
+        assert!(is_system_folder(Path::new(r"C:\Users\mk\..\..\Windows"), RULES));
     }
 }

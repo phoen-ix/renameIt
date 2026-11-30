@@ -202,10 +202,7 @@ const BUNDLED_FACES: &[(&str, &[u8])] = &[
 /// Install both themes' styles. Call once, before the first frame; egui then
 /// picks between them from the [`egui::ThemePreference`].
 pub fn install(ctx: &egui::Context) {
-    for (theme, visuals) in [
-        (egui::Theme::Dark, visuals(true)),
-        (egui::Theme::Light, visuals(false)),
-    ] {
+    for (theme, visuals) in [(egui::Theme::Dark, visuals(true)), (egui::Theme::Light, visuals(false))] {
         ctx.style_mut_of(theme, |style| {
             style.visuals = visuals;
             style.text_styles = text_styles();
@@ -278,11 +275,7 @@ fn spacing(style: &mut egui::Style) {
 }
 
 fn visuals(dark: bool) -> Visuals {
-    let mut v = if dark {
-        Visuals::dark()
-    } else {
-        Visuals::light()
-    };
+    let mut v = if dark { Visuals::dark() } else { Visuals::light() };
     let a = Accents::of(dark);
 
     // Body text. Stock dark is gray(140) (5.12:1), which leaves no room for a
@@ -343,14 +336,7 @@ fn visuals(dark: bool) -> Visuals {
                 Color32::from_gray(95)
             },
         );
-        w.fg_stroke = Stroke::new(
-            1.0,
-            if dark {
-                Color32::from_gray(240)
-            } else {
-                Color32::BLACK
-            },
-        );
+        w.fg_stroke = Stroke::new(1.0, if dark { Color32::from_gray(240) } else { Color32::BLACK });
     }
 
     // Selection. `selection.stroke.color` is what egui uses for the *text* of a
@@ -496,11 +482,7 @@ mod tests {
         let mut missing: Vec<(String, char)> = Vec::new();
         for file in rust_files(&src) {
             let text = std::fs::read_to_string(&file).expect("readable source");
-            let where_ = file
-                .strip_prefix(&src)
-                .unwrap_or(&file)
-                .display()
-                .to_string();
+            let where_ = file.strip_prefix(&src).unwrap_or(&file).display().to_string();
             for c in literal_chars(&text) {
                 let ok = ctx.fonts_mut(|fonts| {
                     fonts.has_glyph(&egui::FontId::proportional(13.0), c)
@@ -528,10 +510,7 @@ mod tests {
         let mut out = Vec::new();
         let mut stack = vec![dir.to_path_buf()];
         while let Some(dir) = stack.pop() {
-            for entry in std::fs::read_dir(&dir)
-                .expect("readable directory")
-                .flatten()
-            {
+            for entry in std::fs::read_dir(&dir).expect("readable directory").flatten() {
                 let path = entry.path();
                 if path.is_dir() {
                     stack.push(path);
@@ -612,17 +591,13 @@ mod tests {
             // Both families: the filename editor, Visual Assist's subject line
             // and the Problem Solver's folder paths are monospace, and a name
             // is exactly what they show.
-            for font in [
-                egui::FontId::proportional(14.0),
-                egui::FontId::monospace(13.0),
-            ] {
+            for font in [egui::FontId::proportional(14.0), egui::FontId::monospace(13.0)] {
                 // Not asked of Latin in Monospace: `has_glyph` answers "is the
                 // face that owns this the one that draws `◻`", and on
                 // Monospace that face is Hack itself, so every letter it
                 // draws reads as missing. The layout check below still holds
                 // it.
-                let latin_in_monospace =
-                    script == "Latin" && font.family == egui::FontFamily::Monospace;
+                let latin_in_monospace = script == "Latin" && font.family == egui::FontFamily::Monospace;
                 assert!(
                     latin_in_monospace || ctx.fonts_mut(|f| f.has_glyph(&font, sample)),
                     "no bundled face claims {script} ({sample:?}) in {:?}",
@@ -630,21 +605,15 @@ mod tests {
                 );
                 let mut output = ctx.run_ui(egui::RawInput::default(), |ctx| {
                     egui::CentralPanel::default().show(ctx, |ui| {
-                        let galley = ui.painter().layout_no_wrap(
-                            sample.to_string(),
-                            font.clone(),
-                            egui::Color32::WHITE,
-                        );
+                        let galley =
+                            ui.painter()
+                                .layout_no_wrap(sample.to_string(), font.clone(), egui::Color32::WHITE);
                         let drawn = galley
                             .rows
                             .iter()
                             .flat_map(|row| row.glyphs.iter())
                             .any(|g| g.uv_rect.min != [0, 0] || g.uv_rect.max != [0, 0]);
-                        assert!(
-                            drawn,
-                            "{script} ({sample:?}) laid out to nothing in {:?}",
-                            font.family
-                        );
+                        assert!(drawn, "{script} ({sample:?}) laid out to nothing in {:?}", font.family);
                     });
                 });
                 output.textures_delta.clear();
@@ -719,11 +688,7 @@ mod tests {
     /// screen shows is `fg * alpha + bg * (1 - alpha)`.
     fn faded(fg: Color32, bg: Color32, alpha: f32) -> Color32 {
         let mix = |f: u8, b: u8| (f32::from(f) * alpha + f32::from(b) * (1.0 - alpha)) as u8;
-        Color32::from_rgb(
-            mix(fg.r(), bg.r()),
-            mix(fg.g(), bg.g()),
-            mix(fg.b(), bg.b()),
-        )
+        Color32::from_rgb(mix(fg.r(), bg.r()), mix(fg.g(), bg.g()), mix(fg.b(), bg.b()))
     }
 
     /// The floor this module exists to hold. AA is 4.5:1 for body text and
@@ -765,18 +730,8 @@ mod tests {
                     3.0,
                 ),
                 ("body on card", body, card, 4.5),
-                (
-                    "weak on panel",
-                    faded(body, panel, v.weak_text_alpha),
-                    panel,
-                    4.5,
-                ),
-                (
-                    "weak on card",
-                    faded(body, card, v.weak_text_alpha),
-                    card,
-                    4.5,
-                ),
+                ("weak on panel", faded(body, panel, v.weak_text_alpha), panel, 4.5),
+                ("weak on card", faded(body, card, v.weak_text_alpha), card, 4.5),
                 (
                     "placeholder in field",
                     faded(body, field, v.weak_text_alpha),
@@ -791,12 +746,7 @@ mod tests {
                     3.0,
                 ),
                 // The one this module was written for: 1.00:1 before.
-                (
-                    "checkbox outline on card",
-                    inactive_outline(dark),
-                    card,
-                    3.0,
-                ),
+                ("checkbox outline on card", inactive_outline(dark), card, 3.0),
                 (
                     "chip text on accent",
                     v.selection.stroke.color,
@@ -805,12 +755,7 @@ mod tests {
                 ),
                 // What makes a selected row findable (`rows::paint_selected`):
                 // the 35 % tint under it is 1.19:1 in light mode.
-                (
-                    "selection marker on panel",
-                    v.selection.stroke.color,
-                    panel,
-                    3.0,
-                ),
+                ("selection marker on panel", v.selection.stroke.color, panel, 3.0),
             ];
 
             for (name, fg, bg, floor) in cases {

@@ -113,11 +113,7 @@ impl NamingRules {
         }
         if !self.reserved_stems.is_empty() {
             let stem = name.split('.').next().unwrap_or(name);
-            if self
-                .reserved_stems
-                .iter()
-                .any(|r| r.eq_ignore_ascii_case(stem))
-            {
+            if self.reserved_stems.iter().any(|r| r.eq_ignore_ascii_case(stem)) {
                 return Err(NameProblem::ReservedName(stem.to_owned()));
             }
         }
@@ -142,9 +138,9 @@ const WINDOWS_ILLEGAL: &[char] = &['<', '>', ':', '"', '/', '\\', '|', '?', '*']
 /// preview had promised it, which is the failure P62 exists to move up
 /// front.
 const WINDOWS_RESERVED: &[&str] = &[
-    "CON", "PRN", "AUX", "NUL", "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7",
-    "COM8", "COM9", "COM¹", "COM²", "COM³", "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6",
-    "LPT7", "LPT8", "LPT9", "LPT¹", "LPT²", "LPT³",
+    "CON", "PRN", "AUX", "NUL", "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM¹",
+    "COM²", "COM³", "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9", "LPT¹", "LPT²",
+    "LPT³",
 ];
 
 pub static WINDOWS: NamingRules = NamingRules {
@@ -208,10 +204,7 @@ mod tests {
             "LPT³",
         ] {
             assert!(
-                matches!(
-                    WINDOWS.validate_component(name),
-                    Err(NameProblem::ReservedName(_))
-                ),
+                matches!(WINDOWS.validate_component(name), Err(NameProblem::ReservedName(_))),
                 "{name} should be reserved"
             );
         }
@@ -221,14 +214,8 @@ mod tests {
 
     #[test]
     fn windows_rejects_trailing_dot_and_space() {
-        assert_eq!(
-            WINDOWS.validate_component("report."),
-            Err(NameProblem::TrailingDot)
-        );
-        assert_eq!(
-            WINDOWS.validate_component("report "),
-            Err(NameProblem::TrailingSpace)
-        );
+        assert_eq!(WINDOWS.validate_component("report."), Err(NameProblem::TrailingDot));
+        assert_eq!(WINDOWS.validate_component("report "), Err(NameProblem::TrailingSpace));
     }
 
     /// A rename onto `.` or `..` targets a directory, not a file. Space
@@ -258,10 +245,7 @@ mod tests {
     #[test]
     fn posix_only_rejects_the_separator_nul_and_empty_names() {
         assert_eq!(POSIX.validate_component(""), Err(NameProblem::Empty));
-        assert_eq!(
-            POSIX.validate_component("a/b"),
-            Err(NameProblem::IllegalChar('/'))
-        );
+        assert_eq!(POSIX.validate_component("a/b"), Err(NameProblem::IllegalChar('/')));
         assert_eq!(
             POSIX.validate_component("a\0b.txt"),
             Err(NameProblem::IllegalChar('\0')),

@@ -68,14 +68,11 @@ pub fn results_bar(ui: &mut egui::Ui, session: &Session, preview: PreviewState<'
             // nowhere: without it the table shows "—" on every row and the
             // Rename button is disabled, which looks like a run that was
             // never asked for.
-            ui.label(
-                egui::RichText::new(format!("preview failed: {failure}"))
-                    .color(ui.visuals().error_fg_color),
-            )
-            .on_hover_text(
-                "The preview engine hit a bug on one of these files. Change the pipeline or \
+            ui.label(egui::RichText::new(format!("preview failed: {failure}")).color(ui.visuals().error_fg_color))
+                .on_hover_text(
+                    "The preview engine hit a bug on one of these files. Change the pipeline or \
                  the listing to try again; if it keeps happening, please report it.",
-            );
+                );
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             for filter in RowFilter::ALL.iter().rev() {
@@ -187,14 +184,11 @@ pub fn footer(
     // simulation is not irreversible, so it does not get the accent.
     let accent = crate::theme::Accents::from_ui(ui);
     let label = run_label(*simulate, counts, writes, plan, session);
-    let text = egui::RichText::new(label)
-        .strong()
-        .size(15.0)
-        .color(if *simulate {
-            ui.visuals().widgets.inactive.fg_stroke.color
-        } else {
-            accent.on_primary
-        });
+    let text = egui::RichText::new(label).strong().size(15.0).color(if *simulate {
+        ui.visuals().widgets.inactive.fg_stroke.color
+    } else {
+        accent.on_primary
+    });
     let mut run = egui::Button::new(text);
     if !*simulate {
         run = run.fill(accent.primary);
@@ -235,13 +229,7 @@ const RUN_HEIGHT: f32 = 36.0;
 /// would be a lie). "items" as soon as a folder is among them. A simulation
 /// keeps its own verb, because the checkbox beside the button is already
 /// called Simulate and the two must not say the same thing.
-fn run_label(
-    simulate: bool,
-    counts: Option<Counts>,
-    writes: usize,
-    plan: Option<&Plan>,
-    session: &Session,
-) -> String {
+fn run_label(simulate: bool, counts: Option<Counts>, writes: usize, plan: Option<&Plan>, session: &Session) -> String {
     let counts = counts.unwrap_or_default();
     let touched = counts.affected;
     if touched == 0 {
@@ -255,8 +243,7 @@ fn run_label(
     }
     let folders = plan.is_some_and(|plan| {
         plan.items.iter().any(|item| {
-            (item.state.is_changed() || item.acts())
-                && session.entries().get(item.index).is_some_and(|e| e.is_dir)
+            (item.state.is_changed() || item.acts()) && session.entries().get(item.index).is_some_and(|e| e.is_dir)
         })
     });
     let what = ren_core::plural(touched, if folders { "item" } else { "file" });
@@ -306,10 +293,7 @@ fn clauses(counts: Counts, writes: usize) -> Vec<String> {
         parts.push(format!("{} will be modified", counts.acted));
     }
     if writes > 0 {
-        parts.push(format!(
-            "{} will be written",
-            ren_core::plural(writes, "file")
-        ));
+        parts.push(format!("{} will be written", ren_core::plural(writes, "file")));
     }
     parts
 }
@@ -509,17 +493,13 @@ mod tests {
     #[test]
     fn a_clean_plan_does_not_block_the_button() {
         let plan = plan_with(&[RowState::Changed]);
-        assert_eq!(
-            blocked_reason(Some(plan.counts()), 0, &[], false, None, None),
-            None
-        );
+        assert_eq!(blocked_reason(Some(plan.counts()), 0, &[], false, None, None), None);
     }
 
     #[test]
     fn a_plan_with_nothing_to_do_says_so() {
         let plan = plan_with(&[RowState::Unchanged]);
-        let reason =
-            blocked_reason(Some(plan.counts()), 0, &[], false, None, None).expect("should block");
+        let reason = blocked_reason(Some(plan.counts()), 0, &[], false, None, None).expect("should block");
         assert!(reason.contains("Nothing"), "{reason}");
     }
 
@@ -530,8 +510,7 @@ mod tests {
             RowState::Changed,
             RowState::Conflict(ren_core::ConflictKind::TargetExists),
         ]);
-        let reason =
-            blocked_reason(Some(plan.counts()), 0, &[], false, None, None).expect("should block");
+        let reason = blocked_reason(Some(plan.counts()), 0, &[], false, None, None).expect("should block");
         assert!(reason.contains("collide"), "{reason}");
         assert!(reason.contains("overwrite"), "{reason}");
     }
@@ -539,8 +518,7 @@ mod tests {
     #[test]
     fn errors_block_the_run_too() {
         let plan = plan_with(&[RowState::Error("bad regex".into())]);
-        let reason =
-            blocked_reason(Some(plan.counts()), 0, &[], false, None, None).expect("should block");
+        let reason = blocked_reason(Some(plan.counts()), 0, &[], false, None, None).expect("should block");
         assert!(reason.contains("previewed"), "{reason}");
     }
 
@@ -549,8 +527,7 @@ mod tests {
     #[test]
     fn an_empty_pipeline_blocks_the_run_and_says_what_is_missing() {
         let plan = plan_with(&[RowState::Unchanged]);
-        let reason =
-            blocked_reason(Some(plan.counts()), 0, &[], true, None, None).expect("should block");
+        let reason = blocked_reason(Some(plan.counts()), 0, &[], true, None, None).expect("should block");
         assert!(reason.contains("empty"), "{reason}");
         assert!(reason.contains("add an operation"), "{reason}");
         // And it wins over the vaguer reason underneath it.

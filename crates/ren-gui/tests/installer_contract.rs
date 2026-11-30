@@ -7,9 +7,7 @@
 //! ignores, or call an installed copy portable. So the files are read as text and
 //! held together here, on Linux, where the installer itself cannot run.
 
-use ren_gui::viewmodel::update::{
-    self, PER_MACHINE, PER_USER, RESTART, SUMS, TEMP_PREFIX, Version,
-};
+use ren_gui::viewmodel::update::{self, PER_MACHINE, PER_USER, RESTART, SUMS, TEMP_PREFIX, Version};
 
 const NSI: &str = include_str!("../../../packaging/renameit.nsi");
 const RELEASE: &str = include_str!("../../../.github/workflows/release.yml");
@@ -102,19 +100,13 @@ fn the_elevated_copy_continues_where_the_first_one_stopped() {
 /// it, and on a fresh per-user install runs a flag the app understands.
 #[test]
 fn the_menu_box_is_on_by_default_and_recorded_where_the_app_reads_it() {
-    assert_eq!(
-        define("CONTEXT_MENU_VALUE"),
-        ren_platform::update::CONTEXT_MENU_VALUE
-    );
+    assert_eq!(define("CONTEXT_MENU_VALUE"), ren_platform::update::CONTEXT_MENU_VALUE);
     assert!(
         NSI.contains(r#"Section "Right-click menu in Explorer" SEC_MENU"#),
         "ticked by default: no /o"
     );
     for switch in ["/MENU", "/NOMENU"] {
-        assert!(
-            NSI.contains(&format!(r#"${{GetOptions}} $R0 "{switch}""#)),
-            "{switch}"
-        );
+        assert!(NSI.contains(&format!(r#"${{GetOptions}} $R0 "{switch}""#)), "{switch}");
     }
     assert!(NSI.contains(r#"'"$INSTDIR\${EXE}" --install-menu'"#));
     let launch = ren_gui::launch::parse(["renameit", "--install-menu"].map(Into::into));

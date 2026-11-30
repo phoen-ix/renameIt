@@ -135,8 +135,7 @@ const REMOVED_FROM_PRELUDE: &[&str] = &["io", "os", "print"];
 ///
 /// `deep_copy` recurses natively with no cycle check, so a list that contains
 /// itself overflows the stack — an abort, not an error.
-const REMOVED_FROM_KOTO_MODULE: &[&str] =
-    &["load", "run", "script_dir", "script_path", "deep_copy"];
+const REMOVED_FROM_KOTO_MODULE: &[&str] = &["load", "run", "script_dir", "script_path", "deep_copy"];
 
 /// The three infinite generators, removed because the deadline cannot stop
 /// them.
@@ -296,8 +295,7 @@ pub fn hardened(deadline: Duration) -> Koto {
         };
         let names: Vec<String> = map.data().keys().map(ToString::to_string).collect();
         for name in names {
-            let lengths = module == "iterator"
-                || LOOPS_OVER_AN_ARGUMENT.contains(&(module.as_str(), name.as_str()));
+            let lengths = module == "iterator" || LOOPS_OVER_AN_ARGUMENT.contains(&(module.as_str(), name.as_str()));
             if let Some(KValue::NativeFunction(function)) = map.get(name.as_str()) {
                 map.insert(name.as_str(), bounded(function, lengths));
             }
@@ -344,11 +342,7 @@ pub(crate) fn within<T>(budget: Duration, call: impl FnOnce() -> T) -> T {
 
 /// The library functions outside `iterator` that walk an iterable argument in
 /// one native loop, and so are held to [`MAX_NATIVE_ITEMS`].
-const LOOPS_OVER_AN_ARGUMENT: &[(&str, &str)] = &[
-    ("list", "extend"),
-    ("map", "extend"),
-    ("string", "from_bytes"),
-];
+const LOOPS_OVER_AN_ARGUMENT: &[(&str, &str)] = &[("list", "extend"), ("map", "extend"), ("string", "from_bytes")];
 
 /// Refuses to go on once the call in progress is out of budget ([`within`]).
 ///
@@ -365,9 +359,7 @@ fn in_time() -> koto::runtime::Result<()> {
     }
     CALLS_SINCE_CHECK.set(0);
     if std::time::Instant::now() >= end {
-        return Err(koto::runtime::Error::from(
-            "execution timed out".to_string(),
-        ));
+        return Err(koto::runtime::Error::from("execution timed out".to_string()));
     }
     Ok(())
 }
@@ -442,8 +434,7 @@ fn checked(callback: KValue) -> KValue {
     KValue::NativeFunction(KNativeFunction::new(move |ctx: &mut CallContext| {
         in_time()?;
         let args = ctx.args().to_vec();
-        ctx.vm
-            .call_function(callback.clone(), CallArgs::Separate(&args))
+        ctx.vm.call_function(callback.clone(), CallArgs::Separate(&args))
     }))
 }
 
@@ -616,12 +607,7 @@ fn nesting_depth(source: &str) -> usize {
                 at += 1;
                 while at < chars.len()
                     && !(chars[at] == quote
-                        && chars[at + 1..]
-                            .iter()
-                            .take(hashes)
-                            .filter(|h| **h == '#')
-                            .count()
-                            == hashes)
+                        && chars[at + 1..].iter().take(hashes).filter(|h| **h == '#').count() == hashes)
                 {
                     at += 1;
                 }
@@ -654,9 +640,7 @@ fn nesting_depth(source: &str) -> usize {
                 run += 1;
             }
             'n' if chars[at..].starts_with(&['o', 't'])
-                && !chars
-                    .get(at + 2)
-                    .is_some_and(|n| n.is_alphanumeric() || *n == '_')
+                && !chars.get(at + 2).is_some_and(|n| n.is_alphanumeric() || *n == '_')
                 && !chars
                     .get(at.wrapping_sub(2))
                     .is_some_and(|p| p.is_alphanumeric() || *p == '_') =>
@@ -686,14 +670,11 @@ fn nesting_depth(source: &str) -> usize {
 fn refused(chunk: &Ptr<Chunk>) -> Option<&'static str> {
     use koto::parser::MetaKeyId;
     InstructionReader::new(chunk.clone()).find_map(|instruction| match instruction {
-        Instruction::Yield { .. } => Some(
-            "define a generator (`yield`): a loop the engine runs over one cannot be interrupted",
-        ),
+        Instruction::Yield { .. } => {
+            Some("define a generator (`yield`): a loop the engine runs over one cannot be interrupted")
+        }
         Instruction::MetaInsert { id, .. } | Instruction::MetaInsertNamed { id, .. }
-            if matches!(
-                id,
-                MetaKeyId::Next | MetaKeyId::NextBack | MetaKeyId::Iterator
-            ) =>
+            if matches!(id, MetaKeyId::Next | MetaKeyId::NextBack | MetaKeyId::Iterator) =>
         {
             Some(
                 "define its own iterator (`@next`, `@next_back` or `@iterator`): a loop the \
@@ -703,9 +684,7 @@ fn refused(chunk: &Ptr<Chunk>) -> Option<&'static str> {
         Instruction::StringPush {
             format_options: Some(options),
             ..
-        } if options.min_width.unwrap_or(0) > MAX_FORMAT_WIDTH
-            || options.precision.unwrap_or(0) > MAX_FORMAT_WIDTH =>
-        {
+        } if options.min_width.unwrap_or(0) > MAX_FORMAT_WIDTH || options.precision.unwrap_or(0) > MAX_FORMAT_WIDTH => {
             Some("pad or round a value to more than 1024 characters")
         }
         _ => None,
@@ -718,12 +697,8 @@ fn refused(chunk: &Ptr<Chunk>) -> Option<&'static str> {
 /// whether it will. A script that guards an import behind a condition that is
 /// never true is still refused, which is the right way round for this gate.
 fn can_import(chunk: &Ptr<Chunk>) -> bool {
-    InstructionReader::new(chunk.clone()).any(|instruction| {
-        matches!(
-            instruction,
-            Instruction::Import { .. } | Instruction::ImportAll { .. }
-        )
-    })
+    InstructionReader::new(chunk.clone())
+        .any(|instruction| matches!(instruction, Instruction::Import { .. } | Instruction::ImportAll { .. }))
 }
 
 #[cfg(test)]
@@ -815,10 +790,7 @@ mod tests {
     /// rebuild anything the import scan rejected at compile time.
     #[test]
     fn a_script_cannot_compile_more_script_at_run_time() {
-        for source in [
-            "koto.run \"io.read_to_string 'Cargo.toml'\"",
-            "koto.load \"import io\"",
-        ] {
+        for source in ["koto.run \"io.read_to_string 'Cargo.toml'\"", "koto.load \"import io\""] {
             let err = run(source).unwrap_err();
             assert!(
                 matches!(err, ScriptError::Runtime(ref m) if m.contains("not found")),
@@ -850,10 +822,7 @@ mod tests {
     #[test]
     fn a_script_cannot_import() {
         assert_eq!(compile("import io").unwrap_err(), ScriptError::Import);
-        assert_eq!(
-            compile("from io import open").unwrap_err(),
-            ScriptError::Import
-        );
+        assert_eq!(compile("from io import open").unwrap_err(), ScriptError::Import);
     }
 
     /// The case a source-text grep misses: koto compiles nested functions into
@@ -970,8 +939,7 @@ rename = ||
     #[test]
     fn nested_library_loops_still_run_out_of_time() {
         let deadline = Duration::from_millis(50);
-        let compiled =
-            compile("rename = || (0..1000000).each(|_| (0..1000000).count()).count()").unwrap();
+        let compiled = compile("rename = || (0..1000000).each(|_| (0..1000000).count()).count()").unwrap();
         let mut koto = hardened(deadline);
         koto.run(compiled.chunk().clone()).unwrap();
         let started = std::time::Instant::now();
@@ -981,11 +949,7 @@ rename = ||
         .map_err(|e| ScriptError::from_run(&e, deadline))
         .unwrap_err();
         assert_eq!(err, ScriptError::TooSlow { deadline });
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "{:?}",
-            started.elapsed()
-        );
+        assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
     }
 
     /// And a library loop of callbacks that each do real work: every callback
@@ -1009,21 +973,14 @@ rename = ||
         .map_err(|e| ScriptError::from_run(&e, deadline))
         .unwrap_err();
         assert_eq!(err, ScriptError::TooSlow { deadline });
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "{:?}",
-            started.elapsed()
-        );
+        assert!(started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
     }
 
     /// A callback wrapped for the budget still behaves as the one it wraps:
     /// its arguments, a map's key and value pairs, and what it returns.
     #[test]
     fn a_callback_behind_the_guard_behaves_as_before() {
-        assert_eq!(
-            run("(1..=4).keep(|n| n % 2 == 0).to_list()").unwrap(),
-            "[2, 4]"
-        );
+        assert_eq!(run("(1..=4).keep(|n| n % 2 == 0).to_list()").unwrap(), "[2, 4]");
         assert_eq!(run("[1, 2, 3].fold 0, |acc, n| acc + n").unwrap(), "6");
         assert_eq!(
             run("m = {a: 1, b: 2}\nm.each(|(k, v)| '{k}{v}').to_tuple()").unwrap(),
@@ -1053,10 +1010,7 @@ rename = ||
             "x = 1.5\ny = '{x:.4000000000}'",
             "x = 'a'\ny = '{x:_>100000}'",
         ] {
-            assert!(
-                matches!(compile(source), Err(ScriptError::Refused(_))),
-                "{source}"
-            );
+            assert!(matches!(compile(source), Err(ScriptError::Refused(_))), "{source}");
         }
         assert!(compile("x = 1\ny = '{x:08.2}'").is_ok());
     }
@@ -1072,10 +1026,7 @@ rename = ||
             "x = {@next_back: || 1}",
             "x = {@iterator: || 0..10}",
         ] {
-            assert!(
-                matches!(compile(source), Err(ScriptError::Refused(_))),
-                "{source}"
-            );
+            assert!(matches!(compile(source), Err(ScriptError::Refused(_))), "{source}");
         }
     }
 
@@ -1130,12 +1081,7 @@ rename = ||
             format!("x = {}1", "|a| ".repeat(400)),
             format!("x = {}1{}", "'{".repeat(400), "}'".repeat(400)),
         ] {
-            assert_eq!(
-                compile(&source).unwrap_err(),
-                ScriptError::TooDeep,
-                "{}",
-                &source[..24]
-            );
+            assert_eq!(compile(&source).unwrap_err(), ScriptError::TooDeep, "{}", &source[..24]);
         }
     }
 
@@ -1156,10 +1102,7 @@ rename = ||
     #[test]
     fn a_shape_the_count_cannot_see_does_not_take_the_process_down() {
         let source = format!("x = {}1", "a = ".repeat(3000));
-        assert!(
-            nesting_depth(&source) <= MAX_NESTING,
-            "the count sees it after all"
-        );
+        assert!(nesting_depth(&source) <= MAX_NESTING, "the count sees it after all");
         assert!(compile(&source).is_ok());
     }
 
@@ -1200,10 +1143,7 @@ rename = ||
     /// ported scripts actually use still works.
     #[test]
     fn the_iterators_the_ports_use_all_survive() {
-        assert_eq!(
-            run("['a', 'b'].intersperse('*').to_string()").unwrap(),
-            "a*b"
-        );
+        assert_eq!(run("['a', 'b'].intersperse('*').to_string()").unwrap(), "a*b");
         assert_eq!(run("(1..5).keep(|n| n > 2).count()").unwrap(), "2");
         assert_eq!(run("[3, 1, 2].sort()\n'sorted'").unwrap(), "sorted");
         assert_eq!(run("size 'a-b'.split('-').to_tuple()").unwrap(), "2");
@@ -1217,10 +1157,7 @@ rename = ||
     fn the_character_idioms_the_migration_guide_teaches_work() {
         assert_eq!(run("'Björk'.chars().count()").unwrap(), "5");
         assert_eq!(run("size 'Björk'").unwrap(), "6", "size is bytes");
-        assert_eq!(
-            run("'Ärger.txt'.chars().skip(1).take(4).to_string()").unwrap(),
-            "rger"
-        );
+        assert_eq!(run("'Ärger.txt'.chars().skip(1).take(4).to_string()").unwrap(), "rger");
         assert_eq!(run("'Ärger'.chars().take(2).to_string()").unwrap(), "Är");
         assert_eq!(
             run("s = 'Björk'\ns.chars().skip(s.chars().count() - 2).to_string()").unwrap(),

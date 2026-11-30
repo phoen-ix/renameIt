@@ -155,9 +155,7 @@ impl DateFormat {
                     c => Token::Literal(c.to_string()),
                 };
                 match (literal, tokens.last_mut()) {
-                    (Token::Literal(text), Some(Token::Literal(previous))) => {
-                        previous.push_str(&text)
-                    }
+                    (Token::Literal(text), Some(Token::Literal(previous))) => previous.push_str(&text),
                     (token, _) => tokens.push(token),
                 }
                 i += 2;
@@ -405,13 +403,7 @@ fn render_token(token: &Token, at: &DateTime, twelve_hour: bool, out: &mut Strin
             let _ = write!(out, "{:02}", at.second());
         }
         Token::Ttttt => {
-            let _ = write!(
-                out,
-                "{:02}.{:02}.{:02}",
-                at.hour(),
-                at.minute(),
-                at.second()
-            );
+            let _ = write!(out, "{:02}.{:02}.{:02}", at.hour(), at.minute(), at.second());
         }
         Token::C => {
             let _ = write!(
@@ -606,9 +598,7 @@ mod tests {
     }
 
     fn render_on(y: i16, m: i8, d: i8, spec: &str) -> String {
-        DateFormat::parse(spec)
-            .render(local(y, m, d, 12, 0, 0))
-            .unwrap()
+        DateFormat::parse(spec).render(local(y, m, d, 12, 0, 0)).unwrap()
     }
 
     /// `ww` is the week of the *calendar* year that `yyyy` prints: weeks start

@@ -78,18 +78,12 @@ fn preset_like() -> Vec<(OpKind, StepConfig)> {
     use ren_core::ops::{AddCounter, CounterPlacement, FreeFormat, ZeroPadding};
 
     vec![
-        (
-            OpKind::Replace(Replace::new("_", " ")),
-            StepConfig::default(),
-        ),
+        (OpKind::Replace(Replace::new("_", " ")), StepConfig::default()),
         (
             OpKind::Replace(Replace::new(r"^(\d+) - ", "$1. ").regex(true)),
             StepConfig::default(),
         ),
-        (
-            OpKind::BatchReplace(Default::default()),
-            StepConfig::default(),
-        ),
+        (OpKind::BatchReplace(Default::default()), StepConfig::default()),
         (
             OpKind::Casing(Casing {
                 lowercase_exceptions: true,
@@ -105,17 +99,11 @@ fn preset_like() -> Vec<(OpKind, StepConfig)> {
         (
             OpKind::SpaceTrim(SpaceTrim::default()),
             StepConfig {
-                filter: Some(
-                    ren_core::IncludeFilter::new()
-                        .including(ren_core::MatchSpec::Substring("a".into())),
-                ),
+                filter: Some(ren_core::IncludeFilter::new().including(ren_core::MatchSpec::Substring("a".into()))),
                 ..StepConfig::default()
             },
         ),
-        (
-            OpKind::ZeroPadding(ZeroPadding::new(4)),
-            StepConfig::default(),
-        ),
+        (OpKind::ZeroPadding(ZeroPadding::new(4)), StepConfig::default()),
         (
             OpKind::AddCounter(AddCounter::new(CounterPlacement::First, ". ")),
             StepConfig::default(),
@@ -197,9 +185,7 @@ fn bench_music(c: &mut Criterion) {
     assert_eq!(files.len(), 10_000);
 
     let pipeline = Pipeline::new().with(
-        ren_core::Step::Name(Box::new(ren_core::ops::MusicRename::new(
-            "<Artist> - <Title>",
-        ))),
+        ren_core::Step::Name(Box::new(ren_core::ops::MusicRename::new("<Artist> - <Title>"))),
         StepConfig::for_op(&OpKind::MusicRename(Default::default())),
     );
 
@@ -262,11 +248,5 @@ fn bench_script(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(
-    benches,
-    bench_plan,
-    bench_music,
-    bench_evaluate,
-    bench_script
-);
+criterion_group!(benches, bench_plan, bench_music, bench_evaluate, bench_script);
 criterion_main!(benches);

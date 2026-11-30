@@ -121,11 +121,7 @@ fn empty_state(ui: &mut egui::Ui) {
                         .strong()
                         .color(ui.visuals().weak_text_color()),
                 );
-                ui.label(
-                    egui::RichText::new("Add one to start renaming.")
-                        .weak()
-                        .small(),
-                );
+                ui.label(egui::RichText::new("Add one to start renaming.").weak().small());
             });
         });
 }
@@ -142,10 +138,7 @@ fn request_for(outcome: crate::panels::visual_assist::Outcome) -> Option<editors
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "one card of the stack, and what it reports"
-)]
+#[expect(clippy::too_many_arguments, reason = "one card of the stack, and what it reports")]
 fn card_ui(
     ui: &mut egui::Ui,
     stack: &mut CardStack,
@@ -213,10 +206,7 @@ fn paint_badge(ui: &egui::Ui, rect: egui::Rect, number: usize, enabled: bool) {
     let (fill, text) = if enabled {
         (visuals.selection.bg_fill, visuals.selection.stroke.color)
     } else {
-        (
-            visuals.widgets.inactive.weak_bg_fill,
-            visuals.weak_text_color(),
-        )
+        (visuals.widgets.inactive.weak_bg_fill, visuals.weak_text_color())
     };
     let painter = ui.painter();
     painter.circle_filled(rect.center(), rect.width() / 2.0, fill);
@@ -236,10 +226,7 @@ const STEP_GAP: f32 = 6.0;
 
 /// One card — header, problem line and, when open, the editor — in its frame.
 /// Returns what was dropped on it.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "one card of the stack, and what it reports"
-)]
+#[expect(clippy::too_many_arguments, reason = "one card of the stack, and what it reports")]
 fn card_body(
     ui: &mut egui::Ui,
     stack: &mut CardStack,
@@ -263,19 +250,12 @@ fn card_body(
                 // The handle alone is the drag source: `dnd_drag_source` senses
                 // dragging on everything inside it, which would swallow the
                 // checkbox and the menu.
-                ui.dnd_drag_source(
-                    egui::Id::unique(("card_handle", id)),
-                    CardDrag(index),
-                    |ui| {
-                        let _ = ui.add(
-                            crate::widgets::icons::IconButton::new(
-                                crate::widgets::icons::Icon::Grip,
-                                "Drag to reorder",
-                            )
+                ui.dnd_drag_source(egui::Id::unique(("card_handle", id)), CardDrag(index), |ui| {
+                    let _ = ui.add(
+                        crate::widgets::icons::IconButton::new(crate::widgets::icons::Icon::Grip, "Drag to reorder")
                             .frameless(),
-                        );
-                    },
-                )
+                    );
+                })
                 .response
                 .on_hover_text("Drag to reorder");
 
@@ -302,11 +282,7 @@ fn card_body(
             // A card that will not compile says so while it is collapsed: with
             // eight of them, "which one is broken" must not need eight clicks.
             if let Some(problem) = trouble(stack.get(index).expect("index checked")) {
-                ui.label(
-                    egui::RichText::new(problem)
-                        .color(ui.visuals().error_fg_color)
-                        .small(),
-                );
+                ui.label(egui::RichText::new(problem).color(ui.visuals().error_fg_color).small());
             }
 
             if is_expanded {
@@ -341,8 +317,7 @@ fn card_body(
                 }
                 // After the editor, so a section appearing — `<Counter>`
                 // typed into a field — never re-ids the editor's spinners.
-                changed |=
-                    crate::panels::run_settings::for_card(ui, &card.op, run.settings, run.sample);
+                changed |= crate::panels::run_settings::for_card(ui, &card.op, run.settings, run.sample);
                 ui.add_space(6.0);
                 changed |= scope_ui(ui, card);
 
@@ -383,19 +358,10 @@ fn card_body(
 /// button beside a text button, because two adjacent nodes that do the same
 /// thing is two things for a screen reader to read out and one of them is a
 /// triangle.
-fn summary_toggle(
-    ui: &mut egui::Ui,
-    expanded: bool,
-    summary: &str,
-    enabled: bool,
-) -> egui::Response {
+fn summary_toggle(ui: &mut egui::Ui, expanded: bool, summary: &str, enabled: bool) -> egui::Response {
     use crate::widgets::icons::{Icon, MARK};
 
-    let caret = if expanded {
-        Icon::CaretUp
-    } else {
-        Icon::CaretDown
-    };
+    let caret = if expanded { Icon::CaretUp } else { Icon::CaretDown };
     let gap = ui.spacing().icon_spacing;
     let padding = ui.spacing().button_padding;
     // The kebab that follows this on the header row, with the spacing before
@@ -457,10 +423,7 @@ fn summary_toggle(
             colour,
         );
         ui.painter().galley(
-            egui::pos2(
-                inner.left() + MARK + gap,
-                inner.center().y - galley.size().y / 2.0,
-            ),
+            egui::pos2(inner.left() + MARK + gap, inner.center().y - galley.size().y / 2.0),
             galley,
             colour,
         );
@@ -468,33 +431,22 @@ fn summary_toggle(
 
     // Inside the closure: it runs only when the accessibility tree is being
     // built, and a copy made outside it was paid on every frame.
-    response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Button, true, expanded, summary.to_owned())
-    });
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, expanded, summary.to_owned()));
     response
 }
 
 fn menu(ui: &mut egui::Ui, index: usize, last: bool, commands: &mut Vec<Command>) {
-    let button = crate::widgets::icons::icon_button(
-        ui,
-        crate::widgets::icons::Icon::Kebab,
-        "Reorder, duplicate or delete",
-    );
+    let button =
+        crate::widgets::icons::icon_button(ui, crate::widgets::icons::Icon::Kebab, "Reorder, duplicate or delete");
     egui::Popup::menu(&button).show(|ui| {
-        if ui
-            .add_enabled(index > 0, egui::Button::new("Move up"))
-            .clicked()
-        {
+        if ui.add_enabled(index > 0, egui::Button::new("Move up")).clicked() {
             commands.push(Command::Move {
                 from: index,
                 to: index - 1,
             });
             ui.close();
         }
-        if ui
-            .add_enabled(!last, egui::Button::new("Move down"))
-            .clicked()
-        {
+        if ui.add_enabled(!last, egui::Button::new("Move down")).clicked() {
             commands.push(Command::Move {
                 from: index,
                 to: index + 1,

@@ -150,11 +150,7 @@ impl Pattern {
             .regex
             .captures(subject)
             .map_err(|e| classify(e, self.backtrack_limit))?;
-        Ok(found.map(|caps| {
-            caps.iter()
-                .map(|group| group.map(|m| m.as_str().to_owned()))
-                .collect()
-        }))
+        Ok(found.map(|caps| caps.iter().map(|group| group.map(|m| m.as_str().to_owned())).collect()))
     }
 
     pub fn find(&self, subject: &str) -> Result<Option<std::ops::Range<usize>>, RegexError> {
@@ -225,12 +221,7 @@ impl Pattern {
 
     /// `limit == 0` means "no limit", the same convention the Count box
     /// uses.
-    pub fn replacen(
-        &self,
-        subject: &str,
-        replacement: &str,
-        limit: usize,
-    ) -> Result<String, RegexError> {
+    pub fn replacen(&self, subject: &str, replacement: &str, limit: usize) -> Result<String, RegexError> {
         self.regex
             .try_replacen(subject, limit, translate_replacement(replacement).as_str())
             .map(|c| c.into_owned())
@@ -275,12 +266,8 @@ pub fn translate_replacement(replacement: &str) -> String {
 
 fn classify(error: FancyError, limit: usize) -> RegexError {
     match error {
-        FancyError::RuntimeError(RuntimeError::BacktrackLimitExceeded) => {
-            RegexError::TooSlow { limit }
-        }
-        FancyError::ParseError(pos, e) => {
-            RegexError::InvalidPattern(format!("{e} (at offset {pos})"))
-        }
+        FancyError::RuntimeError(RuntimeError::BacktrackLimitExceeded) => RegexError::TooSlow { limit },
+        FancyError::ParseError(pos, e) => RegexError::InvalidPattern(format!("{e} (at offset {pos})")),
         FancyError::CompileError(e) => RegexError::InvalidPattern(e.to_string()),
         other => RegexError::Engine(other.to_string()),
     }

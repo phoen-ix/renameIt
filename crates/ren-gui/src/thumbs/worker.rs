@@ -80,10 +80,7 @@ impl ThumbKey {
     /// differs, the lookup misses, and it decodes again. A wrong picture under
     /// a right name cannot happen.
     pub fn renamed_to(&self, path: PathBuf) -> Self {
-        Self {
-            path,
-            ..self.clone()
-        }
+        Self { path, ..self.clone() }
     }
 }
 

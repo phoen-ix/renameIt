@@ -56,12 +56,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
                         let (date, typed) = typed_box(
                             ui,
                             "set_date_date",
-                            || {
-                                format!(
-                                    "{:04}-{:02}-{:02}",
-                                    op.date.year, op.date.month, op.date.day
-                                )
-                            },
+                            || format!("{:04}-{:02}-{:02}", op.date.year, op.date.month, op.date.day),
                             FIELD_DATE,
                             "yyyy-mm-dd",
                         );
@@ -81,12 +76,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
                         let (time, typed) = typed_box(
                             ui,
                             "set_date_time",
-                            || {
-                                format!(
-                                    "{:02}:{:02}:{:02}",
-                                    op.date.hour, op.date.minute, op.date.second
-                                )
-                            },
+                            || format!("{:02}:{:02}:{:02}", op.date.hour, op.date.minute, op.date.second),
                             FIELD_TOKEN,
                             "hh:mm:ss",
                         );
@@ -103,11 +93,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
                         } else if time.has_focus() && parse_time(&typed).is_none() {
                             unparsed = Some("hh:mm or hh:mm:ss");
                         }
-                        if ui
-                            .button("Now")
-                            .on_hover_text("Fill in this moment")
-                            .clicked()
-                        {
+                        if ui.button("Now").on_hover_text("Fill in this moment").clicked() {
                             op.date = WallClock::from_naive(jiff::ZonedDateTime::now().datetime());
                             forget_typed(ui, "set_date_date");
                             forget_typed(ui, "set_date_time");
@@ -123,12 +109,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
                 egui::RichText::new(format!(
                     "Not complete yet — type it as {format}. Until it is, the card uses \
                      {:04}-{:02}-{:02} {:02}:{:02}:{:02}.",
-                    op.date.year,
-                    op.date.month,
-                    op.date.day,
-                    op.date.hour,
-                    op.date.minute,
-                    op.date.second
+                    op.date.year, op.date.month, op.date.day, op.date.hour, op.date.minute, op.date.second
                 ))
                 .color(error),
             );
@@ -152,12 +133,10 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
             .unlabelled(After::Nothing, |row| {
                 row.ui()
                     .add_enabled_ui(op.source.uses_interval(), |ui| {
-                        let mut changed = crate::widgets::number::add(
-                            ui,
-                            egui::DragValue::new(&mut op.interval).range(0..=9_999),
-                        )
-                        .accessible_name("Interval")
-                        .changed();
+                        let mut changed =
+                            crate::widgets::number::add(ui, egui::DragValue::new(&mut op.interval).range(0..=9_999))
+                                .accessible_name("Interval")
+                                .changed();
                         ui.name_inputs("Interval unit", |ui| {
                             egui::ComboBox::from_id_salt("set_date_unit")
                                 .width(110.0)
@@ -165,11 +144,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
                                 .show_ui(ui, |ui| {
                                     for candidate in IntervalUnit::ALL {
                                         changed |= ui
-                                            .selectable_value(
-                                                &mut op.unit,
-                                                candidate,
-                                                candidate.label(),
-                                            )
+                                            .selectable_value(&mut op.unit, candidate, candidate.label())
                                             .changed();
                                     }
                                 })
@@ -194,54 +169,39 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetDate, platform: &dyn Platform) -> bool 
         .num_columns(3)
         .spacing([16.0, 4.0])
         .show(ui, |ui| {
-            let row =
-                |ui: &mut egui::Ui,
-                 (a_label, a): (&str, &mut bool),
-                 (b_label, b): (&str, &mut bool),
-                 (t_label, t, capability): (&str, &mut bool, Capability)| {
-                    let mut touched = ui.checkbox(a, a_label).changed();
-                    touched |= ui.checkbox(b, b_label).changed();
-                    // D40 extended to dates: a Windows preset stays legible here,
-                    // and the planner blocks the run with the reason rather than
-                    // letting it fail on the first file.
-                    touched |= ui
-                        .add_enabled_ui(platform.supports(capability), |ui| {
-                            ui.checkbox(t, t_label).changed()
-                        })
-                        .inner;
-                    ui.end_row();
-                    touched
-                };
+            let row = |ui: &mut egui::Ui,
+                       (a_label, a): (&str, &mut bool),
+                       (b_label, b): (&str, &mut bool),
+                       (t_label, t, capability): (&str, &mut bool, Capability)| {
+                let mut touched = ui.checkbox(a, a_label).changed();
+                touched |= ui.checkbox(b, b_label).changed();
+                // D40 extended to dates: a Windows preset stays legible here,
+                // and the planner blocks the run with the reason rather than
+                // letting it fail on the first file.
+                touched |= ui
+                    .add_enabled_ui(platform.supports(capability), |ui| ui.checkbox(t, t_label).changed())
+                    .inner;
+                ui.end_row();
+                touched
+            };
 
             changed |= row(
                 ui,
                 (DateComponents::LABELS[0], &mut change.year),
                 (DateComponents::LABELS[3], &mut change.hour),
-                (
-                    DateTargets::LABELS[0],
-                    &mut targets.created,
-                    Capability::CreatedTime,
-                ),
+                (DateTargets::LABELS[0], &mut targets.created, Capability::CreatedTime),
             );
             changed |= row(
                 ui,
                 (DateComponents::LABELS[1], &mut change.month),
                 (DateComponents::LABELS[4], &mut change.minute),
-                (
-                    DateTargets::LABELS[1],
-                    &mut targets.accessed,
-                    Capability::AccessedTime,
-                ),
+                (DateTargets::LABELS[1], &mut targets.accessed, Capability::AccessedTime),
             );
             changed |= row(
                 ui,
                 (DateComponents::LABELS[2], &mut change.day),
                 (DateComponents::LABELS[5], &mut change.second),
-                (
-                    DateTargets::LABELS[2],
-                    &mut targets.modified,
-                    Capability::ModifiedTime,
-                ),
+                (DateTargets::LABELS[2], &mut targets.modified, Capability::ModifiedTime),
             );
         });
     op.change = change;
@@ -307,9 +267,7 @@ fn typed_box(
     hint: &str,
 ) -> (egui::Response, String) {
     let key = typed_key(ui, id_salt);
-    let mut text = ui
-        .data(|d| d.get_temp::<String>(key))
-        .unwrap_or_else(stored);
+    let mut text = ui.data(|d| d.get_temp::<String>(key)).unwrap_or_else(stored);
     let response = ui.add(
         egui::TextEdit::singleline(&mut text)
             .desired_width(width)
@@ -367,11 +325,7 @@ mod tests {
         assert_eq!(parse_date("2008-02-17-1"), None);
 
         assert_eq!(parse_time("11:23:50"), Some((11, 23, 50)));
-        assert_eq!(
-            parse_time("09:30"),
-            Some((9, 30, 0)),
-            "seconds are optional"
-        );
+        assert_eq!(parse_time("09:30"), Some((9, 30, 0)), "seconds are optional");
         assert_eq!(parse_time("nope"), None);
     }
 }

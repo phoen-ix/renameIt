@@ -174,9 +174,7 @@ fn examine(path: &Path) -> Result<Option<Unfinished>, ExecError> {
             // The ones that can leave a damaged file rather than an ambiguous
             // name. A script's write, create or overwrite, may have stopped
             // part-way — and an overwrite's old contents are gone either way.
-            Record::PlanIrreversible { seq, path, op, .. } => {
-                (*seq, path.clone(), op.as_str(), true)
-            }
+            Record::PlanIrreversible { seq, path, op, .. } => (*seq, path.clone(), op.as_str(), true),
             Record::PlanWriteFile { seq, path, .. } => (*seq, path.clone(), "write", true),
             // Not named: a folder creation in flight leaves no file to look
             // at — the folder is there, empty, or it is not — and rollback
@@ -265,11 +263,7 @@ mod tests {
     fn an_unclosed_transaction_is_reported() {
         let journals = TempDir::new().unwrap();
         let tree = TempDir::new().unwrap();
-        crashed_transaction(
-            journals.path(),
-            &tree.path().join("a.txt"),
-            &tree.path().join("b.txt"),
-        );
+        crashed_transaction(journals.path(), &tree.path().join("a.txt"), &tree.path().join("b.txt"));
 
         let found = offered(journals.path());
         assert_eq!(found.len(), 1);
@@ -290,12 +284,7 @@ mod tests {
         let journals = TempDir::new().unwrap();
         let mut journal = Journal::create(journals.path()).unwrap();
         journal.write(Record::Completed { seq: 0 }).unwrap();
-        journal
-            .write(Record::Commit {
-                renamed: 1,
-                failed: 0,
-            })
-            .unwrap();
+        journal.write(Record::Commit { renamed: 1, failed: 0 }).unwrap();
         drop(journal);
 
         assert!(offered(journals.path()).is_empty());
@@ -393,11 +382,7 @@ mod tests {
             ),
         )
         .unwrap();
-        crashed_transaction(
-            journals.path(),
-            &tree.path().join("a.txt"),
-            &tree.path().join("b.txt"),
-        );
+        crashed_transaction(journals.path(), &tree.path().join("a.txt"), &tree.path().join("b.txt"));
 
         let (found, problems) = unfinished(journals.path());
         assert_eq!(found.len(), 1, "the readable one is still offered");
@@ -433,25 +418,16 @@ mod tests {
         // Not skipped for an older batch either: a live run is the newest
         // batch, and plain `undo` is refused until it is over (D175).
         let latest = Journal::latest_undoable(journals.path());
-        assert!(
-            matches!(latest, Err(ExecError::JournalInUse { .. })),
-            "{latest:?}"
-        );
+        assert!(matches!(latest, Err(ExecError::JournalInUse { .. })), "{latest:?}");
         let refused = undo_transaction(live.path(), ren_platform::host().as_ref());
-        assert!(
-            matches!(refused, Err(ExecError::JournalInUse { .. })),
-            "{refused:?}"
-        );
+        assert!(matches!(refused, Err(ExecError::JournalInUse { .. })), "{refused:?}");
 
         // Once the run is over — or the process gone — it is a journal like
         // any other.
         let path = live.path().to_path_buf();
         drop(live);
         assert_eq!(offered(journals.path()).len(), 1);
-        assert_eq!(
-            Journal::latest_undoable(journals.path()).unwrap(),
-            Some(path)
-        );
+        assert_eq!(Journal::latest_undoable(journals.path()).unwrap(), Some(path));
     }
 
     /// A journal whose last record is `Commit` or `Undone` is finished, and

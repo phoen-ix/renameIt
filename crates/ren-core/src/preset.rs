@@ -171,17 +171,9 @@ pub enum PresetError {
     #[error("a preset needs a name")]
     EmptyName,
     #[error("no preset named {name:?} in {dir}{known}")]
-    NotFound {
-        name: String,
-        dir: PathBuf,
-        known: String,
-    },
+    NotFound { name: String, dir: PathBuf, known: String },
     #[error("{name:?} matches {count} presets: {paths}")]
-    Ambiguous {
-        name: String,
-        count: usize,
-        paths: String,
-    },
+    Ambiguous { name: String, count: usize, paths: String },
     #[error("{0} is not in the preset folder")]
     Outside(PathBuf),
 }
@@ -267,18 +259,18 @@ impl PresetStore {
     }
 
     fn list_uncached(&self) -> (Vec<PresetEntry>, Vec<PresetProblem>) {
-        self.listings
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.listings.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let Ok(read) = std::fs::read_dir(&self.dir) else {
             return (Vec::new(), Vec::new());
         };
 
         let mut entries = Vec::new();
         let mut problems = Vec::new();
-        for path in read.filter_map(Result::ok).map(|e| e.path()).filter(|p| {
-            p.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("toml"))
-        }) {
+        for path in read
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("toml")))
+        {
             match self.load(&path) {
                 Ok((preset, _)) => entries.push(PresetEntry {
                     name: display_name(&preset, &path),
@@ -325,10 +317,7 @@ impl PresetStore {
                 } else {
                     format!(
                         " (found: {})",
-                        all.iter()
-                            .map(|e| e.name.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", ")
+                        all.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", ")
                     )
                 };
                 Err(PresetError::NotFound {
@@ -449,12 +438,8 @@ impl PresetStore {
     pub fn duplicate(&self, path: &Path) -> Result<PathBuf, PresetError> {
         self.must_be_ours(path)?;
         let (mut preset, _) = self.load(path)?;
-        let taken: std::collections::HashSet<String> = self
-            .list()
-            .0
-            .iter()
-            .map(|entry| entry.name.to_lowercase())
-            .collect();
+        let taken: std::collections::HashSet<String> =
+            self.list().0.iter().map(|entry| entry.name.to_lowercase()).collect();
         let original = preset.name.clone();
         preset.name = std::iter::once(format!("{original} (copy)"))
             .chain((2..).map(|n| format!("{original} (copy {n})")))
@@ -587,9 +572,7 @@ impl PresetStore {
 /// holds on a volume that ignores case and is harmless on one that does not.
 fn same_file_name(a: &Path, b: &Path) -> bool {
     match (a.file_name(), b.file_name()) {
-        (Some(a), Some(b)) => {
-            a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
-        }
+        (Some(a), Some(b)) => a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase(),
         _ => false,
     }
 }
@@ -705,10 +688,7 @@ mod tests {
             name: "Photo cleanup".to_owned(),
             description: "Underscores out, title case.".to_owned(),
             steps: vec![
-                (
-                    OpKind::Replace(Replace::new("_", " ")),
-                    StepConfig::default(),
-                ),
+                (OpKind::Replace(Replace::new("_", " ")), StepConfig::default()),
                 (
                     OpKind::Casing(Casing::new(crate::ops::CaseMode::Title)),
                     StepConfig::default(),
@@ -750,10 +730,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(preset.steps.len(), 1);
-        assert_eq!(
-            notes.dropped_source.unwrap().dir(),
-            PathBuf::from("/somewhere/else")
-        );
+        assert_eq!(notes.dropped_source.unwrap().dir(), PathBuf::from("/somewhere/else"));
     }
 
     /// "presets persist and reload across restarts" — a second store over the
@@ -810,11 +787,7 @@ mod tests {
     #[test]
     fn a_preset_with_no_name_falls_back_to_its_file_name() {
         let dir = TempDir::new().unwrap();
-        std::fs::write(
-            dir.path().join("Tidy up.toml"),
-            "[[step]]\nop = \"space_trim\"\n",
-        )
-        .unwrap();
+        std::fs::write(dir.path().join("Tidy up.toml"), "[[step]]\nop = \"space_trim\"\n").unwrap();
         let store = PresetStore::new(dir.path());
         assert_eq!(store.list().0[0].name, "Tidy up");
         assert!(store.load_named("Tidy up").is_ok());
@@ -1034,11 +1007,7 @@ mod tests {
         let (imported, _) = store.import(&theirs).unwrap();
 
         assert_ne!(imported, mine);
-        assert_eq!(
-            store.load(&mine).unwrap().0.steps.len(),
-            1,
-            "yours was lost"
-        );
+        assert_eq!(store.load(&mine).unwrap().0.steps.len(), 1, "yours was lost");
         assert_eq!(store.load(&imported).unwrap().0.steps.len(), 2);
     }
 
@@ -1064,14 +1033,8 @@ mod tests {
         std::fs::write(&outsider, "[[step]]\nop = \"space_trim\"\n").unwrap();
 
         let store = PresetStore::new(dir.path());
-        assert!(matches!(
-            store.delete(&outsider),
-            Err(PresetError::Outside(_))
-        ));
-        assert!(matches!(
-            store.rename(&outsider, "x"),
-            Err(PresetError::Outside(_))
-        ));
+        assert!(matches!(store.delete(&outsider), Err(PresetError::Outside(_))));
+        assert!(matches!(store.rename(&outsider, "x"), Err(PresetError::Outside(_))));
         assert!(outsider.exists(), "and it is still there");
     }
 
@@ -1093,10 +1056,7 @@ mod tests {
     fn a_preset_needs_a_name_to_be_saved() {
         let dir = TempDir::new().unwrap();
         let store = PresetStore::new(dir.path());
-        assert!(matches!(
-            store.save(&Preset::default()),
-            Err(PresetError::EmptyName)
-        ));
+        assert!(matches!(store.save(&Preset::default()), Err(PresetError::EmptyName)));
     }
 
     /// An empty preset is legal — the **New** button makes one.

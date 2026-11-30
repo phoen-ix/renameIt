@@ -60,12 +60,7 @@ fn refusal(why: &NoThumbnail) -> &'static str {
 /// repaint when a tile lands (D135); a view that asked for a frame while any
 /// decode was outstanding would never settle, and `egui_kittest` panics rather
 /// than warns when it cannot reach a still frame.
-pub fn picture(
-    ui: &mut egui::Ui,
-    thumbs: &mut Thumbs,
-    entry: &FileEntry,
-    look: Look,
-) -> egui::Response {
+pub fn picture(ui: &mut egui::Ui, thumbs: &mut Thumbs, entry: &FileEntry, look: Look) -> egui::Response {
     let side = look.size as f32;
     let Some(key) = key_for(entry, look, ui.pixels_per_point()) else {
         // Not a picture, so nothing was ever asked for. A glyph rather than
@@ -119,13 +114,8 @@ pub fn picture(
         }
         Some(Tile::None(why)) => {
             let why = refusal(why);
-            crate::widgets::icons::sized_icon(
-                ui,
-                crate::widgets::icons::Icon::NoPreview,
-                side,
-                egui::Sense::click(),
-            )
-            .on_hover_text(format!("{name} {why}"))
+            crate::widgets::icons::sized_icon(ui, crate::widgets::icons::Icon::NoPreview, side, egui::Sense::click())
+                .on_hover_text(format!("{name} {why}"))
         }
         None => {
             // Still decoding. A static placeholder — no spinner, no fade: an
@@ -150,10 +140,7 @@ mod tests {
     }
 
     fn look(size: u32) -> Look {
-        Look {
-            size,
-            border: false,
-        }
+        Look { size, border: false }
     }
 
     /// A folder of ten thousand text files must not queue ten thousand decodes

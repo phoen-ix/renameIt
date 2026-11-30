@@ -361,11 +361,7 @@ fn bare_paths_are_loaded_and_listed() {
     let a = fixture.path().join("a.txt");
     let out = fixture.run_bare(&[a.to_str().unwrap()]);
     assert_eq!(code(&out), 0, "{}", stderr(&out));
-    assert!(
-        stderr(&out).contains("legacy switches translated"),
-        "{}",
-        stderr(&out)
-    );
+    assert!(stderr(&out).contains("legacy switches translated"), "{}", stderr(&out));
     assert_eq!(fixture.names(), ["a.txt", "b.txt"], "nothing was renamed");
 }
 
@@ -453,10 +449,7 @@ fn a_file_a_script_asked_for_is_reported_and_written() {
         "a preview must say what it would write:\n{}",
         stdout(&previewed)
     );
-    assert!(
-        !fixture.path().join("Playlist.m3u").exists(),
-        "and must not write it"
-    );
+    assert!(!fixture.path().join("Playlist.m3u").exists(), "and must not write it");
 
     let applied = fixture.run(&[
         "apply",
@@ -551,10 +544,7 @@ fn a_utf16_list_file_is_read() {
         preset.to_str().unwrap(),
     ]);
     assert_eq!(code(&out), 0, "{}", stderr(&out));
-    assert_eq!(
-        fixture.names(),
-        ["a.txt-done", "b.txt-done", "untouched.txt"]
-    );
+    assert_eq!(fixture.names(), ["a.txt-done", "b.txt-done", "untouched.txt"]);
 }
 
 /// A list naming a file whose name is not UTF-8 — Latin-1 bytes, on Unix,
@@ -565,9 +555,7 @@ fn a_list_file_that_is_not_utf8_names_its_files_byte_for_byte() {
     use std::os::unix::ffi::OsStrExt;
 
     let fixture = Fixture::new(&["b.txt"]);
-    let odd = fixture
-        .path()
-        .join(std::ffi::OsStr::from_bytes(b"caf\xe9.txt"));
+    let odd = fixture.path().join(std::ffi::OsStr::from_bytes(b"caf\xe9.txt"));
     std::fs::write(&odd, b"x").unwrap();
     let list = fixture.presets.path().join("files.txt");
     let mut body = odd.as_os_str().as_bytes().to_vec();

@@ -144,11 +144,7 @@ pub fn version_from_location(location: &str) -> Option<Version> {
 /// file. So does a name listed twice with two different digests, which
 /// cannot be told apart from tampering.
 pub fn parse_sums(text: &str) -> Result<HashMap<String, [u8; 32]>, String> {
-    let refuse = |line: &str| {
-        Err(format!(
-            "{SUMS} has a line that is not a checksum: {line:?}"
-        ))
-    };
+    let refuse = |line: &str| Err(format!("{SUMS} has a line that is not a checksum: {line:?}"));
     let mut sums = HashMap::new();
     for line in text.trim_start_matches('\u{feff}').lines() {
         if line.trim().is_empty() {
@@ -163,13 +159,8 @@ pub fn parse_sums(text: &str) -> Result<HashMap<String, [u8; 32]>, String> {
         if name.is_empty() {
             return refuse(line);
         }
-        if sums
-            .insert(name.to_owned(), digest)
-            .is_some_and(|old| old != digest)
-        {
-            return Err(format!(
-                "{SUMS} lists {name} twice, with two different checksums"
-            ));
+        if sums.insert(name.to_owned(), digest).is_some_and(|old| old != digest) {
+            return Err(format!("{SUMS} lists {name} twice, with two different checksums"));
         }
     }
     if sums.is_empty() {
@@ -199,9 +190,7 @@ pub fn check_due(last: Option<i64>, now: i64) -> bool {
 /// Whether the Automatic mode may install `version`, given the last version
 /// it tried and when.
 pub fn may_auto_install(attempt: Option<&(String, i64)>, version: Version, now: i64) -> bool {
-    attempt.is_none_or(|(tried, at)| {
-        *tried != version.to_string() || now - at >= RETRY_AFTER || *at > now
-    })
+    attempt.is_none_or(|(tried, at)| *tried != version.to_string() || now - at >= RETRY_AFTER || *at > now)
 }
 
 /// How this copy came to be here, which decides what *Update* can do.
@@ -278,11 +267,7 @@ impl fmt::Debug for Updates {
 
 impl Updates {
     /// Spawns the worker. Downloads go into a new folder under `temp`.
-    pub fn spawn(
-        platform: Arc<dyn Platform>,
-        temp: PathBuf,
-        repaint: impl Fn() + Send + 'static,
-    ) -> Self {
+    pub fn spawn(platform: Arc<dyn Platform>, temp: PathBuf, repaint: impl Fn() + Send + 'static) -> Self {
         let (request_tx, request_rx) = channel::<Request>();
         let (answer_tx, answer_rx) = channel::<Answer>();
         let worker = platform.clone();
@@ -292,10 +277,9 @@ impl Updates {
                 while let Ok(request) = request_rx.recv() {
                     let answer = match request {
                         Request::Check => Answer::Checked(caught(|| check(worker.as_ref()))),
-                        Request::Download(version) => Answer::Downloaded(
-                            version,
-                            caught(|| download(worker.as_ref(), version, &temp)),
-                        ),
+                        Request::Download(version) => {
+                            Answer::Downloaded(version, caught(|| download(worker.as_ref(), version, &temp)))
+                        }
                     };
                     if answer_tx.send(answer).is_err() {
                         return; // The UI is gone.
@@ -461,10 +445,7 @@ impl Updates {
         if restart {
             args.push(RESTART);
         }
-        match self
-            .platform
-            .launch_installer(installer, &args, per_machine)
-        {
+        match self.platform.launch_installer(installer, &args, per_machine) {
             Ok(()) => self.close = true,
             Err(error) => {
                 self.status = Status::Failed(format!("The installer did not start: {error}"));
@@ -506,12 +487,7 @@ fn check(platform: &dyn Platform) -> Result<Option<Version>, String> {
     let location = head
         .location
         .filter(|_| (300..400).contains(&head.status))
-        .ok_or_else(|| {
-            format!(
-                "GitHub answered {} rather than naming a release",
-                head.status
-            )
-        })?;
+        .ok_or_else(|| format!("GitHub answered {} rather than naming a release", head.status))?;
     let latest = version_from_location(&location)
         .ok_or_else(|| format!("GitHub pointed at {location}, which is not a RenameIt release"))?;
     Ok((latest > Version::current()).then_some(latest))
@@ -547,8 +523,7 @@ fn download(platform: &dyn Platform, version: Version, temp: &Path) -> Result<Pa
     std::fs::create_dir_all(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
     let path = dir.join(&name);
     let fetched = (|| {
-        let mut file =
-            std::fs::File::create(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let mut file = std::fs::File::create(&path).map_err(|error| format!("{}: {error}", path.display()))?;
         let head = platform
             .http_get(&asset_url(version, &name), true, &mut file)
             .map_err(|error| format!("Could not download {name}: {error}"))?;
@@ -556,9 +531,7 @@ fn download(platform: &dyn Platform, version: Version, temp: &Path) -> Result<Pa
         if head.status != 200 {
             return Err(format!("{name}: GitHub answered {}", head.status));
         }
-        let digest = platform
-            .sha256_file(&path)
-            .map_err(|error| error.to_string())?;
+        let digest = platform.sha256_file(&path).map_err(|error| error.to_string())?;
         if digest != expected {
             return Err(format!(
                 "The download of {name} does not match its checksum, so it was thrown away"
@@ -598,15 +571,7 @@ mod tests {
     fn a_version_is_three_numbers_and_nothing_else() {
         assert_eq!(Version::parse("1.6.0"), Some(Version(1, 6, 0)));
         assert_eq!(Version::parse("10.20.300"), Some(Version(10, 20, 300)));
-        for bad in [
-            "1.6",
-            "1.6.0.1",
-            "1.6.0-rc1",
-            "v1.6.0",
-            "1.+6.0",
-            "",
-            "1..0",
-        ] {
+        for bad in ["1.6", "1.6.0.1", "1.6.0-rc1", "v1.6.0", "1.+6.0", "", "1..0"] {
             assert_eq!(Version::parse(bad), None, "{bad}");
         }
         assert!(Version(1, 10, 0) > Version(1, 9, 9), "numeric, not text");
@@ -616,10 +581,7 @@ mod tests {
     #[test]
     fn the_latest_release_is_read_from_the_redirect_and_nowhere_else() {
         let base = "https://github.com/phoen-ix/renameIt/releases/tag/v";
-        assert_eq!(
-            version_from_location(&format!("{base}1.7.0")),
-            Some(Version(1, 7, 0))
-        );
+        assert_eq!(version_from_location(&format!("{base}1.7.0")), Some(Version(1, 7, 0)));
         assert_eq!(
             version_from_location("https://github.com/PHOEN-IX/RENAMEIT/releases/tag/v1.7.0"),
             Some(Version(1, 7, 0)),
@@ -647,10 +609,7 @@ mod tests {
             asset_url(version, SUMS),
             "https://github.com/phoen-ix/renameIt/releases/download/v1.7.0/SHA256SUMS.txt"
         );
-        assert_eq!(
-            latest_url(),
-            "https://github.com/phoen-ix/renameIt/releases/latest"
-        );
+        assert_eq!(latest_url(), "https://github.com/phoen-ix/renameIt/releases/latest");
     }
 
     const A: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -699,11 +658,7 @@ mod tests {
         let version = Version(1, 7, 0);
         let tried = ("1.7.0".to_owned(), 1_000);
         assert!(may_auto_install(None, version, 1_000));
-        assert!(!may_auto_install(
-            Some(&tried),
-            version,
-            1_000 + RETRY_AFTER - 1
-        ));
+        assert!(!may_auto_install(Some(&tried), version, 1_000 + RETRY_AFTER - 1));
         assert!(may_auto_install(Some(&tried), version, 1_000 + RETRY_AFTER));
         assert!(may_auto_install(Some(&tried), Version(1, 7, 1), 1_000));
     }
@@ -767,27 +722,16 @@ pub(crate) mod fake {
         fn replace_file(&self, temp: &Path, target: &Path) -> ren_platform::Result<()> {
             self.inner.replace_file(temp, target)
         }
-        fn get_attributes(
-            &self,
-            path: &Path,
-        ) -> ren_platform::Result<ren_platform::FileAttributes> {
+        fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
             self.inner.get_attributes(path)
         }
-        fn set_attributes(
-            &self,
-            path: &Path,
-            change: ren_platform::AttributeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
             self.inner.set_attributes(path, change)
         }
         fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
             self.inner.get_times(path)
         }
-        fn set_times(
-            &self,
-            path: &Path,
-            change: ren_platform::TimeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_times(&self, path: &Path, change: ren_platform::TimeChange) -> ren_platform::Result<()> {
             self.inner.set_times(path, change)
         }
         fn naming_rules(&self, path: &Path) -> &'static ren_platform::NamingRules {
@@ -821,11 +765,7 @@ pub(crate) mod fake {
                 });
             }
             if url == asset_url(self.latest, SUMS) {
-                let line = format!(
-                    "{}  {}\n",
-                    Self::hex(self.listed),
-                    installer_asset(self.latest)
-                );
+                let line = format!("{}  {}\n", Self::hex(self.listed), installer_asset(self.latest));
                 body.write_all(line.as_bytes()).unwrap();
                 return Ok(ok);
             }
@@ -847,12 +787,7 @@ pub(crate) mod fake {
             self.install
         }
 
-        fn launch_installer(
-            &self,
-            installer: &Path,
-            args: &[&str],
-            elevate: bool,
-        ) -> ren_platform::Result<()> {
+        fn launch_installer(&self, installer: &Path, args: &[&str], elevate: bool) -> ren_platform::Result<()> {
             self.launched.lock().unwrap().push((
                 installer.to_path_buf(),
                 args.iter().map(|a| (*a).to_owned()).collect(),
@@ -982,10 +917,7 @@ mod flow_tests {
         updates.poll(NOW);
         updates.settle(NOW);
         assert_eq!(updates.status(), &Status::Available(newer()));
-        assert!(
-            release.launched.lock().unwrap().is_empty(),
-            "Notify only tells"
-        );
+        assert!(release.launched.lock().unwrap().is_empty(), "Notify only tells");
 
         updates.poll(NOW + DAY - 1);
         assert!(!updates.is_busy(), "not again the same day");
@@ -1012,10 +944,7 @@ mod flow_tests {
         );
 
         updates.on_exit();
-        assert_eq!(
-            release.launched.lock().unwrap()[0].1,
-            ["/S", "/CurrentUser"]
-        );
+        assert_eq!(release.launched.lock().unwrap()[0].1, ["/S", "/CurrentUser"]);
     }
 
     #[test]

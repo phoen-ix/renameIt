@@ -77,10 +77,7 @@ impl SideEffectAction for RemoveTags {
         // On the name, not the contents — this runs once per file per keystroke
         // and must not open anything. Whether the *format* can carry each block
         // is settled by the executor, which is the only place that knows.
-        if !crate::meta::folder::has_extension(
-            &cx.entry.path,
-            &crate::meta::audio::AUDIO_EXTENSIONS,
-        ) {
+        if !crate::meta::folder::has_extension(&cx.entry.path, &crate::meta::audio::AUDIO_EXTENSIONS) {
             return Ok(None);
         }
         Ok(Some(Effect::RemoveTags { kinds }))
@@ -92,11 +89,7 @@ impl SideEffectAction for RemoveTags {
         };
         format!(
             "Remove {}, if present",
-            kinds
-                .iter()
-                .map(|k| k.label())
-                .collect::<Vec<_>>()
-                .join(", ")
+            kinds.iter().map(|k| k.label()).collect::<Vec<_>>().join(", ")
         )
     }
 
@@ -150,10 +143,7 @@ mod tests {
                 kinds: vec![TagKind::Id3v1, TagKind::Id3v2, TagKind::Lyrics3]
             }
         );
-        assert_eq!(
-            op.describe(&effect),
-            "Remove ID3v1, ID3v2, Lyrics v1 & v2, if present"
-        );
+        assert_eq!(op.describe(&effect), "Remove ID3v1, ID3v2, Lyrics v1 & v2, if present");
 
         let one = RemoveTags {
             lyrics: true,
@@ -186,10 +176,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(op.undoable(), Undoability::None);
-        assert_eq!(
-            effect_for(&op, "a.mp3").unwrap().undoability(),
-            Undoability::None
-        );
+        assert_eq!(effect_for(&op, "a.mp3").unwrap().undoability(), Undoability::None);
     }
 
     #[test]

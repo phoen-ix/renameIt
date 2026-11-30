@@ -13,20 +13,19 @@ use windows_sys::Win32::Foundation::{
     CloseHandle, ERROR_UNABLE_TO_MOVE_REPLACEMENT, FILETIME, HANDLE, INVALID_HANDLE_VALUE,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_ATTRIBUTE_ARCHIVE, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_DEVICE,
-    FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_ENCRYPTED, FILE_ATTRIBUTE_HIDDEN,
-    FILE_ATTRIBUTE_INTEGRITY_STREAM, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_READONLY,
-    FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_SPARSE_FILE,
-    FILE_ATTRIBUTE_SYSTEM, FILE_ATTRIBUTE_VIRTUAL, FILE_FLAG_BACKUP_SEMANTICS,
-    FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FILE_WRITE_ATTRIBUTES, GetFileAttributesW, INVALID_FILE_ATTRIBUTES, MoveFileExW, OPEN_EXISTING,
-    ReplaceFileW, SetFileAttributesW, SetFileTime,
+    CreateFileW, FILE_ATTRIBUTE_ARCHIVE, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_DEVICE, FILE_ATTRIBUTE_DIRECTORY,
+    FILE_ATTRIBUTE_ENCRYPTED, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_INTEGRITY_STREAM, FILE_ATTRIBUTE_NORMAL,
+    FILE_ATTRIBUTE_READONLY, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_ATTRIBUTE_SPARSE_FILE, FILE_ATTRIBUTE_SYSTEM, FILE_ATTRIBUTE_VIRTUAL, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES,
+    GetFileAttributesW, INVALID_FILE_ATTRIBUTES, MoveFileExW, OPEN_EXISTING, ReplaceFileW, SetFileAttributesW,
+    SetFileTime,
 };
 use windows_sys::Win32::UI::Shell::{SHCNE_UPDATEDIR, SHCNF_PATHW, SHChangeNotify};
 
 use crate::{
-    AttributeChange, Capability, CaseProbeCache, CaseSensitivity, FileAttributes, FileTimes,
-    NamingRules, Platform, PlatformError, Result, TimeChange, naming, read_times,
+    AttributeChange, Capability, CaseProbeCache, CaseSensitivity, FileAttributes, FileTimes, NamingRules, Platform,
+    PlatformError, Result, TimeChange, naming, read_times,
 };
 
 const PLATFORM: &str = "Windows";
@@ -35,10 +34,8 @@ const PLATFORM: &str = "Windows";
 const EPOCH_DIFFERENCE_100NS: i64 = 116_444_736_000_000_000;
 
 /// The four bits we own. Everything else in the attribute word is preserved.
-const MANAGED_ATTRIBUTES: u32 = FILE_ATTRIBUTE_READONLY
-    | FILE_ATTRIBUTE_HIDDEN
-    | FILE_ATTRIBUTE_SYSTEM
-    | FILE_ATTRIBUTE_ARCHIVE;
+const MANAGED_ATTRIBUTES: u32 =
+    FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_ARCHIVE;
 
 /// What `GetFileAttributesW` reports and `SetFileAttributesW` cannot set:
 /// the kind of file, and how it is stored. `NORMAL` is here too, because it
@@ -96,10 +93,7 @@ impl WindowsPlatform {
 }
 
 fn wide(path: &Path) -> Vec<u16> {
-    path.as_os_str()
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect()
+    path.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
 }
 
 /// The same buffer, prefixed `\\?\` so the call is not held to `MAX_PATH`.
@@ -148,10 +142,7 @@ fn verbatim(path: &Path) -> Option<std::ffi::OsString> {
     let mut out = OsString::from(r"\\?\");
     match prefix.kind() {
         // Already verbatim, or a device path (`\\.\PhysicalDrive0`): leave it.
-        Prefix::Verbatim(_)
-        | Prefix::VerbatimUNC(..)
-        | Prefix::VerbatimDisk(_)
-        | Prefix::DeviceNS(_) => return None,
+        Prefix::Verbatim(_) | Prefix::VerbatimUNC(..) | Prefix::VerbatimDisk(_) | Prefix::DeviceNS(_) => return None,
         Prefix::Disk(_) => out.push(prefix.as_os_str()),
         Prefix::UNC(server, share) => {
             out.push("UNC\\");
@@ -322,8 +313,7 @@ impl Platform for WindowsPlatform {
 
     fn double_click_time(&self) -> Option<f64> {
         // SAFETY: no arguments, and it cannot fail.
-        let millis =
-            unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
+        let millis = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
         Some(f64::from(millis) / 1000.0)
     }
 
@@ -338,9 +328,7 @@ impl Platform for WindowsPlatform {
         if ok == 0 {
             let err = std::io::Error::last_os_error();
             if err.kind() == std::io::ErrorKind::AlreadyExists {
-                return Err(PlatformError::TargetExists {
-                    path: to.to_path_buf(),
-                });
+                return Err(PlatformError::TargetExists { path: to.to_path_buf() });
             }
             return Err(PlatformError::io(from, err));
         }
@@ -448,12 +436,8 @@ impl Platform for WindowsPlatform {
             SetFileTime(
                 handle,
                 created.as_ref().map_or(std::ptr::null(), |t| t as *const _),
-                accessed
-                    .as_ref()
-                    .map_or(std::ptr::null(), |t| t as *const _),
-                modified
-                    .as_ref()
-                    .map_or(std::ptr::null(), |t| t as *const _),
+                accessed.as_ref().map_or(std::ptr::null(), |t| t as *const _),
+                modified.as_ref().map_or(std::ptr::null(), |t| t as *const _),
             )
         };
         let err = (ok == 0).then(std::io::Error::last_os_error);
@@ -494,10 +478,7 @@ impl Platform for WindowsPlatform {
         } else {
             command.raw_arg(format!("/select,\"{}\"", path.display()));
         }
-        command
-            .spawn()
-            .map(|_| ())
-            .map_err(|e| PlatformError::io(path, e))
+        command.spawn().map(|_| ()).map_err(|e| PlatformError::io(path, e))
     }
 
     fn notify_shell_changed(&self, path: &Path) {
@@ -535,9 +516,7 @@ mod tests {
     /// attribute change cleared it.
     #[test]
     fn a_bit_we_do_not_manage_survives_an_attribute_change() {
-        use windows_sys::Win32::Storage::FileSystem::{
-            FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, FILE_ATTRIBUTE_PINNED,
-        };
+        use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, FILE_ATTRIBUTE_PINNED};
 
         let current = FILE_ATTRIBUTE_ARCHIVE | FILE_ATTRIBUTE_PINNED;
         let wanted = FileAttributes {
@@ -549,10 +528,7 @@ mod tests {
             FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_PINNED
         );
         assert_eq!(
-            next_attributes(
-                FILE_ATTRIBUTE_NOT_CONTENT_INDEXED,
-                FileAttributes::default()
-            ),
+            next_attributes(FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, FileAttributes::default()),
             FILE_ATTRIBUTE_NOT_CONTENT_INDEXED
         );
     }
@@ -568,15 +544,9 @@ mod tests {
             archive: true,
             ..Default::default()
         };
+        assert_eq!(next_attributes(FILE_ATTRIBUTE_NORMAL, archived), FILE_ATTRIBUTE_ARCHIVE);
         assert_eq!(
-            next_attributes(FILE_ATTRIBUTE_NORMAL, archived),
-            FILE_ATTRIBUTE_ARCHIVE
-        );
-        assert_eq!(
-            next_attributes(
-                FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_COMPRESSED,
-                archived
-            ),
+            next_attributes(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_COMPRESSED, archived),
             FILE_ATTRIBUTE_ARCHIVE,
             "what the kind and storage of a file say is not sent back"
         );
@@ -635,10 +605,7 @@ mod tests {
     /// prefix, Windows stops normalising and these all become literal names.
     #[test]
     fn the_normalisation_windows_stops_doing_is_done_here() {
-        assert_eq!(
-            verbatim_str(r"C:/a/./b//../c").as_deref(),
-            Some(r"\\?\C:\a\c")
-        );
+        assert_eq!(verbatim_str(r"C:/a/./b//../c").as_deref(), Some(r"\\?\C:\a\c"));
     }
 
     #[test]
@@ -661,15 +628,10 @@ mod tests {
         let from = deep.join("before.txt");
         let to = deep.join("after.txt");
         std::fs::write(&from, b"x").unwrap();
-        assert!(
-            from.as_os_str().len() > 260,
-            "the test tree is not deep enough"
-        );
+        assert!(from.as_os_str().len() > 260, "the test tree is not deep enough");
 
         let platform = WindowsPlatform::new();
-        platform
-            .rename(&from, &to)
-            .expect("a long path is not a missing one");
+        platform.rename(&from, &to).expect("a long path is not a missing one");
         assert!(to.exists());
 
         // And the other three calls, on the same path.

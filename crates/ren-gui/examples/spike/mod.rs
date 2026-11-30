@@ -209,10 +209,7 @@ pub struct PreviewTable<'a> {
 
 impl<'a> PreviewTable<'a> {
     pub fn new(rows: &'a [PreviewRow]) -> Self {
-        Self {
-            rows,
-            cells_drawn: 0,
-        }
+        Self { rows, cells_drawn: 0 }
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {

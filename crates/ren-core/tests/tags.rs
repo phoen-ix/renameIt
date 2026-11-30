@@ -67,11 +67,7 @@ impl Fixture {
             .collect();
         let run = RunContext::build(&listing, &settings, answers);
 
-        Self {
-            _dir: dir,
-            entry,
-            run,
-        }
+        Self { _dir: dir, entry, run }
     }
 
     fn render(&self, template: &str) -> String {
@@ -138,10 +134,7 @@ fn every_tag_renders_what_the_reference_says_it_does() {
         ("<%4>", "Nothing Else Matters".to_owned()),
         // Composition: tags and literal text side by side.
         ("<Parent>_<FullName>", format!("rock_{name}.png")),
-        (
-            "<%2> - <%1> - <%4>",
-            "Metallica - 01 - Nothing Else Matters".to_owned(),
-        ),
+        ("<%2> - <%1> - <%4>", "Metallica - 01 - Nothing Else Matters".to_owned()),
     ];
 
     for (template, expected) in cases {
@@ -158,10 +151,7 @@ fn the_remaining_tags_render_something_of_the_right_shape() {
     // shape does.
     let crc = f.render("<Crc32>");
     assert_eq!(crc.len(), 8, "<Crc32> is eight hex digits: {crc}");
-    assert!(
-        crc.chars()
-            .all(|c| c.is_ascii_hexdigit() && !c.is_lowercase())
-    );
+    assert!(crc.chars().all(|c| c.is_ascii_hexdigit() && !c.is_lowercase()));
     assert_eq!(crc, f.render("<Crc32>"), "and it is stable");
 
     assert_eq!(f.render("<NowDate>").len(), 10, "yyyy-mm-dd");
@@ -189,18 +179,12 @@ fn the_remaining_tags_render_something_of_the_right_shape() {
 #[test]
 fn a_tag_that_is_not_ours_refuses_to_compile() {
     for body in ["<Nmae>", "<>", "<Left>", "<Parent-0>", "<%0>"] {
-        assert!(
-            Template::compile(body).is_err(),
-            "{body} should not compile"
-        );
+        assert!(Template::compile(body).is_err(), "{body} should not compile");
     }
     // A name inside an implemented family that the family does not know: D29
     // still applies, or a typo becomes an empty string in a filename.
     for body in ["<ID3-Compsoer>", "<ID3-Nonsense>"] {
-        assert!(
-            Template::compile(body).is_err(),
-            "{body} should not compile"
-        );
+        assert!(Template::compile(body).is_err(), "{body} should not compile");
     }
     for (body, needle) in [
         ("<BrMode>", "music"),
@@ -248,11 +232,7 @@ fn the_exif_date_tags_render_the_date_the_photograph_was_taken() {
     // An image with no Exif date leaves the tag missing rather than empty, so
     // "Only rename if all tags are available" can act on it.
     let plain = dir.path().join("plain.jpg");
-    std::fs::write(
-        &plain,
-        ren_core::meta::testing::jpeg_with_exif(None, None, None),
-    )
-    .unwrap();
+    std::fs::write(&plain, ren_core::meta::testing::jpeg_with_exif(None, None, None)).unwrap();
     let entry = FileEntry::from_path(&plain).unwrap();
     let out = Template::compile("<ExifDate>")
         .unwrap()
@@ -303,9 +283,7 @@ fn an_exif_time_in_a_skipped_hour_still_renders() {
     let skipped = jiff::civil::datetime(2021, 3, 28, 2, 30, 0, 0);
     assert!(
         matches!(
-            jiff::tz::TimeZone::system()
-                .to_ambiguous_timestamp(skipped)
-                .offset(),
+            jiff::tz::TimeZone::system().to_ambiguous_timestamp(skipped).offset(),
             jiff::tz::AmbiguousOffset::Gap { .. }
         ),
         "TZ=Europe/Berlin was not honoured"
@@ -345,10 +323,7 @@ fn every_exif_field_the_reader_returns_is_a_name_the_parser_accepts() {
                 Some("2008:02:17 11:23:52"),
             ),
         ),
-        (
-            "rotated.jpg",
-            ren_core::meta::testing::jpeg_rotated(4, 2, 6),
-        ),
+        ("rotated.jpg", ren_core::meta::testing::jpeg_rotated(4, 2, 6)),
     ];
     let mut seen = 0;
     for (name, bytes) in fixtures {
@@ -576,13 +551,7 @@ fn a_folder_row_answers_about_itself() {
     );
     let cx = EvalCx::new(&entry, 0, 1, &run);
 
-    assert_eq!(
-        ren_core::Template::compile("<DirFiles>")
-            .unwrap()
-            .render(&cx)
-            .text,
-        "2"
-    );
+    assert_eq!(ren_core::Template::compile("<DirFiles>").unwrap().render(&cx).text, "2");
 }
 
 /// The names round-trip through their canonical spelling, and `<DirLength>` is
@@ -596,17 +565,11 @@ fn the_folder_tags_spell_themselves_back() {
         ("sdirfiles", "<SDirFiles>"),
         ("firstfileinfolder-ext", "<FirstFileInFolder-Ext>"),
     ] {
-        assert_eq!(
-            ren_core::Tag::parse(typed).expect("a real tag").to_string(),
-            canonical
-        );
+        assert_eq!(ren_core::Tag::parse(typed).expect("a real tag").to_string(), canonical);
     }
 
     let deferred = ren_core::Tag::parse("DirLength").expect_err("not built");
-    assert!(
-        matches!(deferred, ren_core::TagError::Deferred { .. }),
-        "{deferred:?}"
-    );
+    assert!(matches!(deferred, ren_core::TagError::Deferred { .. }), "{deferred:?}");
 }
 
 /// `<HtmlTitle>` — a folder of saved pages is a folder of `Untitled-1.html`,
@@ -645,10 +608,7 @@ fn the_html_title_tag_names_a_saved_page() {
     );
     let cx = EvalCx::new(&entry, 0, 1, &run);
     assert_eq!(
-        Template::compile("<HtmlTitle>")
-            .unwrap()
-            .render(&cx)
-            .missing,
+        Template::compile("<HtmlTitle>").unwrap().render(&cx).missing,
         ["<HtmlTitle>"]
     );
 }

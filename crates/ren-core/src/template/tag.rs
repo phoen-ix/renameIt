@@ -456,8 +456,7 @@ impl Tag {
         // A date head with an empty format — a format deleted, or not yet
         // typed — would render nothing and still count as available, so the
         // date would vanish from every name without a missing-tag marker.
-        if let ("date" | "cdate" | "adate" | "nowdate" | "exifdate", Some(format)) =
-            (key.as_str(), arg)
+        if let ("date" | "cdate" | "adate" | "nowdate" | "exifdate", Some(format)) = (key.as_str(), arg)
             && format.trim().is_empty()
         {
             return Err(TagError::BadArgument {
@@ -487,9 +486,7 @@ impl Tag {
             }
             ("size", None) => Ok(Self::Size),
             ("sizeb", None) => Ok(Self::SizeBytes { pad: 0 }),
-            ("sizeb", Some(n)) => Ok(Self::SizeBytes {
-                pad: count(body, n)?,
-            }),
+            ("sizeb", Some(n)) => Ok(Self::SizeBytes { pad: count(body, n)? }),
             ("date", None) => Ok(stamp(TimeSource::Modified, DEFAULT_DATE)),
             ("time", None) => Ok(stamp(TimeSource::Modified, DEFAULT_TIME)),
             ("cdate", None) => Ok(stamp(TimeSource::Created, DEFAULT_DATE)),
@@ -510,14 +507,12 @@ impl Tag {
             // A time is a date format too: `<Date-Hh.Nn>`. The time heads are
             // fixed spellings of that, so an argument on one is a real tag in
             // the wrong shape.
-            ("time" | "ctime" | "atime" | "nowtime" | "exiftime", Some(_)) => {
-                Err(TagError::BadArgument {
-                    tag: body.to_owned(),
-                    message: "takes no format — use the date form with a time format, \
+            ("time" | "ctime" | "atime" | "nowtime" | "exiftime", Some(_)) => Err(TagError::BadArgument {
+                tag: body.to_owned(),
+                message: "takes no format — use the date form with a time format, \
                               as in <Date-Hh.Nn>"
-                        .to_owned(),
-                })
-            }
+                    .to_owned(),
+            }),
             ("counter", None) => Ok(Self::Counter),
             ("numfiles", None) => Ok(Self::NumFiles),
             ("ask", None) => Ok(Self::Ask(0)),
@@ -528,12 +523,10 @@ impl Tag {
             ("filemax", Some(n)) => Ok(Self::FileMax(count(body, n)?)),
             ("pathmax", Some(n)) => Ok(Self::PathMax(count(body, n)?)),
             // A known head with the wrong shape deserves better than "unknown".
-            ("left" | "right" | "mid" | "midrev" | "filemax" | "pathmax", None) => {
-                Err(TagError::BadArgument {
-                    tag: body.to_owned(),
-                    message: "needs a number, as in <Left-3>".to_owned(),
-                })
-            }
+            ("left" | "right" | "mid" | "midrev" | "filemax" | "pathmax", None) => Err(TagError::BadArgument {
+                tag: body.to_owned(),
+                message: "needs a number, as in <Left-3>".to_owned(),
+            }),
             _ => Err(TagError::Unknown(body.to_owned())),
         }
     }
@@ -548,12 +541,10 @@ fn stamp(source: TimeSource, format: &str) -> Tag {
 
 /// A plain count, as in `<Left-3>`.
 fn count(tag: &str, text: &str) -> Result<usize, TagError> {
-    text.trim()
-        .parse::<usize>()
-        .map_err(|_| TagError::BadArgument {
-            tag: tag.to_owned(),
-            message: format!("{text:?} is not a number"),
-        })
+    text.trim().parse::<usize>().map_err(|_| TagError::BadArgument {
+        tag: tag.to_owned(),
+        message: format!("{text:?} is not a number"),
+    })
 }
 
 /// A 1-based selector with a documented range, as in `<Parent-2>`.
@@ -604,19 +595,11 @@ fn random(body: &str, rest: &str, arg: Option<&str>) -> Result<Tag, TagError> {
             // Either bound may carry its own minus sign, so the separator is
             // the first hyphen *after* the low bound's first character:
             // `-5-5` is -5 to 5, and `-9--1` is -9 to -1.
-            let separator = text
-                .char_indices()
-                .skip(1)
-                .find(|&(_, c)| c == '-')
-                .map(|(at, _)| at);
+            let separator = text.char_indices().skip(1).find(|&(_, c)| c == '-').map(|(at, _)| at);
             let Some((low, high)) = separator.map(|at| (&text[..at], &text[at + 1..])) else {
                 return Err(bad("a range needs both ends, as in <Rnd3-1-100>"));
             };
-            let parse = |s: &str| {
-                s.trim()
-                    .parse::<i64>()
-                    .map_err(|_| bad("range must be whole numbers"))
-            };
+            let parse = |s: &str| s.trim().parse::<i64>().map_err(|_| bad("range must be whole numbers"));
             let (low, high) = (parse(low)?, parse(high)?);
             if low > high {
                 return Err(bad("the low end must not exceed the high end"));
@@ -695,10 +678,7 @@ fn deferred_feature(key: &str) -> Option<&'static str> {
         // the message says why rather than naming a family.
         ("dirlength", FOLDER),
     ];
-    exact
-        .iter()
-        .find(|(name, _)| *name == key)
-        .map(|(_, feature)| *feature)
+    exact.iter().find(|(name, _)| *name == key).map(|(_, feature)| *feature)
 }
 
 impl fmt::Display for Tag {
@@ -709,11 +689,7 @@ impl fmt::Display for Tag {
             Self::Id3(name) => write!(f, "<ID3-{name}>"),
             Self::Exif(name) => write!(f, "<Exif-{name}>"),
             Self::HtmlTitle => f.write_str("<HtmlTitle>"),
-            Self::Folder {
-                field,
-                recursive,
-                pad,
-            } => {
+            Self::Folder { field, recursive, pad } => {
                 let s = if *recursive { "S" } else { "" };
                 match field {
                     FolderField::Size => write!(f, "<{s}DirSize>"),
@@ -836,11 +812,7 @@ fn folder_tag(key: &str, arg: Option<&str>) -> Option<Result<Tag, ()>> {
         (Some(_), _) => return Some(Err(())),
     };
 
-    Some(Ok(Tag::Folder {
-        field,
-        recursive,
-        pad,
-    }))
+    Some(Ok(Tag::Folder { field, recursive, pad }))
 }
 
 #[cfg(test)]
@@ -872,21 +844,9 @@ mod tests {
         assert_eq!(parse("Left-3"), Tag::Left(3));
         assert_eq!(parse("Right-2"), Tag::Right(2));
         assert_eq!(parse("Mid-4"), Tag::Mid { from: 4, to: None });
-        assert_eq!(
-            parse("Mid-2-5"),
-            Tag::Mid {
-                from: 2,
-                to: Some(5)
-            }
-        );
+        assert_eq!(parse("Mid-2-5"), Tag::Mid { from: 2, to: Some(5) });
         assert_eq!(parse("MidRev-3"), Tag::MidRev { from: 3, to: None });
-        assert_eq!(
-            parse("MidRev-5-2"),
-            Tag::MidRev {
-                from: 5,
-                to: Some(2)
-            }
-        );
+        assert_eq!(parse("MidRev-5-2"), Tag::MidRev { from: 5, to: Some(2) });
     }
 
     /// `<Parent-#>` is 1 to 9.
@@ -975,10 +935,7 @@ mod tests {
 
     #[test]
     fn a_backwards_range_is_rejected() {
-        assert!(matches!(
-            Tag::parse("Rnd3-100-1"),
-            Err(TagError::BadArgument { .. })
-        ));
+        assert!(matches!(Tag::parse("Rnd3-100-1"), Err(TagError::BadArgument { .. })));
     }
 
     #[test]
@@ -1065,10 +1022,7 @@ mod tests {
         assert_eq!(Tag::parse("Artist"), Ok(Tag::Audio(AudioField::Artist)));
         assert_eq!(Tag::parse("artist"), Ok(Tag::Audio(AudioField::Artist)));
         assert_eq!(Tag::parse("TrackN"), Ok(Tag::Audio(AudioField::TrackNoPad)));
-        assert_eq!(
-            Tag::parse("FreqS"),
-            Ok(Tag::Audio(AudioField::FrequencyShort))
-        );
+        assert_eq!(Tag::parse("FreqS"), Ok(Tag::Audio(AudioField::FrequencyShort)));
         // Every one of them opens the file, and says so.
         for field in AudioField::ALL {
             assert!(Tag::Audio(field).needs().contains(TagNeeds::FILE_CONTENT));
@@ -1079,38 +1033,23 @@ mod tests {
     /// back in the spelling the user typed.
     #[test]
     fn a_metadata_family_takes_its_argument_whole_and_unfolded() {
-        assert_eq!(
-            Tag::parse("Exif-ImageWidth"),
-            Ok(Tag::Exif("ImageWidth".to_owned()))
-        );
+        assert_eq!(Tag::parse("Exif-ImageWidth"), Ok(Tag::Exif("ImageWidth".to_owned())));
         assert_eq!(
             Tag::parse("exif-ExposureBiasValue"),
             Ok(Tag::Exif("ExposureBiasValue".to_owned()))
         );
-        assert_eq!(
-            Tag::parse("EXIF-GPSLatitude"),
-            Ok(Tag::Exif("GPSLatitude".to_owned()))
-        );
-        assert_eq!(
-            Tag::parse("ID3-AlbumArtist"),
-            Ok(Tag::Id3("AlbumArtist".to_owned()))
-        );
+        assert_eq!(Tag::parse("EXIF-GPSLatitude"), Ok(Tag::Exif("GPSLatitude".to_owned())));
+        assert_eq!(Tag::parse("ID3-AlbumArtist"), Ok(Tag::Id3("AlbumArtist".to_owned())));
     }
 
     /// D29 survives the generic families: a name the table does not know is an
     /// error, not an empty string inside somebody's filename.
     #[test]
     fn a_mistyped_id3_name_is_an_error_rather_than_nothing() {
-        assert!(matches!(
-            Tag::parse("ID3-Compsoer"),
-            Err(TagError::Unknown(_))
-        ));
+        assert!(matches!(Tag::parse("ID3-Compsoer"), Err(TagError::Unknown(_))));
         // And the six with no cross-format equivalent say so rather than
         // reading as unknown.
-        assert!(matches!(
-            Tag::parse("ID3-FileType"),
-            Err(TagError::Deferred { .. })
-        ));
+        assert!(matches!(Tag::parse("ID3-FileType"), Err(TagError::Deferred { .. })));
     }
 
     /// The regression this test exists for: deleting `deferred_feature`'s
@@ -1120,31 +1059,12 @@ mod tests {
     /// merely stop being deferred.
     #[test]
     fn the_exif_date_tags_are_reachable() {
-        assert_eq!(
-            Tag::parse("ExifDate"),
-            Ok(stamp(TimeSource::Exif, DEFAULT_DATE))
-        );
-        assert_eq!(
-            Tag::parse("ExifTime"),
-            Ok(stamp(TimeSource::Exif, DEFAULT_TIME))
-        );
-        assert_eq!(
-            Tag::parse("exifdate-yyyy"),
-            Ok(stamp(TimeSource::Exif, "yyyy"))
-        );
+        assert_eq!(Tag::parse("ExifDate"), Ok(stamp(TimeSource::Exif, DEFAULT_DATE)));
+        assert_eq!(Tag::parse("ExifTime"), Ok(stamp(TimeSource::Exif, DEFAULT_TIME)));
+        assert_eq!(Tag::parse("exifdate-yyyy"), Ok(stamp(TimeSource::Exif, "yyyy")));
         // And it is the one date source that opens the file.
-        assert!(
-            Tag::parse("ExifDate")
-                .unwrap()
-                .needs()
-                .contains(TagNeeds::FILE_CONTENT)
-        );
-        assert!(
-            Tag::parse("Date")
-                .unwrap()
-                .needs()
-                .contains(TagNeeds::TIMESTAMPS)
-        );
+        assert!(Tag::parse("ExifDate").unwrap().needs().contains(TagNeeds::FILE_CONTENT));
+        assert!(Tag::parse("Date").unwrap().needs().contains(TagNeeds::TIMESTAMPS));
     }
 
     /// Every tag family M6 touched, checked for the same failure in one place:
@@ -1209,16 +1129,10 @@ mod tests {
             Tag::parse("Exif-CameraSettings:MacroMode"),
             Err(TagError::Unknown(_))
         ));
-        assert!(matches!(
-            Tag::parse("Exif-Capture Mode"),
-            Err(TagError::Unknown(_))
-        ));
+        assert!(matches!(Tag::parse("Exif-Capture Mode"), Err(TagError::Unknown(_))));
         // Matched without regard to case, like every other tag, and the
         // spelling the user typed is kept.
-        assert_eq!(
-            Tag::parse("exif-gpslatitude"),
-            Ok(Tag::Exif("gpslatitude".to_owned()))
-        );
+        assert_eq!(Tag::parse("exif-gpslatitude"), Ok(Tag::Exif("gpslatitude".to_owned())));
     }
 
     /// A negative bound is written with its own minus sign, so the separating
@@ -1251,22 +1165,10 @@ mod tests {
     /// does not, and says so rather than claiming not to exist.
     #[test]
     fn nowdate_takes_a_format_and_a_time_head_explains_that_it_does_not() {
-        assert_eq!(
-            Tag::parse("NowDate-yyyymmdd"),
-            Ok(stamp(TimeSource::Now, "yyyymmdd"))
-        );
-        for body in [
-            "Time-Hh",
-            "CTime-Hh",
-            "ATime-Hh",
-            "NowTime-Hh",
-            "ExifTime-Hh",
-        ] {
+        assert_eq!(Tag::parse("NowDate-yyyymmdd"), Ok(stamp(TimeSource::Now, "yyyymmdd")));
+        for body in ["Time-Hh", "CTime-Hh", "ATime-Hh", "NowTime-Hh", "ExifTime-Hh"] {
             let err = Tag::parse(body).unwrap_err();
-            assert!(
-                matches!(err, TagError::BadArgument { .. }),
-                "<{body}> gave {err:?}"
-            );
+            assert!(matches!(err, TagError::BadArgument { .. }), "<{body}> gave {err:?}");
             assert!(err.to_string().contains("<Date-"), "{err}");
         }
     }
@@ -1275,17 +1177,9 @@ mod tests {
     /// real tag, not an unknown one.
     #[test]
     fn a_folder_tag_with_a_bad_argument_says_what_it_takes() {
-        for body in [
-            "DirSizeB-x",
-            "DirFiles-3",
-            "SDirSize-2",
-            "FirstFileInFolder-Name",
-        ] {
+        for body in ["DirSizeB-x", "DirFiles-3", "SDirSize-2", "FirstFileInFolder-Name"] {
             let err = Tag::parse(body).unwrap_err();
-            assert!(
-                matches!(err, TagError::BadArgument { .. }),
-                "<{body}> gave {err:?}"
-            );
+            assert!(matches!(err, TagError::BadArgument { .. }), "<{body}> gave {err:?}");
         }
     }
 
@@ -1294,19 +1188,9 @@ mod tests {
     /// available" could not catch the date vanishing from every name.
     #[test]
     fn a_date_tag_with_an_empty_format_is_an_error() {
-        for body in [
-            "Date-",
-            "CDate-",
-            "ADate-",
-            "NowDate-",
-            "ExifDate-",
-            "Date- ",
-        ] {
+        for body in ["Date-", "CDate-", "ADate-", "NowDate-", "ExifDate-", "Date- "] {
             let err = Tag::parse(body).unwrap_err();
-            assert!(
-                matches!(err, TagError::BadArgument { .. }),
-                "<{body}> gave {err:?}"
-            );
+            assert!(matches!(err, TagError::BadArgument { .. }), "<{body}> gave {err:?}");
             assert!(err.to_string().contains("format"), "{err}");
         }
     }
@@ -1350,15 +1234,9 @@ mod tests {
             Tag::Left(3),
             Tag::Right(2),
             Tag::Mid { from: 1, to: None },
-            Tag::Mid {
-                from: 1,
-                to: Some(4),
-            },
+            Tag::Mid { from: 1, to: Some(4) },
             Tag::MidRev { from: 3, to: None },
-            Tag::MidRev {
-                from: 5,
-                to: Some(2),
-            },
+            Tag::MidRev { from: 5, to: Some(2) },
             Tag::FirstLetter(LetterMode::Letters),
             Tag::FirstLetter(LetterMode::WithNumbers),
             Tag::FirstLetter(LetterMode::NumbersSubstituted),

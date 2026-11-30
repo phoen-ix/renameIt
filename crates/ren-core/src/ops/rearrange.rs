@@ -174,10 +174,7 @@ impl Rearrange {
                 }
             }
             Compiled::Regex(pattern) => {
-                if let Some(groups) = pattern
-                    .captures(name)
-                    .map_err(|e| OpError::new("rearrange", e))?
-                {
+                if let Some(groups) = pattern.captures(name).map_err(|e| OpError::new("rearrange", e))? {
                     for (slot, group) in groups.into_iter().skip(1).take(9).enumerate() {
                         out[slot] = group;
                     }
@@ -224,9 +221,7 @@ impl Rearrange {
                 .get(usize::from(slot.saturating_sub(1)))
                 .is_some_and(Option::is_some)
         });
-        Ok((!fits).then(|| {
-            "Does not have the shape of the Rearrange rule, so it is left alone".to_owned()
-        }))
+        Ok((!fits).then(|| "Does not have the shape of the Rearrange rule, so it is left alone".to_owned()))
     }
 }
 
@@ -354,14 +349,8 @@ mod tests {
     /// The user's own example, across two extensions.
     #[test]
     fn book_title_and_author_swap_places_and_the_extension_stays() {
-        assert_eq!(
-            run(swap(), "/b/Dune - Frank Herbert.pdf").0,
-            "Frank Herbert - Dune.pdf"
-        );
-        assert_eq!(
-            run(swap(), "/b/Emma - Jane Austen.epub").0,
-            "Jane Austen - Emma.epub"
-        );
+        assert_eq!(run(swap(), "/b/Dune - Frank Herbert.pdf").0, "Frank Herbert - Dune.pdf");
+        assert_eq!(run(swap(), "/b/Emma - Jane Austen.epub").0, "Jane Austen - Emma.epub");
     }
 
     #[test]
@@ -445,11 +434,7 @@ mod tests {
     /// A preset or job file carries the rule and gives it back.
     #[test]
     fn the_rule_round_trips_through_a_job_file() {
-        let op = OpKind::Rearrange(
-            swap()
-                .with_sample("Dune - Frank Herbert")
-                .matching_case(true),
-        );
+        let op = OpKind::Rearrange(swap().with_sample("Dune - Frank Herbert").matching_case(true));
         let text = toml::to_string(&op).unwrap();
         let back: OpKind = toml::from_str(&text).unwrap();
         assert_eq!(back, op, "{text}");

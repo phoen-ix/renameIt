@@ -7,15 +7,9 @@ use crate::widgets::form::{After, Form};
 pub fn ui(ui: &mut egui::Ui, op: &mut SpaceTrim) -> bool {
     let mut changed = false;
 
-    changed |= ui
-        .checkbox(&mut op.leading, "Remove leading spaces")
-        .changed();
-    changed |= ui
-        .checkbox(&mut op.trailing, "Remove trailing spaces")
-        .changed();
-    changed |= ui
-        .checkbox(&mut op.shrink, "Shrink multiple spaces into one")
-        .changed();
+    changed |= ui.checkbox(&mut op.leading, "Remove leading spaces").changed();
+    changed |= ui.checkbox(&mut op.trailing, "Remove trailing spaces").changed();
+    changed |= ui.checkbox(&mut op.shrink, "Shrink multiple spaces into one").changed();
 
     ui.add_space(6.0);
     ui.label(egui::RichText::new("Maintain space").strong());
@@ -53,10 +47,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SpaceTrim) -> bool {
 
     ui.add_space(6.0);
     changed |= ui
-        .checkbox(
-            &mut op.underscores_to_spaces,
-            "Replace underscores with spaces",
-        )
+        .checkbox(&mut op.underscores_to_spaces, "Replace underscores with spaces")
         .changed();
 
     changed

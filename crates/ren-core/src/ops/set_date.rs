@@ -157,14 +157,7 @@ impl WallClock {
     }
 
     pub fn to_naive(self) -> Option<DateTime> {
-        datetime::civil(
-            self.year,
-            self.month,
-            self.day,
-            self.hour,
-            self.minute,
-            self.second,
-        )
+        datetime::civil(self.year, self.month, self.day, self.hour, self.minute, self.second)
     }
 }
 
@@ -351,12 +344,7 @@ impl SetDate {
     }
 
     /// The stamp to write to one target, or why not.
-    fn stamp_for(
-        &self,
-        cx: &EvalCx<'_>,
-        resolved: &Resolved,
-        which: Which,
-    ) -> Result<Option<TimeStamp>, DateProblem> {
+    fn stamp_for(&self, cx: &EvalCx<'_>, resolved: &Resolved, which: Which) -> Result<Option<TimeStamp>, DateProblem> {
         let previous = which
             .of(cx.entry)
             .map(TimeStamp::from_system)
@@ -374,8 +362,7 @@ impl SetDate {
                 let Some(base) = previous else {
                     return Err(DateProblem::NoPreviousValue(which.name()));
                 };
-                datetime::shift(base, *amount, *unit)
-                    .ok_or_else(|| DateProblem::OutOfRange(datetime::format(base)))?
+                datetime::shift(base, *amount, *unit).ok_or_else(|| DateProblem::OutOfRange(datetime::format(base)))?
             }
         };
 
@@ -414,11 +401,7 @@ impl SideEffectAction for SetDate {
         }
         let targets: Vec<&str> = DateTargets::LABELS
             .iter()
-            .zip([
-                self.targets.created,
-                self.targets.accessed,
-                self.targets.modified,
-            ])
+            .zip([self.targets.created, self.targets.accessed, self.targets.modified])
             .filter_map(|(label, on)| on.then_some(*label))
             .collect();
         format!("{} ← {}", targets.join(", "), self.source.label())
@@ -461,10 +444,7 @@ impl SideEffectAction for SetDate {
             .iter()
             .filter_map(|(label, stamp)| stamp.map(|_| *label))
             .collect();
-        debug_assert!(
-            !set.is_empty(),
-            "describe is only asked about a non-empty effect"
-        );
+        debug_assert!(!set.is_empty(), "describe is only asked about a non-empty effect");
         // Every selected target gets the same value unless the source shifts
         // each from its own, in which case the first is representative enough
         // for a one-line badge and the rest follow the same rule.
@@ -570,10 +550,7 @@ mod tests {
         assert_eq!(op.interval, 1);
         assert_eq!(op.unit, IntervalUnit::Years);
         assert_eq!(op.source, DateSource::EnterNewDate);
-        assert_eq!(
-            OpKind::SetDate(SetDate::default()).label(),
-            "Set Date & Time"
-        );
+        assert_eq!(OpKind::SetDate(SetDate::default()).label(), "Set Date & Time");
     }
 
     #[test]
@@ -582,14 +559,8 @@ mod tests {
             date: WallClock::from_naive(naive(2008, 2, 17, 11, 23, 50)),
             ..Default::default()
         };
-        let times = times_of(
-            &op,
-            &entry_dated(Some(system_at(1999, 5, 9, 10, 18, 5)), None),
-        );
-        assert_eq!(
-            local_of(times.modified),
-            Some(naive(2008, 2, 17, 11, 23, 50))
-        );
+        let times = times_of(&op, &entry_dated(Some(system_at(1999, 5, 9, 10, 18, 5)), None));
+        assert_eq!(local_of(times.modified), Some(naive(2008, 2, 17, 11, 23, 50)));
         assert_eq!(times.created, None, "not selected");
         assert_eq!(times.accessed, None, "not selected");
     }
@@ -609,10 +580,7 @@ mod tests {
             },
             ..Default::default()
         };
-        let times = times_of(
-            &op,
-            &entry_dated(Some(system_at(1999, 5, 9, 10, 18, 5)), None),
-        );
+        let times = times_of(&op, &entry_dated(Some(system_at(1999, 5, 9, 10, 18, 5)), None));
         assert_eq!(
             local_of(times.modified),
             Some(naive(2008, 5, 9, 10, 18, 5)),
@@ -656,10 +624,7 @@ mod tests {
             unit: IntervalUnit::Hours,
             ..Default::default()
         };
-        let times = times_of(
-            &op,
-            &entry_dated(Some(system_at(2001, 6, 15, 12, 0, 0)), None),
-        );
+        let times = times_of(&op, &entry_dated(Some(system_at(2001, 6, 15, 12, 0, 0)), None));
         assert_eq!(local_of(times.modified), Some(naive(2001, 6, 15, 10, 0, 0)));
     }
 
@@ -820,11 +785,8 @@ mod tests {
             },
             ..Default::default()
         };
-        let err = effect_of(
-            &op,
-            &entry_dated(Some(system_at(2000, 1, 1, 0, 0, 0)), None),
-        )
-        .expect_err("1970 is outside 1980–2099");
+        let err = effect_of(&op, &entry_dated(Some(system_at(2000, 1, 1, 0, 0, 0)), None))
+            .expect_err("1970 is outside 1980–2099");
         assert!(err.to_string().contains("1980"), "{err}");
     }
 
@@ -847,10 +809,7 @@ mod tests {
             },
             ..Default::default()
         };
-        let times = times_of(
-            &op,
-            &entry_dated(Some(system_at(2001, 5, 9, 10, 18, 5)), None),
-        );
+        let times = times_of(&op, &entry_dated(Some(system_at(2001, 5, 9, 10, 18, 5)), None));
         assert_eq!(
             local_of(times.modified),
             Some(naive(2001, 6, 1, 9, 0, 0)),
@@ -869,10 +828,7 @@ mod tests {
             ..Default::default()
         };
         assert!(no_target.is_empty());
-        assert_eq!(
-            effect_of(&no_target, &entry_dated(None, None)).unwrap(),
-            None
-        );
+        assert_eq!(effect_of(&no_target, &entry_dated(None, None)).unwrap(), None);
         assert_eq!(no_target.summary(), "Set Date & Time (no date selected)");
 
         let no_change = SetDate {
@@ -932,9 +888,7 @@ mod tests {
         assert_eq!(op.produces(), crate::ops::Produces::Action);
         assert!(matches!(op.to_step(), crate::pipeline::Step::Action(_)));
 
-        let OpKind::SetDate(inner) = &op else {
-            unreachable!()
-        };
+        let OpKind::SetDate(inner) = &op else { unreachable!() };
         let back: SetDate = toml::from_str(&toml::to_string(inner).unwrap()).unwrap();
         assert_eq!(back, *inner);
     }

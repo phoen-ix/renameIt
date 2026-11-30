@@ -218,13 +218,7 @@ impl<'a> FileTable<'a> {
         if self.visible.is_empty() {
             let mut area = ui.max_rect();
             area.min.y += self.header_rows().iter().map(|h| h.height).sum::<f32>() + CELL_GUTTER;
-            empty_state(
-                ui,
-                area,
-                self.entries.is_empty(),
-                self.free_select,
-                self.listing,
-            );
+            empty_state(ui, area, self.entries.is_empty(), self.free_select, self.listing);
         }
     }
 
@@ -351,8 +345,7 @@ impl egui_table::TableDelegate for FileTable<'_> {
         // Stripes (Settings ▸ Display), painted before the selection so a
         // selected stripe still reads as selected.
         if self.style.stripes && row % 2 == 1 {
-            ui.painter()
-                .rect_filled(rect, 0.0, ui.visuals().faint_bg_color);
+            ui.painter().rect_filled(rect, 0.0, ui.visuals().faint_bg_color);
         }
         if self.selection.contains(index) {
             rows::paint_selected(ui, rect);
@@ -376,11 +369,7 @@ impl egui_table::TableDelegate for FileTable<'_> {
         // and a press that moves is a drag and never a click. The F2 editor's
         // text box senses drag itself and sits on top, so selecting text in it
         // does not start a sweep.
-        let drag = ui.interact(
-            rect,
-            ui.scope_id().with(("row_sweep", index)),
-            egui::Sense::drag(),
-        );
+        let drag = ui.interact(rect, ui.scope_id().with(("row_sweep", index)), egui::Sense::drag());
         // Not `drag_started`: a widget that senses only drag starts dragging
         // on the press, so every plain click would start a sweep and select
         // its row before the click — which then reads as a second click and
@@ -411,8 +400,7 @@ impl egui_table::TableDelegate for FileTable<'_> {
                 .input(|i| i.pointer.interact_pos())
                 .is_some_and(|p| rect.y_range().contains(p.y))
         {
-            self.selection
-                .sweep(sweep.anchor, index, &sweep.base, &self.visible);
+            self.selection.sweep(sweep.anchor, index, &sweep.base, &self.visible);
         }
     }
 
@@ -551,9 +539,7 @@ impl FileTable<'_> {
         }
 
         let icon = if entry.is_dir { "📁 " } else { "" };
-        let response = ui.add(
-            egui::Label::new(format!("{icon}{}", entry.file_name)).sense(egui::Sense::click()),
-        );
+        let response = ui.add(egui::Label::new(format!("{icon}{}", entry.file_name)).sense(egui::Sense::click()));
 
         // The menu hangs off the name, which is already this row's click
         // target. A right-click on an unselected row selects it first, or
@@ -599,13 +585,7 @@ pub(super) fn up_row(ui: &mut egui::Ui) -> bool {
 ///
 /// Painted, so the words would reach no screen reader; the `Label` node laid
 /// over the same area carries them into the accessibility tree.
-pub(super) fn empty_state(
-    ui: &egui::Ui,
-    area: egui::Rect,
-    nothing_listed: bool,
-    free_select: bool,
-    listing: bool,
-) {
+pub(super) fn empty_state(ui: &egui::Ui, area: egui::Rect, nothing_listed: bool, free_select: bool, listing: bool) {
     let (what, how) = if !nothing_listed {
         // There *are* files; a filter is hiding all of them, and saying so
         // is the difference between "empty folder" and "you cannot see your
@@ -638,12 +618,8 @@ pub(super) fn empty_state(
     if area.height() < 48.0 {
         return;
     }
-    ui.interact(
-        area,
-        ui.scope_id().with("empty_state"),
-        egui::Sense::hover(),
-    )
-    .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, format!("{what}. {how}")));
+    ui.interact(area, ui.scope_id().with("empty_state"), egui::Sense::hover())
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, format!("{what}. {how}")));
     let painter = ui.painter_at(area);
     let centre = area.center();
     let heading = painter.layout(
@@ -785,9 +761,7 @@ mod tests {
         // in the year 60056 — so the case cannot arise there
         // and `+` would panic building it. Same guard as the engine's test
         // (`a_timestamp_beyond_the_calendar_is_missing_rather_than_a_panic`).
-        let Some(far) =
-            std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(100_000_000_000_000))
-        else {
+        let Some(far) = std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(100_000_000_000_000)) else {
             return;
         };
         assert_eq!(human_time_in(&jiff::tz::TimeZone::UTC, far), None);

@@ -38,9 +38,7 @@ const MIN_IMAGE_BYTES: u64 = 16;
 /// are formats without a maintained Rust decoder in the licence class D2
 /// allows, and claiming them would mean answering `None` for a file the docs
 /// said we handled.
-pub const IMAGE_EXTENSIONS: [&str; 10] = [
-    "bmp", "gif", "jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "tga",
-];
+pub const IMAGE_EXTENSIONS: [&str; 10] = ["bmp", "gif", "jpg", "jpeg", "jpe", "jfif", "png", "tif", "tiff", "tga"];
 
 /// A comment longer than this is not a filename component anybody wants, and
 /// reading it into memory on every keystroke is not free.
@@ -292,10 +290,7 @@ mod tests {
         let path = dir.join(name);
         let mut raw = Vec::new();
         image::ImageBuffer::<image::Rgb<u8>, _>::new(4, 4)
-            .write_to(
-                &mut std::io::Cursor::new(&mut raw),
-                image::ImageFormat::Jpeg,
-            )
+            .write_to(&mut std::io::Cursor::new(&mut raw), image::ImageFormat::Jpeg)
             .unwrap();
 
         if let Some(text) = comment {
@@ -400,10 +395,7 @@ mod tests {
         forget_all();
         let dir = TempDir::new().unwrap();
         let with = jpeg_with_comment(dir.path(), "with.jpg", Some("Holiday 2009"));
-        assert_eq!(
-            info_of(&with).unwrap().comment.as_deref(),
-            Some("Holiday 2009")
-        );
+        assert_eq!(info_of(&with).unwrap().comment.as_deref(), Some("Holiday 2009"));
 
         let without = jpeg_with_comment(dir.path(), "without.jpg", None);
         assert_eq!(info_of(&without).unwrap().comment, None);
@@ -466,10 +458,7 @@ mod tests {
         image::RgbImage::new(7, 2).save(&colour).unwrap();
 
         for path in [grey, colour] {
-            let decoder = image::ImageReader::open(&path)
-                .unwrap()
-                .into_decoder()
-                .unwrap();
+            let decoder = image::ImageReader::open(&path).unwrap().into_decoder().unwrap();
             let want = (
                 decoder.dimensions().0,
                 decoder.dimensions().1,
@@ -506,12 +495,8 @@ mod tests {
         let inner = dir.path().join("holiday");
         std::fs::create_dir(&inner).unwrap();
         std::fs::write(inner.join("readme.txt"), b"not an image").unwrap();
-        image::GrayImage::new(9, 9)
-            .save(inner.join("b.png"))
-            .unwrap();
-        image::GrayImage::new(4, 5)
-            .save(inner.join("a.png"))
-            .unwrap();
+        image::GrayImage::new(9, 9).save(inner.join("b.png")).unwrap();
+        image::GrayImage::new(4, 5).save(inner.join("a.png")).unwrap();
 
         let info = folder_info(&inner).expect("the folder peeks inside");
         assert_eq!((info.width, info.height), (4, 5), "a.png sorts first");

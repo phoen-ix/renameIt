@@ -73,25 +73,21 @@ pub(crate) mod imp {
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     use windows_sys::Win32::Networking::WinHttp::{
         INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE,
-        WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER,
-        WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_STATUS_CODE,
-        WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
-        WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption,
-        WinHttpSetTimeouts,
+        WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_FLAG_NUMBER,
+        WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen,
+        WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
+        WinHttpSetOption, WinHttpSetTimeouts,
     };
     use windows_sys::Win32::Security::Cryptography::{
-        BCRYPT_HASH_HANDLE, BCRYPT_SHA256_ALG_HANDLE, BCryptCreateHash, BCryptDestroyHash,
-        BCryptFinishHash, BCryptHashData,
+        BCRYPT_HASH_HANDLE, BCRYPT_SHA256_ALG_HANDLE, BCryptCreateHash, BCryptDestroyHash, BCryptFinishHash,
+        BCryptHashData,
     };
     use windows_sys::Win32::System::Registry::{
         HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegGetValueW,
     };
     use windows_sys::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
 
-    use super::{
-        CONTEXT_MENU_VALUE, HttpHead, InstallRecord, POLICY_KEY, POLICY_VALUE, UNINSTALL_KEY,
-        same_path,
-    };
+    use super::{CONTEXT_MENU_VALUE, HttpHead, InstallRecord, POLICY_KEY, POLICY_VALUE, UNINSTALL_KEY, same_path};
     use crate::{PlatformError, Result};
 
     fn wide(text: &str) -> Vec<u16> {
@@ -152,15 +148,8 @@ pub(crate) mod imp {
             // Resolve, connect, send, receive. The receive timeout is per
             // read, not for the whole body, so a slow download that is still
             // moving is never cut off.
-            ok(WinHttpSetTimeouts(
-                session.0, 15_000, 15_000, 30_000, 30_000,
-            ))?;
-            let connection = opened(WinHttpConnect(
-                session.0,
-                host.as_ptr(),
-                INTERNET_DEFAULT_HTTPS_PORT,
-                0,
-            ))?;
+            ok(WinHttpSetTimeouts(session.0, 15_000, 15_000, 30_000, 30_000))?;
+            let connection = opened(WinHttpConnect(session.0, host.as_ptr(), INTERNET_DEFAULT_HTTPS_PORT, 0))?;
             let request = opened(WinHttpOpenRequest(
                 connection.0,
                 verb.as_ptr(),
@@ -257,32 +246,18 @@ pub(crate) mod imp {
     }
 
     pub fn sha256_file(path: &Path) -> Result<[u8; 32]> {
-        let failed = |status: i32| {
-            PlatformError::io(path, io::Error::other(format!("CNG status {status:#x}")))
-        };
+        let failed = |status: i32| PlatformError::io(path, io::Error::other(format!("CNG status {status:#x}")));
         let mut file = std::fs::File::open(path).map_err(|e| PlatformError::io(path, e))?;
         let mut hash = Hash(null_mut());
         // SAFETY: the SHA-256 pseudo-handle needs no provider to be opened;
         // a null hash object asks CNG to allocate and own it.
-        let status = unsafe {
-            BCryptCreateHash(
-                BCRYPT_SHA256_ALG_HANDLE,
-                &mut hash.0,
-                null_mut(),
-                0,
-                null(),
-                0,
-                0,
-            )
-        };
+        let status = unsafe { BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &mut hash.0, null_mut(), 0, null(), 0, 0) };
         if status != 0 {
             return Err(failed(status));
         }
         let mut buffer = vec![0u8; 64 * 1024];
         loop {
-            let read = file
-                .read(&mut buffer)
-                .map_err(|e| PlatformError::io(path, e))?;
+            let read = file.read(&mut buffer).map_err(|e| PlatformError::io(path, e))?;
             if read == 0 {
                 break;
             }
@@ -388,11 +363,7 @@ pub(crate) mod imp {
     /// `CreateProcess` would only fail with "elevation required". A declined
     /// prompt comes back as `ERROR_CANCELLED`.
     pub fn launch_installer(installer: &Path, args: &[&str], elevate: bool) -> Result<()> {
-        shell_execute(
-            installer,
-            if elevate { "runas" } else { "open" },
-            &args.join(" "),
-        )
+        shell_execute(installer, if elevate { "runas" } else { "open" }, &args.join(" "))
     }
 
     /// `ShellExecuteExW` with `verb`: "open" on a document starts its default
@@ -460,10 +431,7 @@ mod tests {
             r"C:\Users\a\AppData\Local\Programs\RenameIt\",
             r"c:\users\a\appdata\local\programs\renameit"
         ));
-        assert!(!same_path(
-            r"C:\Program Files\RenameIt",
-            r"D:\Tools\RenameIt"
-        ));
+        assert!(!same_path(r"C:\Program Files\RenameIt", r"D:\Tools\RenameIt"));
         assert!(!same_path("", r"C:\"), "an empty record is no record");
     }
 

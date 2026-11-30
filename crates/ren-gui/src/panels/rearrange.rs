@@ -104,10 +104,7 @@ impl Cutter {
     }
 
     pub fn separators(&self) -> Vec<String> {
-        self.seps
-            .iter()
-            .map(|r| self.sample[r.clone()].to_owned())
-            .collect()
+        self.seps.iter().map(|r| self.sample[r.clone()].to_owned()).collect()
     }
 
     /// The cut in the parts language: `<%1> - <%2>`.
@@ -137,11 +134,7 @@ impl Cutter {
         {
             return Err("Select some text in the name first");
         }
-        if self
-            .seps
-            .iter()
-            .any(|s| s.start < range.end && range.start < s.end)
-        {
+        if self.seps.iter().any(|s| s.start < range.end && range.start < s.end) {
             return Err("That is already a separator");
         }
         let mut next = self.clone();
@@ -158,8 +151,7 @@ impl Cutter {
 /// `<%n>` at the start of `text`, and what follows it.
 fn strip_slot(text: &str) -> Option<&str> {
     let b = text.as_bytes();
-    (b.len() >= 4 && b[0] == b'<' && b[1] == b'%' && b[2].is_ascii_digit() && b[3] == b'>')
-        .then(|| &text[4..])
+    (b.len() >= 4 && b[0] == b'<' && b[1] == b'%' && b[2].is_ascii_digit() && b[3] == b'>').then(|| &text[4..])
 }
 
 /// How the blocks are found: cut by hand, or typed under Advanced.
@@ -230,11 +222,7 @@ impl Builder {
         };
         match existing {
             Some(rule) if !rule.layout.is_empty() => {
-                let sample = if rule.sample.is_empty() {
-                    sample
-                } else {
-                    &rule.sample
-                };
+                let sample = if rule.sample.is_empty() { sample } else { &rule.sample };
                 builder.source = match &rule.split {
                     Split::Regex(regex) => Source::Regex(regex.clone()),
                     Split::Parts(spec) => {
@@ -296,9 +284,7 @@ impl Builder {
                     Segment::Separator { text, .. } => Piece::Text(text),
                 })
                 .collect(),
-            _ => (1..=self.block_texts().len() as u8)
-                .map(Piece::part)
-                .collect(),
+            _ => (1..=self.block_texts().len() as u8).map(Piece::part).collect(),
         }
     }
 
@@ -435,11 +421,7 @@ fn chip_labelled(ui: &mut egui::Ui, piece: &Piece, label: &str) -> egui::Respons
         .corner_radius(4.0)
         .inner_margin(egui::Margin::symmetric(6, 2))
         .show(ui, |ui| {
-            ui.add(
-                egui::Label::new(label)
-                    .selectable(false)
-                    .sense(egui::Sense::click()),
-            )
+            ui.add(egui::Label::new(label).selectable(false).sense(egui::Sense::click()))
         })
         .inner
 }
@@ -593,12 +575,7 @@ fn cut_ui(ui: &mut egui::Ui, builder: &mut Builder) {
         if let Some(range) = output.cursor_range {
             let [a, b] = range.sorted_cursors();
             if a.index != b.index {
-                let to_byte = |chars: usize| {
-                    sample
-                        .char_indices()
-                        .nth(chars)
-                        .map_or(sample.len(), |(i, _)| i)
-                };
+                let to_byte = |chars: usize| sample.char_indices().nth(chars).map_or(sample.len(), |(i, _)| i);
                 builder.selection = Some(to_byte(a.index.into())..to_byte(b.index.into()));
             }
         }
@@ -652,9 +629,7 @@ fn build_ui(ui: &mut egui::Ui, builder: &mut Builder) {
             for (i, piece) in palette.iter().enumerate() {
                 let id = ui.scope_id().with(("palette", i));
                 let response = ui
-                    .dnd_drag_source(id, Drag::Palette(piece.clone()), |ui| {
-                        chip(ui, piece, &blocks)
-                    })
+                    .dnd_drag_source(id, Drag::Palette(piece.clone()), |ui| chip(ui, piece, &blocks))
                     .inner;
                 if response.clicked() {
                     add = Some(piece.clone());
@@ -672,16 +647,14 @@ fn build_ui(ui: &mut egui::Ui, builder: &mut Builder) {
                 add = Some(Piece::Text(std::mem::take(&mut builder.new_text)));
             }
             ui.menu_button("+ Tag ▾", |ui| {
-                egui::ScrollArea::vertical()
-                    .max_height(300.0)
-                    .show(ui, |ui| {
-                        for tag in crate::widgets::tag_field::menu_tags() {
-                            if ui.button(tag).clicked() {
-                                add = Some(Piece::Tag(tag.into()));
-                                ui.close();
-                            }
+                egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                    for tag in crate::widgets::tag_field::menu_tags() {
+                        if ui.button(tag).clicked() {
+                            add = Some(Piece::Tag(tag.into()));
+                            ui.close();
                         }
-                    });
+                    }
+                });
             });
         });
     });
@@ -724,10 +697,7 @@ fn build_ui(ui: &mut egui::Ui, builder: &mut Builder) {
                         .on_hover_text("Case and spaces for this block");
                         if (case, trim) != before {
                             action = Some(Box::new(move |b: &mut Builder| {
-                                if let Some(Piece::Part {
-                                    case: c, trim: t, ..
-                                }) = b.layout.get_mut(i)
-                                {
+                                if let Some(Piece::Part { case: c, trim: t, .. }) = b.layout.get_mut(i) {
                                     *c = case;
                                     *t = trim;
                                 }
@@ -875,9 +845,7 @@ fn advanced_ui(ui: &mut egui::Ui, builder: &mut Builder) {
                         recut |= ui
                             .text_edit_singleline(pattern)
                             .labelled_by(label.id)
-                            .on_hover_text(
-                                "<%1> … <%9> are the blocks; anything else is a separator",
-                            )
+                            .on_hover_text("<%1> … <%9> are the blocks; anything else is a separator")
                             .changed();
                     });
                 }
@@ -895,10 +863,7 @@ fn advanced_ui(ui: &mut egui::Ui, builder: &mut Builder) {
             if recut {
                 builder.recut();
             }
-            ui.checkbox(
-                &mut builder.case_sensitive,
-                "Separators and expressions match case",
-            );
+            ui.checkbox(&mut builder.case_sensitive, "Separators and expressions match case");
         });
 }
 
@@ -929,10 +894,7 @@ mod tests {
     /// The user's own example: swap two blocks, keep the separator.
     #[test]
     fn swapping_the_blocks_rearranges_every_name() {
-        let names = vec![
-            "Dune - Frank Herbert".to_owned(),
-            "Emma - Jane Austen".to_owned(),
-        ];
+        let names = vec!["Dune - Frank Herbert".to_owned(), "Emma - Jane Austen".to_owned()];
         let mut builder = Builder::new("Dune - Frank Herbert", names, None, None);
         assert_eq!(
             builder.layout,

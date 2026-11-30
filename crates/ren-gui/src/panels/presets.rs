@@ -124,11 +124,9 @@ pub fn ui(
         });
     });
     ui.label(
-        egui::RichText::new(
-            "A preset is this pipeline, saved. It runs over whatever you have listed.",
-        )
-        .weak()
-        .small(),
+        egui::RichText::new("A preset is this pipeline, saved. It runs over whatever you have listed.")
+            .weak()
+            .small(),
     );
 
     ui.add_space(6.0);
@@ -140,10 +138,7 @@ pub fn ui(
                 .id_salt("preset_name"),
         );
         if ui
-            .add_enabled(
-                !state.new_name.trim().is_empty(),
-                egui::Button::new("Save as preset"),
-            )
+            .add_enabled(!state.new_name.trim().is_empty(), egui::Button::new("Save as preset"))
             .clicked()
         {
             out.save_as = Some(state.new_name.trim().to_owned());
@@ -171,11 +166,7 @@ pub fn ui(
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     if entries.is_empty() && problems.is_empty() {
-                        ui.label(
-                            egui::RichText::new("No presets saved yet.")
-                                .weak()
-                                .italics(),
-                        );
+                        ui.label(egui::RichText::new("No presets saved yet.").weak().italics());
                     }
                     for entry in entries {
                         row(ui, state, entry, &mut out, dialogs, busy);
@@ -212,11 +203,7 @@ fn row(
 ) {
     egui::Frame::group(ui.style()).show(ui, |ui| {
         ui.push_id(&entry.path, |ui| {
-            if state
-                .renaming
-                .as_ref()
-                .is_some_and(|(path, _)| path == &entry.path)
-            {
+            if state.renaming.as_ref().is_some_and(|(path, _)| path == &entry.path) {
                 let mut cancel = false;
                 ui.horizontal(|ui| {
                     let (_, name) = state.renaming.as_mut().expect("just checked");
@@ -314,8 +301,7 @@ fn row(
             if state.confirming_delete.as_ref() == Some(&entry.path) {
                 ui.horizontal(|ui| {
                     ui.label(
-                        egui::RichText::new(format!("Delete “{}”?", entry.name))
-                            .color(ui.visuals().warn_fg_color),
+                        egui::RichText::new(format!("Delete “{}”?", entry.name)).color(ui.visuals().warn_fg_color),
                     );
                     if ui.button("Delete").clicked() {
                         out.delete = Some(entry.path.clone());
@@ -358,14 +344,7 @@ mod tests {
         }];
         let mut state = DrawerState::default();
         let mut harness = egui_kittest::Harness::new_ui(move |ui| {
-            let _ = super::ui(
-                ui,
-                &mut state,
-                &entries,
-                &[],
-                &crate::dialogs::NoDialogs,
-                busy,
-            );
+            let _ = super::ui(ui, &mut state, &entries, &[], &crate::dialogs::NoDialogs, busy);
         });
         harness.run();
         harness

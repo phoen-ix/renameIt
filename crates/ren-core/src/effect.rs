@@ -269,14 +269,12 @@ impl Before {
     /// attribute we never wrote can outright fail (a dotfile's `hidden`).
     pub fn restoring(self, change: &Effect) -> Effect {
         match (self, change) {
-            (Self::Attributes(was), Effect::Attributes(change)) => {
-                Effect::Attributes(AttributeChange {
-                    read_only: change.read_only.map(|_| was.read_only),
-                    hidden: change.hidden.map(|_| was.hidden),
-                    system: change.system.map(|_| was.system),
-                    archive: change.archive.map(|_| was.archive),
-                })
-            }
+            (Self::Attributes(was), Effect::Attributes(change)) => Effect::Attributes(AttributeChange {
+                read_only: change.read_only.map(|_| was.read_only),
+                hidden: change.hidden.map(|_| was.hidden),
+                system: change.system.map(|_| was.system),
+                archive: change.archive.map(|_| was.archive),
+            }),
             (Self::Times(was), Effect::Times(change)) => Effect::Times(TimeSet {
                 created: change.created.and(was.created),
                 accessed: change.accessed.and(was.accessed),
@@ -430,11 +428,7 @@ mod tests {
         assert_eq!(stamp.nanos, 750_000_000, "the seconds borrow one");
 
         let json = serde_json::to_string(&stamp).expect("must serialise");
-        assert_eq!(
-            serde_json::from_str::<TimeStamp>(&json).unwrap(),
-            stamp,
-            "{json}"
-        );
+        assert_eq!(serde_json::from_str::<TimeStamp>(&json).unwrap(), stamp, "{json}");
         assert_eq!(stamp.to_system(), Some(christmas_1969));
 
         // And the thing it is standing in for still cannot.
@@ -528,11 +522,7 @@ mod tests {
             }),
         ] {
             let json = serde_json::to_string(&effect).unwrap();
-            assert_eq!(
-                serde_json::from_str::<Effect>(&json).unwrap(),
-                effect,
-                "{json}"
-            );
+            assert_eq!(serde_json::from_str::<Effect>(&json).unwrap(), effect, "{json}");
         }
     }
 }

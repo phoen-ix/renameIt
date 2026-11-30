@@ -155,10 +155,7 @@ impl Icon {
                     let angle = std::f32::consts::TAU * (i as f32) / 8.0;
                     let (sin, cos) = angle.sin_cos();
                     let dir = egui::vec2(cos, sin);
-                    painter.line_segment(
-                        [centre + dir * unit * 0.28, centre + dir * unit * 0.44],
-                        stroke,
-                    );
+                    painter.line_segment([centre + dir * unit * 0.28, centre + dir * unit * 0.44], stroke);
                 }
             }
             Self::Chevron => caret(painter, at, color, unit, 1.0),
@@ -169,10 +166,7 @@ impl Icon {
                 painter.circle_stroke(rect.center(), unit * 0.4, stroke);
                 let d = unit * 0.4 * std::f32::consts::FRAC_1_SQRT_2;
                 let c = rect.center();
-                painter.line_segment(
-                    [Pos2::new(c.x - d, c.y + d), Pos2::new(c.x + d, c.y - d)],
-                    stroke,
-                );
+                painter.line_segment([Pos2::new(c.x - d, c.y + d), Pos2::new(c.x + d, c.y - d)], stroke);
             }
         }
     }
@@ -181,11 +175,7 @@ impl Icon {
 /// The one shape three icons share, pointing `down` (+1) or up (-1).
 fn caret(painter: &Painter, at: impl Fn(f32, f32) -> Pos2, color: Color32, unit: f32, down: f32) {
     let stroke = egui::Stroke::new((unit * 0.11).max(1.25), color);
-    let (near, far) = if down > 0.0 {
-        (0.34, 0.66)
-    } else {
-        (0.66, 0.34)
-    };
+    let (near, far) = if down > 0.0 { (0.34, 0.66) } else { (0.66, 0.34) };
     painter.add(egui::Shape::line(
         vec![at(0.22, near), at(0.5, far), at(0.78, near)],
         stroke,
@@ -351,8 +341,7 @@ mod tests {
                 let moved = a.visual_bounding_rect().translate(offset);
                 let actual = b.visual_bounding_rect();
                 assert!(
-                    (moved.min - actual.min).length() < 0.01
-                        && (moved.max - actual.max).length() < 0.01,
+                    (moved.min - actual.min).length() < 0.01 && (moved.max - actual.max).length() < 0.01,
                     "{icon:?} does not translate with its rect: {moved:?} vs {actual:?}"
                 );
             }
@@ -391,10 +380,7 @@ mod tests {
         let mut output = output;
         // epaint panics if a texture delta is dropped unapplied.
         output.textures_delta.clear();
-        let tree = output
-            .platform_output
-            .accesskit_update
-            .expect("accesskit was enabled");
+        let tree = output.platform_output.accesskit_update.expect("accesskit was enabled");
         let names: Vec<String> = tree
             .nodes
             .iter()

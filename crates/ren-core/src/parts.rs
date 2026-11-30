@@ -130,10 +130,7 @@ pub struct Parts {
 
 impl Parts {
     pub fn get(&self, slot: u8) -> Option<&str> {
-        self.values
-            .iter()
-            .find(|(n, _)| *n == slot)
-            .map(|(_, v)| v.as_str())
+        self.values.iter().find(|(n, _)| *n == slot).map(|(_, v)| v.as_str())
     }
 
     pub fn is_empty(&self) -> bool {
@@ -314,12 +311,7 @@ mod tests {
         let spec = PartsSpec::detect(sample);
         let parts = spec.split(sample);
         assert_eq!(parts.get(1), Some("01"), "pattern was {:?}", spec.pattern);
-        assert_eq!(
-            parts.get(2),
-            Some("Metallica"),
-            "pattern {:?}",
-            spec.pattern
-        );
+        assert_eq!(parts.get(2), Some("Metallica"), "pattern {:?}", spec.pattern);
         // The bracketed part is *closed*, which is the half that needed all
         // fourteen separators. With only the five openers the wand could open
         // `(` and never find `)`, so everything after it collapsed into one
@@ -337,12 +329,7 @@ mod tests {
         ] {
             let spec = PartsSpec::detect(sample);
             let parts = spec.split(sample);
-            assert_eq!(
-                parts.get(2),
-                Some(inner),
-                "{sample} -> pattern {:?}",
-                spec.pattern
-            );
+            assert_eq!(parts.get(2), Some(inner), "{sample} -> pattern {:?}", spec.pattern);
         }
     }
 
@@ -365,10 +352,7 @@ mod tests {
     #[test]
     fn detected_patterns_round_trip_through_serde() {
         let spec = PartsSpec::detect("Artist - Title");
-        let text = toml::to_string(&Wrapper {
-            parts: spec.clone(),
-        })
-        .unwrap();
+        let text = toml::to_string(&Wrapper { parts: spec.clone() }).unwrap();
         let back: Wrapper = toml::from_str(&text).unwrap();
         assert_eq!(back.parts, spec);
     }

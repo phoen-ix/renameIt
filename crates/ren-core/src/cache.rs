@@ -18,9 +18,7 @@ pub struct Cached<T> {
 
 impl<T> Cached<T> {
     pub fn new() -> Self {
-        Self {
-            cell: OnceLock::new(),
-        }
+        Self { cell: OnceLock::new() }
     }
 
     /// Returns the cached value, computing it on the first call.

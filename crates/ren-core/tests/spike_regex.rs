@@ -20,8 +20,8 @@ fn case_sensitive() -> PatternOptions {
 
 /// `(pattern, subject, replacement, expected)` — replace every match.
 fn check(pattern: &str, subject: &str, replacement: &str, expected: &str) {
-    let compiled = Pattern::compile(pattern, case_sensitive())
-        .unwrap_or_else(|e| panic!("{pattern} should compile: {e}"));
+    let compiled =
+        Pattern::compile(pattern, case_sensitive()).unwrap_or_else(|e| panic!("{pattern} should compile: {e}"));
     let actual = compiled
         .replace_all(subject, replacement)
         .unwrap_or_else(|e| panic!("{pattern} should run: {e}"));
@@ -297,17 +297,10 @@ fn the_shipped_batch_replace_defaults_parse_and_compile() {
     }
     // The underscore rule comes first: `_` to a space, literally.
     let underscore = &defaults.rule[0];
-    assert_eq!(
-        (underscore.find.as_str(), underscore.replace.as_str()),
-        ("_", " ")
-    );
+    assert_eq!((underscore.find.as_str(), underscore.replace.as_str()), ("_", " "));
     assert!(!underscore.regex);
 
-    assert_eq!(
-        defaults.contractions.pairs.len(),
-        50,
-        "50 contraction rules ship"
-    );
+    assert_eq!(defaults.contractions.pairs.len(), 50, "50 contraction rules ship");
     for (head, tail) in &defaults.contractions.pairs {
         let pattern = defaults.contractions.pattern_for(head, tail);
         Pattern::compile(&pattern, PatternOptions::default())

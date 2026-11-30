@@ -163,9 +163,7 @@ pub fn folder_tags(dir: &Path) -> Option<Arc<AudioTags>> {
 }
 
 fn folder_tags_at(dir: &Path, stamp: Stamp) -> Option<Arc<AudioTags>> {
-    cache().get_or_read(dir, stamp, || {
-        folder::first_inside(dir, &AUDIO_EXTENSIONS, tags_of)
-    })
+    cache().get_or_read(dir, stamp, || folder::first_inside(dir, &AUDIO_EXTENSIONS, tags_of))
 }
 
 /// How many files have actually been parsed.
@@ -208,21 +206,14 @@ fn read_uncached(path: &Path) -> Option<Arc<AudioTags>> {
     // as having no tags at all — and a folder of slightly-broken rips would
     // render `" - .mp3"` for every row, which then collide and block the run.
     // The tags are usually intact even when the audio is not.
-    let with_properties = probe
-        .options(ParseOptions::new().read_cover_art(false))
-        .read()
-        .ok();
+    let with_properties = probe.options(ParseOptions::new().read_cover_art(false)).read().ok();
     let tagged = match with_properties {
         Some(file) => Some(file),
         None => Probe::open(path)
             .ok()?
             .guess_file_type()
             .ok()?
-            .options(
-                ParseOptions::new()
-                    .read_cover_art(false)
-                    .read_properties(false),
-            )
+            .options(ParseOptions::new().read_cover_art(false).read_properties(false))
             .read()
             .ok(),
     }?;
@@ -305,16 +296,9 @@ fn comment_of(tagged: &lofty::file::TaggedFile) -> Option<String> {
 /// would otherwise yield `"2012-03-04"` from `<Year>`. Taking the leading four
 /// digits is what makes the tag mean what its name says on every format.
 fn year_of(tagged: &lofty::file::TaggedFile) -> Option<String> {
-    let raw = first_of(
-        tagged,
-        &[ItemKey::Year, ItemKey::RecordingDate, ItemKey::ReleaseDate],
-    )?;
+    let raw = first_of(tagged, &[ItemKey::Year, ItemKey::RecordingDate, ItemKey::ReleaseDate])?;
     let digits: String = raw.chars().take_while(char::is_ascii_digit).collect();
-    if digits.len() == 4 {
-        Some(digits)
-    } else {
-        Some(raw)
-    }
+    if digits.len() == 4 { Some(digits) } else { Some(raw) }
 }
 
 fn properties_of(tagged: &lofty::file::TaggedFile) -> AudioProperties {
@@ -414,10 +398,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let machine_only = Mp3::tagged("A", "B").frame("COMM:iTunNORM", " 00000A2F 00000B3C");
         let tags = read(&dir, "machine.mp3", &machine_only).expect("tags");
-        assert_eq!(
-            tags.comment, None,
-            "iTunes' Sound Check data is not a comment"
-        );
+        assert_eq!(tags.comment, None, "iTunes' Sound Check data is not a comment");
 
         let both = Mp3::tagged("A", "B")
             .frame("COMM:iTunSMPB", " 00000000 00000210")

@@ -17,15 +17,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut FreeFormat, cx: &super::EditorCx<'_>) -> b
         changed |= form
             .row("Pattern:", super::after_tag_field(history), |row| {
                 let width = row.field_width();
-                row.column(|ui| {
-                    tag_field_with_history(
-                        ui,
-                        "free_format_pattern",
-                        &mut op.pattern,
-                        width,
-                        history,
-                    )
-                })
+                row.column(|ui| tag_field_with_history(ui, "free_format_pattern", &mut op.pattern, width, history))
             })
             .inner;
     });

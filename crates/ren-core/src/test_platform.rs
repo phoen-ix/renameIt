@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ren_platform::{
-    AttributeChange, Capability, CaseSensitivity, FileAttributes, FileTimes, NamingRules, Platform,
-    PlatformError, Result, TimeChange,
+    AttributeChange, Capability, CaseSensitivity, FileAttributes, FileTimes, NamingRules, Platform, PlatformError,
+    Result, TimeChange,
 };
 
 #[derive(Debug)]

@@ -33,10 +33,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MusicRename, cx: &EditorCx<'_>) -> bool {
     let custom_id = ui.scope_id().with("music_custom");
     let mut sticky_custom = ui.data(|d| d.get_temp::<bool>(custom_id).unwrap_or(false));
 
-    let matched = cx
-        .music_styles
-        .iter()
-        .position(|style| style == op.style.as_str());
+    let matched = cx.music_styles.iter().position(|style| style == op.style.as_str());
     let custom = sticky_custom || matched.is_none();
 
     ui.horizontal(|ui| {

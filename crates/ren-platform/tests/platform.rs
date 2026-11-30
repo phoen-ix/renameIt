@@ -35,9 +35,7 @@ fn rename_refuses_to_overwrite_an_existing_target() {
     let occupied = dir.path().join("occupied.txt");
     std::fs::write(&occupied, b"do not lose me").unwrap();
 
-    let err = host()
-        .rename(&file, &occupied)
-        .expect_err("must not clobber");
+    let err = host().rename(&file, &occupied).expect_err("must not clobber");
     assert!(
         matches!(err, PlatformError::TargetExists { .. }),
         "expected TargetExists, got {err:?}"
@@ -501,10 +499,7 @@ fn all_four_dos_attributes_round_trip_on_windows() {
         .expect("set attributes");
 
     let got = platform.get_attributes(&file).unwrap();
-    assert!(
-        got.read_only && got.hidden && got.system && !got.archive,
-        "{got:?}"
-    );
+    assert!(got.read_only && got.hidden && got.system && !got.archive, "{got:?}");
 
     // Clear again so the tempdir can be removed.
     platform
@@ -542,10 +537,7 @@ fn the_created_date_can_actually_be_set_on_windows() {
         .duration_since(target)
         .or_else(|e| Ok::<_, std::time::SystemTimeError>(e.duration()))
         .unwrap();
-    assert!(
-        delta < Duration::from_secs(1),
-        "created drifted by {delta:?}"
-    );
+    assert!(delta < Duration::from_secs(1), "created drifted by {delta:?}");
 }
 
 #[cfg(windows)]
@@ -625,9 +617,7 @@ fn a_hard_link_differing_only_in_case_is_still_a_collision() {
     let upper = dir.path().join("SAMPLE.TXT");
     std::fs::hard_link(&file, &upper).unwrap();
 
-    let err = host()
-        .rename(&file, &upper)
-        .expect_err("two names, not one");
+    let err = host().rename(&file, &upper).expect_err("two names, not one");
     assert!(matches!(err, PlatformError::TargetExists { .. }), "{err:?}");
     let mut names: Vec<String> = std::fs::read_dir(dir.path())
         .unwrap()
@@ -666,11 +656,7 @@ fn replace_file_refuses_a_target_that_is_not_there() {
     host()
         .replace_file(&temp, &dir.path().join("missing.txt"))
         .expect_err("nothing to replace");
-    assert_eq!(
-        std::fs::read(&temp).unwrap(),
-        b"new",
-        "and the new file is untouched"
-    );
+    assert_eq!(std::fs::read(&temp).unwrap(), b"new", "and the new file is untouched");
     assert!(!dir.path().join("missing.txt").exists());
 }
 
@@ -729,17 +715,8 @@ fn a_date_set_on_a_link_changes_the_link_and_not_its_target() {
         )
         .expect("set the link's date");
 
-    assert_eq!(
-        std::fs::metadata(&target).unwrap().modified().unwrap(),
-        before
-    );
-    assert_eq!(
-        std::fs::symlink_metadata(&link)
-            .unwrap()
-            .modified()
-            .unwrap(),
-        when
-    );
+    assert_eq!(std::fs::metadata(&target).unwrap().modified().unwrap(), before);
+    assert_eq!(std::fs::symlink_metadata(&link).unwrap().modified().unwrap(), when);
     assert_eq!(host().get_times(&link).unwrap().modified, Some(when));
 }
 

@@ -100,10 +100,7 @@ mod tests {
              # args: the separator, e.g. ' - '\n\
              rename = || fr.filename\n",
         );
-        assert_eq!(
-            header.description,
-            "Swap two parts of a filename around a separator."
-        );
+        assert_eq!(header.description, "Swap two parts of a filename around a separator.");
         assert_eq!(header.args.as_deref(), Some("the separator, e.g. ' - '"));
     }
 
@@ -137,8 +134,7 @@ mod tests {
 
     #[test]
     fn blank_lines_and_spacing_do_not_end_the_header() {
-        let header =
-            Header::parse("\n  #  Description :  spaced out \n\n#args:x\n\nrename = || ''");
+        let header = Header::parse("\n  #  Description :  spaced out \n\n#args:x\n\nrename = || ''");
         assert_eq!(header.description, "spaced out");
         assert_eq!(header.args.as_deref(), Some("x"));
     }
@@ -148,8 +144,7 @@ mod tests {
     /// should be mistaken for metadata.
     #[test]
     fn ordinary_comments_are_ignored() {
-        let header =
-            Header::parse("# Do not modify this script.\n# description: x\nrename = || ''");
+        let header = Header::parse("# Do not modify this script.\n# description: x\nrename = || ''");
         assert_eq!(header.description, "x");
     }
 }

@@ -91,9 +91,6 @@ mod tests {
         assert!(has_focus(&ctx));
 
         ctx.memory_mut(|m| m.request_focus(field));
-        assert!(
-            !has_focus(&ctx),
-            "the record is about a widget that lost it"
-        );
+        assert!(!has_focus(&ctx), "the record is about a widget that lost it");
     }
 }

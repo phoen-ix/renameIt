@@ -28,9 +28,7 @@ struct Format {
 }
 
 fn mp3(dir: &Path, artist: &str, title: &str, album: &str) -> PathBuf {
-    Mp3::tagged(artist, title)
-        .frame("TALB", album)
-        .write(dir, "track.mp3")
+    Mp3::tagged(artist, title).frame("TALB", album).write(dir, "track.mp3")
 }
 
 fn flac(dir: &Path, artist: &str, title: &str, album: &str) -> PathBuf {
@@ -97,9 +95,7 @@ fn a_name_is_built_from_the_tags_of_every_format() {
 
         let entries = ren_core::list(dir.path(), Default::default()).unwrap();
         let pipeline = ren_core::Pipeline::new().with(
-            ren_core::Step::Name(Box::new(ren_core::ops::MusicRename::new(
-                "<Artist> - <Title>",
-            ))),
+            ren_core::Step::Name(Box::new(ren_core::ops::MusicRename::new("<Artist> - <Title>"))),
             ren_core::StepConfig::for_op(&ren_core::OpKind::MusicRename(Default::default())),
         );
         let plan = ren_core::plan(&entries, &pipeline, host().as_ref());
@@ -139,12 +135,7 @@ fn writing_one_field_leaves_the_others_alone_on_every_format() {
         assert_eq!(written, [MusicField::Artist], "{}", format.name);
 
         let after = read(&path);
-        assert_eq!(
-            after.artist.as_deref(),
-            Some("NewArtist"),
-            "{}",
-            format.name
-        );
+        assert_eq!(after.artist.as_deref(), Some("NewArtist"), "{}", format.name);
         assert_eq!(
             after.title.as_deref(),
             Some("OldTitle"),
@@ -204,11 +195,7 @@ fn every_field_round_trips_on_every_format() {
         assert_eq!(after.track.as_deref(), Some("4"), "{what}");
         assert_eq!(after.title.as_deref(), Some("One"), "{what}");
         assert_eq!(after.artist.as_deref(), Some("Metallica"), "{what}");
-        assert_eq!(
-            after.album.as_deref(),
-            Some("And Justice For All"),
-            "{what}"
-        );
+        assert_eq!(after.album.as_deref(), Some("And Justice For All"), "{what}");
         assert_eq!(after.genre.as_deref(), Some("Metal"), "{what}");
         assert_eq!(after.comment.as_deref(), Some("a comment"), "{what}");
     }
@@ -239,17 +226,11 @@ fn an_m4a_is_untouched_by_every_kind_remove_tags_offers() {
     let before = std::fs::read(&path).unwrap();
     for _ in 0..2 {
         assert!(
-            remove_tags(&path, &TagKind::ALL, host().as_ref())
-                .unwrap()
-                .is_empty(),
+            remove_tags(&path, &TagKind::ALL, host().as_ref()).unwrap().is_empty(),
             "an M4A carries none of the three kinds on offer"
         );
     }
-    assert_eq!(
-        std::fs::read(&path).unwrap(),
-        before,
-        "the file was rewritten anyway"
-    );
+    assert_eq!(std::fs::read(&path).unwrap(), before, "the file was rewritten anyway");
 
     ren_core::meta::audio::forget_all();
     assert!(
@@ -279,11 +260,7 @@ fn removing_a_tag_an_ogg_cannot_carry_leaves_its_comments_alone() {
         removed.is_empty(),
         "an Ogg carries none of those, so none can be removed"
     );
-    assert_eq!(
-        std::fs::read(&path).unwrap(),
-        before,
-        "the file was rewritten anyway"
-    );
+    assert_eq!(std::fs::read(&path).unwrap(), before, "the file was rewritten anyway");
     assert_eq!(read(&path).artist.as_deref(), Some("Metallica"));
 }
 
@@ -329,19 +306,13 @@ fn a_tag_write_never_reaches_the_audio() {
     .unwrap();
 
     let after = std::fs::read(&path).unwrap();
-    assert!(
-        after.ends_with(&audio),
-        "the audio region is not what it was"
-    );
+    assert!(after.ends_with(&audio), "the audio region is not what it was");
     assert_eq!(read(&path).artist.as_deref(), Some("NewArtist"));
 }
 
 /// Whether `needle` occurs anywhere in `path`'s bytes.
 fn contains(path: &Path, needle: &[u8]) -> bool {
-    std::fs::read(path)
-        .unwrap()
-        .windows(needle.len())
-        .any(|w| w == needle)
+    std::fs::read(path).unwrap().windows(needle.len()).any(|w| w == needle)
 }
 
 /// D67's guarantee, for what the generic `Tag` has **no name for**.

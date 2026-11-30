@@ -197,10 +197,7 @@ pub(crate) fn assist_button(ui: &mut egui::Ui, cx: &EditorCx<'_>, target: assist
         .on_hover_text(format!("{} (F3)", target.prompt()))
         .clicked()
     {
-        cx.requests.ask_assist(AssistRequest::Point {
-            card: cx.card,
-            target,
-        });
+        cx.requests.ask_assist(AssistRequest::Point { card: cx.card, target });
     }
 }
 

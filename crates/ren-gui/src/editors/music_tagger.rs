@@ -26,11 +26,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MusicTagger, cx: &EditorCx<'_>) -> bool {
 
     ui.horizontal(|ui| {
         ui.menu_button("✨ Quick Setup", |ui| {
-            ui.label(
-                egui::RichText::new("My filenames look like…")
-                    .strong()
-                    .small(),
-            );
+            ui.label(egui::RichText::new("My filenames look like…").strong().small());
             for style in cx.music_styles {
                 // A style naming something that is not a writable field — say
                 // `<Bitrate>` — cannot be turned into field mappings, so it is
@@ -77,11 +73,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MusicTagger, cx: &EditorCx<'_>) -> bool {
         for (field, slot) in op.boxes() {
             let id = base.with(("tagger", field.label()));
             let dropdown = field == MusicField::Genre;
-            let after = if dropdown {
-                After::Nothing
-            } else {
-                After::TagPicker
-            };
+            let after = if dropdown { After::Nothing } else { After::TagPicker };
             let mut on = slot.is_some();
             // Drawn from the state the row started the frame in; the tick is
             // applied below, once the checkbox that is the row's label has
@@ -94,20 +86,16 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MusicTagger, cx: &EditorCx<'_>) -> bool {
                         // around as boxes are ticked — and with the picker the
                         // live row will have, so the box keeps its width too.
                         row.ui().add_enabled_ui(false, |ui| {
-                            ui.add(
-                                egui::TextEdit::singleline(&mut String::new()).desired_width(width),
-                            );
+                            ui.add(egui::TextEdit::singleline(&mut String::new()).desired_width(width));
                             if !dropdown {
-                                let _ =
-                                    tag_field::menu(ui, &format!("tagger_{}_off", field.label()));
+                                let _ = tag_field::menu(ui, &format!("tagger_{}_off", field.label()));
                             }
                         });
                         false
                     }
                     Some(template) if dropdown => {
                         let mut picked = template.as_str().to_owned();
-                        let own = (!picked.is_empty() && !GENRES.contains(&picked.as_str()))
-                            .then(|| picked.clone());
+                        let own = (!picked.is_empty() && !GENRES.contains(&picked.as_str())).then(|| picked.clone());
                         egui::ComboBox::from_id_salt(id)
                             .selected_text(if picked.is_empty() { "—" } else { &picked })
                             .height(320.0)
@@ -117,12 +105,11 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MusicTagger, cx: &EditorCx<'_>) -> bool {
                                 // the first choice rather than lost to the
                                 // first click.
                                 if let Some(own) = &own {
-                                    ui.selectable_label(true, format!("{own} — keep"))
-                                        .on_hover_text(
-                                            "Not one of the listed genres. Written as it is \
+                                    ui.selectable_label(true, format!("{own} — keep")).on_hover_text(
+                                        "Not one of the listed genres. Written as it is \
                                              to the file's own tag; an ID3v1 tag, which only \
                                              holds the listed ones, leaves it out.",
-                                        );
+                                    );
                                     ui.separator();
                                 }
                                 for genre in GENRES {
@@ -138,14 +125,9 @@ pub fn ui(ui: &mut egui::Ui, op: &mut MusicTagger, cx: &EditorCx<'_>) -> bool {
                             false
                         }
                     }
-                    Some(template) => row.column(|ui| {
-                        tag_field::tag_field(
-                            ui,
-                            &format!("tagger_{}", field.label()),
-                            template,
-                            width,
-                        )
-                    }),
+                    Some(template) => {
+                        row.column(|ui| tag_field::tag_field(ui, &format!("tagger_{}", field.label()), template, width))
+                    }
                 }
             });
             changed |= line.inner;

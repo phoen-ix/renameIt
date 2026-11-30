@@ -116,10 +116,9 @@ impl Demo {
             .expect("a plain local time")
             .timestamp();
         for (i, path) in names.iter().enumerate() {
-            let when: std::time::SystemTime = (base
-                + jiff::SignedDuration::from_mins(i as i64 * 7))
-            .try_into()
-            .expect("a representable time");
+            let when: std::time::SystemTime = (base + jiff::SignedDuration::from_mins(i as i64 * 7))
+                .try_into()
+                .expect("a representable time");
             fs::File::options()
                 .write(true)
                 .open(path)
@@ -154,16 +153,8 @@ const PHOTOS: [&str; 9] = [
 ];
 
 fn holiday() -> Demo {
-    let pictures: Vec<_> = PHOTOS
-        .iter()
-        .copied()
-        .filter(|n| n.ends_with(".jpg"))
-        .collect();
-    let others: Vec<_> = PHOTOS
-        .iter()
-        .copied()
-        .filter(|n| !n.ends_with(".jpg"))
-        .collect();
+    let pictures: Vec<_> = PHOTOS.iter().copied().filter(|n| n.ends_with(".jpg")).collect();
+    let others: Vec<_> = PHOTOS.iter().copied().filter(|n| !n.ends_with(".jpg")).collect();
     Demo::new("Holiday 2026").pictures(&pictures).files(&others)
 }
 
@@ -306,9 +297,7 @@ fn main_row_menu() {
     let demo = holiday();
     let mut harness = light(demo.app());
     tidy_up(&mut harness);
-    harness
-        .get_by_label_contains("harbour_boats.jpg")
-        .click_secondary();
+    harness.get_by_label_contains("harbour_boats.jpg").click_secondary();
     settle(&mut harness);
     harness.get_by_label("Rename…");
     harness.get_by_label("Copy to clipboard");
@@ -424,12 +413,7 @@ fn presets_drawer() {
     tidy_up(&mut harness);
     harness.state_mut().open_presets();
     settle(&mut harness);
-    assert!(
-        harness
-            .query_all_by_label_contains("Add prefix to filename")
-            .count()
-            >= 1
-    );
+    assert!(harness.query_all_by_label_contains("Add prefix to filename").count() >= 1);
     shoot(&mut harness, "presets-drawer");
 }
 
@@ -609,38 +593,22 @@ fn settings_music_styles() {
 
 #[test]
 fn settings_casing_exceptions() {
-    settings_page(
-        "Casing words",
-        "Exception words",
-        "settings-casing-exceptions",
-    );
+    settings_page("Casing words", "Exception words", "settings-casing-exceptions");
 }
 
 #[test]
 fn settings_columns() {
-    settings_page(
-        "Columns & rows",
-        "Shade every other row",
-        "settings-columns",
-    );
+    settings_page("Columns & rows", "Shade every other row", "settings-columns");
 }
 
 #[test]
 fn settings_thumbnails() {
-    settings_page(
-        "Thumbnails",
-        "Draw a border around thumbnails",
-        "settings-thumbnails",
-    );
+    settings_page("Thumbnails", "Draw a border around thumbnails", "settings-thumbnails");
 }
 
 #[test]
 fn settings_default_operation() {
-    settings_page(
-        "Default operation",
-        "New cards start as:",
-        "settings-default-operation",
-    );
+    settings_page("Default operation", "New cards start as:", "settings-default-operation");
 }
 
 #[test]
@@ -650,20 +618,12 @@ fn settings_help() {
 
 #[test]
 fn settings_file_system() {
-    settings_page(
-        "Which files show",
-        "Hidden files and folders",
-        "settings-file-system",
-    );
+    settings_page("Which files show", "Hidden files and folders", "settings-file-system");
 }
 
 #[test]
 fn settings_startup() {
-    settings_page(
-        "When RenameIt starts",
-        "Uncheck Subfolders",
-        "settings-startup",
-    );
+    settings_page("When RenameIt starts", "Uncheck Subfolders", "settings-startup");
 }
 
 #[test]

@@ -83,22 +83,16 @@ pub fn ui(ui: &mut egui::Ui, op: &mut CsvList, dialogs: &dyn FileDialogs) -> boo
         // rule does not reach them.
         changed |= form
             .row("Column with current filename:", After::Nothing, |row| {
-                crate::widgets::number::add(
-                    row.ui(),
-                    egui::DragValue::new(&mut op.old_column).range(1..=99),
-                )
-                .on_hover_text("The first column is 1.")
-                .changed()
+                crate::widgets::number::add(row.ui(), egui::DragValue::new(&mut op.old_column).range(1..=99))
+                    .on_hover_text("The first column is 1.")
+                    .changed()
             })
             .inner;
         changed |= form
             .row("Column with new filename:", After::Nothing, |row| {
-                crate::widgets::number::add(
-                    row.ui(),
-                    egui::DragValue::new(&mut op.new_column).range(1..=99),
-                )
-                .on_hover_text("The first column is 1.")
-                .changed()
+                crate::widgets::number::add(row.ui(), egui::DragValue::new(&mut op.new_column).range(1..=99))
+                    .on_hover_text("The first column is 1.")
+                    .changed()
             })
             .inner;
     });

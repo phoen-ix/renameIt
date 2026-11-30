@@ -37,10 +37,7 @@ struct Fixture {
 /// failed there and only there. Production never hits this — a script builds
 /// its path from `fr.path` at run time, which is a value rather than source.
 fn koto_literal(path: &Path) -> String {
-    path.display()
-        .to_string()
-        .replace('\\', "\\\\")
-        .replace('\'', "\\'")
+    path.display().to_string().replace('\\', "\\\\").replace('\'', "\\'")
 }
 
 impl Fixture {
@@ -103,9 +100,7 @@ fn writes_of(plan: &ren_core::Plan) -> Vec<(PathBuf, Undoability)> {
     plan.ops
         .iter()
         .filter_map(|op| match op {
-            PlannedOp::WriteFile {
-                path, undoability, ..
-            } => Some((path.clone(), *undoability)),
+            PlannedOp::WriteFile { path, undoability, .. } => Some((path.clone(), *undoability)),
             _ => None,
         })
         .collect()
@@ -187,8 +182,7 @@ fn undo_removes_a_file_the_run_created() {
     apply(&plan, ren_platform::host().as_ref(), &fixture.options()).unwrap();
     assert!(target.exists());
 
-    let report =
-        ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap();
+    let report = ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap();
 
     assert_eq!(report.removed_files, std::slice::from_ref(&target));
     assert!(!target.exists(), "undo left the file behind");
@@ -205,11 +199,7 @@ fn overwriting_an_existing_file_is_planned_as_irreversible() {
     let plan = fixture.plan_with(fixture.writer(&target, "#EXTM3U"));
 
     assert_eq!(writes_of(&plan), [(target, Undoability::None)]);
-    assert_eq!(
-        plan.irreversible(),
-        1,
-        "counted where the confirmation reads it"
-    );
+    assert_eq!(plan.irreversible(), 1, "counted where the confirmation reads it");
     assert_eq!(plan.undoability(), Undoability::None);
 }
 
@@ -248,12 +238,7 @@ fn overwriting_with_consent_replaces_it_and_undo_says_it_cannot_help() {
     std::fs::write(&target, "the old playlist").unwrap();
     let plan = fixture.plan_with(fixture.writer(&target, "#EXTM3U"));
 
-    let report = apply(
-        &plan,
-        ren_platform::host().as_ref(),
-        &fixture.allowing_irreversible(),
-    )
-    .unwrap();
+    let report = apply(&plan, ren_platform::host().as_ref(), &fixture.allowing_irreversible()).unwrap();
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "#EXTM3U");
     assert_eq!(report.wrote, [(target.clone(), true)], "replaced");
     assert_eq!(report.reversible, 0, "nothing here can be put back");
@@ -274,12 +259,8 @@ fn overwriting_with_consent_replaces_it_and_undo_says_it_cannot_help() {
     // with nothing to put back must not consume an Undo press, or the batch
     // beneath it moves out of reach — and a run whose only change was replacing
     // a file inherits it without a line of new code.
-    let error =
-        ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap_err();
-    assert!(
-        matches!(error, ren_core::ExecError::NothingToUndo(_)),
-        "{error:?}"
-    );
+    let error = ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap_err();
+    assert!(matches!(error, ren_core::ExecError::NothingToUndo(_)), "{error:?}");
     assert_eq!(
         std::fs::read_to_string(&target).unwrap(),
         "#EXTM3U",
@@ -320,16 +301,10 @@ fn undo_of_a_run_that_also_renamed_leaves_the_overwritten_file_alone() {
         ),
     );
     let plan = fixture.plan_with(op);
-    apply(
-        &plan,
-        ren_platform::host().as_ref(),
-        &fixture.allowing_irreversible(),
-    )
-    .unwrap();
+    apply(&plan, ren_platform::host().as_ref(), &fixture.allowing_irreversible()).unwrap();
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "ours");
 
-    let report =
-        ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap();
+    let report = ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap();
 
     assert_eq!(report.restored.len(), 2, "the renames came back");
     assert!(
@@ -337,10 +312,7 @@ fn undo_of_a_run_that_also_renamed_leaves_the_overwritten_file_alone() {
         "undo deleted a file it did not create: {:?}",
         report.removed_files
     );
-    assert!(
-        target.exists(),
-        "the user's own playlist was deleted by an undo"
-    );
+    assert!(target.exists(), "the user's own playlist was deleted by an undo");
     assert_eq!(
         std::fs::read_to_string(&target).unwrap(),
         "ours",
@@ -363,8 +335,7 @@ fn a_run_that_created_a_file_is_offered_for_undo_where_an_overwrite_is_not() {
     let plan = fixture.plan_with(fixture.writer(&target, "#EXTM3U"));
 
     apply(&plan, ren_platform::host().as_ref(), &fixture.options()).unwrap();
-    let report =
-        ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap();
+    let report = ren_core::undo_last(ren_platform::host().as_ref(), fixture.journal.path()).unwrap();
     assert_eq!(report.removed_files, [target]);
 }
 
@@ -394,10 +365,7 @@ fn a_relative_path_is_refused_with_a_note() {
 #[test]
 fn a_done_that_fails_is_a_note_and_the_renames_still_happen() {
     let fixture = Fixture::new(&["a.txt"]);
-    let op = fixture.script(
-        "Boom",
-        "rename = || fr.filename.to_uppercase()\ndone = || throw 'no'",
-    );
+    let op = fixture.script("Boom", "rename = || fr.filename.to_uppercase()\ndone = || throw 'no'");
 
     let plan = fixture.plan_with(op);
 
@@ -418,11 +386,7 @@ fn a_script_that_writes_nothing_plans_nothing_extra() {
 
     assert!(writes_of(&plan).is_empty());
     assert!(plan.notes.is_empty());
-    assert_eq!(
-        plan.irreversible(),
-        0,
-        "an ordinary rename needs no consent"
-    );
+    assert_eq!(plan.irreversible(), 0, "an ordinary rename needs no consent");
 }
 
 /// `done` runs once per plan, not once per row and not twice.

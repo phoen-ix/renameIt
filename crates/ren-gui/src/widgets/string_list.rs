@@ -101,10 +101,7 @@ impl<'a> StringList<'a> {
                 changed = true;
             }
             if let Some((tooltip, defaults)) = self.defaults
-                && ui
-                    .button("Restore defaults")
-                    .on_hover_text(tooltip)
-                    .clicked()
+                && ui.button("Restore defaults").on_hover_text(tooltip).clicked()
             {
                 *values = defaults;
                 keys.clear();

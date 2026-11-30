@@ -165,10 +165,7 @@ impl ColumnKind {
     /// arrives eight columns wide is a table nobody reads, and because the
     /// thumbnail column costs a decode per visible row.
     fn shown_by_default(self) -> bool {
-        matches!(
-            self,
-            Self::Name | Self::NewName | Self::Size | Self::Modified
-        )
+        matches!(self, Self::Name | Self::NewName | Self::Size | Self::Modified)
     }
 }
 
@@ -275,11 +272,7 @@ mod tests {
                 ColumnKind::Modified
             ]
         );
-        assert_eq!(
-            columns.all().len(),
-            8,
-            "the other four are there to turn on"
-        );
+        assert_eq!(columns.all().len(), 8, "the other four are there to turn on");
     }
 
     /// The New name header is a reorder command (D119), so it has no sort
@@ -329,11 +322,7 @@ mod tests {
     fn columns_reorder_and_stop_at_the_ends() {
         let mut columns = Columns::default();
         columns.move_up(0);
-        assert_eq!(
-            columns.all()[0].kind,
-            ColumnKind::Thumbnail,
-            "already first"
-        );
+        assert_eq!(columns.all()[0].kind, ColumnKind::Thumbnail, "already first");
         columns.move_down(0);
         assert_eq!(columns.all()[0].kind, ColumnKind::Name);
         assert_eq!(columns.all()[1].kind, ColumnKind::Thumbnail);

@@ -78,18 +78,12 @@ impl After<'_> {
             Self::Note(text) => gap + text_width(ui, text, egui::TextStyle::Body),
             Self::Buttons(n) => (gap + icon_width(ui)) * *n as f32,
             Self::TagPicker => gap + button_width(ui, "<tags>"),
-            Self::TagPickerAnd(n) => {
-                gap + button_width(ui, "<tags>") + (gap + icon_width(ui)) * *n as f32
-            }
+            Self::TagPickerAnd(n) => gap + button_width(ui, "<tags>") + (gap + icon_width(ui)) * *n as f32,
             Self::Check(text) => {
-                gap + ui.spacing().icon_width
-                    + ui.spacing().icon_spacing
-                    + text_width(ui, text, egui::TextStyle::Body)
+                gap + ui.spacing().icon_width + ui.spacing().icon_spacing + text_width(ui, text, egui::TextStyle::Body)
             }
             Self::Marker(text) => gap + button_width(ui, text),
-            Self::ButtonsAndMarker(n, text) => {
-                (gap + icon_width(ui)) * *n as f32 + gap + button_width(ui, text)
-            }
+            Self::ButtonsAndMarker(n, text) => (gap + icon_width(ui)) * *n as f32 + gap + button_width(ui, text),
         }
     }
 }
@@ -141,12 +135,7 @@ pub struct FormUi<'a> {
 
 impl FormUi<'_> {
     /// A row whose label is plain text.
-    pub fn row<R>(
-        &mut self,
-        label: &str,
-        after: After<'_>,
-        content: impl FnOnce(&mut Row<'_>) -> R,
-    ) -> Line<R> {
+    pub fn row<R>(&mut self, label: &str, after: After<'_>, content: impl FnOnce(&mut Row<'_>) -> R) -> Line<R> {
         self.build(after, content, |ui| ui.label(label))
     }
 
@@ -173,11 +162,7 @@ impl FormUi<'_> {
     }
 
     /// A row with no label, for a control that continues the row above it.
-    pub fn unlabelled<R>(
-        &mut self,
-        after: After<'_>,
-        content: impl FnOnce(&mut Row<'_>) -> R,
-    ) -> Line<R> {
+    pub fn unlabelled<R>(&mut self, after: After<'_>, content: impl FnOnce(&mut Row<'_>) -> R) -> Line<R> {
         self.build(after, content, |ui| ui.label(""))
     }
 
@@ -202,8 +187,7 @@ impl FormUi<'_> {
     /// carries wins over `weak`, so an error can be reported on the same line.
     pub fn note(&mut self, text: impl Into<egui::RichText>) {
         self.ui.label("");
-        self.ui
-            .add(egui::Label::new(text.into().weak().small()).wrap());
+        self.ui.add(egui::Label::new(text.into().weak().small()).wrap());
         self.ui.end_row();
     }
 
@@ -221,8 +205,7 @@ impl FormUi<'_> {
                 // `available_width` here is the grid's last-column rule: the card
                 // body, less the measured label column and the spacing between
                 // them. Not a literal, which is the whole point.
-                let field =
-                    (ui.available_width() - after.width(ui) - width::GUTTER).max(width::FIELD_MIN);
+                let field = (ui.available_width() - after.width(ui) - width::GUTTER).max(width::FIELD_MIN);
                 // The row's label names every control in the cell that has no
                 // name of its own — a number box has neither text nor a hint,
                 // so without this a screen reader announces "spin button".
@@ -329,14 +312,8 @@ mod tests {
         with_ui(|ui| {
             assert!(After::TagPickerAnd(1).width(ui) > After::TagPicker.width(ui));
             assert!(After::Buttons(2).width(ui) > After::Buttons(1).width(ui));
-            assert!(
-                After::ButtonsAndMarker(1, "\u{2316} find").width(ui)
-                    > After::Marker("\u{2316} find").width(ui)
-            );
-            assert!(
-                After::Note("a much longer note than the other one").width(ui)
-                    > After::Note("x").width(ui)
-            );
+            assert!(After::ButtonsAndMarker(1, "\u{2316} find").width(ui) > After::Marker("\u{2316} find").width(ui));
+            assert!(After::Note("a much longer note than the other one").width(ui) > After::Note("x").width(ui));
         });
     }
 }

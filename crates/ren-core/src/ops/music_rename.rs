@@ -16,11 +16,7 @@ use crate::run::AskSpec;
 use crate::template::{Tag, TagNeeds, TextTemplate};
 
 /// The three styles the card offers, shipped as our own data (D6).
-pub const SHIPPED_STYLES: [&str; 3] = [
-    "<Artist> - <Title>",
-    "<Track>. <Title>",
-    "<Track>. <Artist> - <Title>",
-];
+pub const SHIPPED_STYLES: [&str; 3] = ["<Artist> - <Title>", "<Track>. <Title>", "<Track>. <Artist> - <Title>"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -39,9 +35,7 @@ impl Default for MusicRename {
 
 impl MusicRename {
     pub fn new(style: impl Into<TextTemplate>) -> Self {
-        Self {
-            style: style.into(),
-        }
+        Self { style: style.into() }
     }
 }
 
@@ -96,10 +90,7 @@ impl NameTransform for MusicRename {
             return Ok(Cow::Borrowed(subject));
         }
 
-        let rendered = self
-            .style
-            .render(cx)
-            .map_err(|e| OpError::new("Music Rename", e))?;
+        let rendered = self.style.render(cx).map_err(|e| OpError::new("Music Rename", e))?;
 
         // P33: an unanswered `<Ask>` is not empty text.
         if rendered.awaiting_input {
@@ -183,10 +174,7 @@ mod tests {
         assert_eq!(
             rename(
                 SHIPPED_STYLES[0],
-                &[(
-                    "track.mp3",
-                    Mp3::tagged("Metallica", "Nothing Else Matters")
-                )]
+                &[("track.mp3", Mp3::tagged("Metallica", "Nothing Else Matters"))]
             ),
             ["Metallica - Nothing Else Matters.mp3"]
         );
@@ -196,10 +184,7 @@ mod tests {
     #[test]
     fn the_other_predefined_styles_number_the_tracks() {
         let file = ("t.mp3", Mp3::tagged("Metallica", "One").frame("TRCK", "4"));
-        assert_eq!(
-            rename(SHIPPED_STYLES[1], std::slice::from_ref(&file)),
-            ["04. One.mp3"]
-        );
+        assert_eq!(rename(SHIPPED_STYLES[1], std::slice::from_ref(&file)), ["04. One.mp3"]);
         assert_eq!(
             rename(SHIPPED_STYLES[2], std::slice::from_ref(&file)),
             ["04. Metallica - One.mp3"]
@@ -216,10 +201,7 @@ mod tests {
     /// Extension clear.
     #[test]
     fn the_extension_survives_because_it_is_not_in_scope() {
-        assert_eq!(
-            OpKind::MusicRename(MusicRename::default()).default_scope(),
-            Scope::Name
-        );
+        assert_eq!(OpKind::MusicRename(MusicRename::default()).default_scope(), Scope::Name);
         assert_eq!(
             rename(SHIPPED_STYLES[0], &[("t.mp3", Mp3::tagged("A", "B"))]),
             ["A - B.mp3"]
@@ -248,10 +230,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            rename(
-                SHIPPED_STYLES[0],
-                &[("a.mp3", untagged()), ("b.mp3", untagged())]
-            ),
+            rename(SHIPPED_STYLES[0], &[("a.mp3", untagged()), ("b.mp3", untagged())]),
             ["a.mp3", "b.mp3"],
             "two untagged files must not both become ' - .mp3'"
         );
@@ -280,10 +259,7 @@ mod tests {
         );
         // A tagged file under the same style still renames.
         assert_eq!(
-            rename(
-                "<Counter>. <Artist> - <Title>",
-                &[("a.mp3", Mp3::tagged("A", "B"))]
-            ),
+            rename("<Counter>. <Artist> - <Title>", &[("a.mp3", Mp3::tagged("A", "B"))]),
             ["1. A - B.mp3"]
         );
     }
@@ -297,10 +273,7 @@ mod tests {
             audio: true,
             ..Default::default()
         };
-        assert_eq!(
-            rename(SHIPPED_STYLES[0], &[("t.mp3", partial())]),
-            ["Metallica - .mp3"]
-        );
+        assert_eq!(rename(SHIPPED_STYLES[0], &[("t.mp3", partial())]), ["Metallica - .mp3"]);
 
         let strict = RunSettings {
             require_all_tags: true,
@@ -318,10 +291,7 @@ mod tests {
     #[test]
     fn an_empty_pattern_leaves_the_name_alone() {
         assert_eq!(rename("", &[("t.mp3", Mp3::tagged("A", "B"))]), ["t.mp3"]);
-        assert_eq!(
-            MusicRename::new("").summary(),
-            "Music Rename (no pattern yet)"
-        );
+        assert_eq!(MusicRename::new("").summary(), "Music Rename (no pattern yet)");
     }
 
     /// The style is an ordinary template, so everything else in the engine is

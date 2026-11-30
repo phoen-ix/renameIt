@@ -475,11 +475,8 @@ pub fn text_with_history(
         .changed();
     if !history.is_empty() {
         let mut picked = None;
-        let history_button = crate::widgets::icons::icon_button(
-            ui,
-            crate::widgets::icons::Icon::Chevron,
-            "Recent values",
-        );
+        let history_button =
+            crate::widgets::icons::icon_button(ui, crate::widgets::icons::Icon::Chevron, "Recent values");
         egui::Popup::menu(&history_button).show(|ui| {
             for previous in history {
                 if ui.button(previous).clicked() {
@@ -500,13 +497,7 @@ pub fn text_with_history(
 /// The same again, without the `<tags>` button — for a field that sits in a
 /// row of a table, where one menu button per row would not fit. The field still
 /// takes tags and still names a bad one; only the picker is gone.
-pub fn tag_text_edit(
-    ui: &mut egui::Ui,
-    id: &str,
-    field: &mut TextTemplate,
-    width: f32,
-    hint: &str,
-) -> bool {
+pub fn tag_text_edit(ui: &mut egui::Ui, id: &str, field: &mut TextTemplate, width: f32, hint: &str) -> bool {
     edit(ui, id, field, width, hint, false, &[])
 }
 
@@ -544,11 +535,8 @@ fn edit(
         // `<tags>` menu beside it is for.
         if !history.is_empty() {
             let mut picked = None;
-            let history_button = crate::widgets::icons::icon_button(
-                ui,
-                crate::widgets::icons::Icon::Chevron,
-                "Recent values",
-            );
+            let history_button =
+                crate::widgets::icons::icon_button(ui, crate::widgets::icons::Icon::Chevron, "Recent values");
             egui::Popup::menu(&history_button).show(|ui| {
                 for previous in history {
                     if ui.button(previous).clicked() {

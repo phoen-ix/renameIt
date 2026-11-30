@@ -137,9 +137,7 @@ impl ScriptStore {
             .map(|entry| entry.path())
             .find(|path| {
                 path.file_stem() == Some(std::ffi::OsStr::new(name))
-                    && path
-                        .extension()
-                        .is_some_and(|ext| ext.eq_ignore_ascii_case("koto"))
+                    && path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("koto"))
             })
             .unwrap_or(exact)
     }
@@ -199,10 +197,7 @@ pub const DEFAULTS: &[(&str, &str)] = &[
         "Safe Characters",
         include_str!("../../data/scripts/Safe Characters.koto"),
     ),
-    (
-        "Swap Around",
-        include_str!("../../data/scripts/Swap Around.koto"),
-    ),
+    ("Swap Around", include_str!("../../data/scripts/Swap Around.koto")),
     (
         "Unique Random Number",
         include_str!("../../data/scripts/Unique Random Number.koto"),
@@ -219,12 +214,8 @@ pub const DEFAULTS: &[(&str, &str)] = &[
 ///
 /// Keyed on length and mtime as well as path, so saving the script in an editor
 /// picks the change up while typing in an unrelated box does not.
-type Cache = std::sync::Mutex<
-    std::collections::HashMap<
-        CacheKey,
-        std::sync::Arc<Result<super::Compiled, super::ScriptError>>,
-    >,
->;
+type Cache =
+    std::sync::Mutex<std::collections::HashMap<CacheKey, std::sync::Arc<Result<super::Compiled, super::ScriptError>>>>;
 static COMPILED: std::sync::OnceLock<Cache> = std::sync::OnceLock::new();
 
 /// Bounded for the reason the regex and CSV caches are: a user typing into a
@@ -340,16 +331,8 @@ mod tests {
     #[test]
     fn it_lists_scripts_with_their_descriptions_in_order() {
         let dir = TempDir::new().unwrap();
-        write(
-            dir.path(),
-            "Swap Around.koto",
-            "# description: swaps\nrename = || ''",
-        );
-        write(
-            dir.path(),
-            "Insert Space.koto",
-            "# description: spaces\nrename = || ''",
-        );
+        write(dir.path(), "Swap Around.koto", "# description: swaps\nrename = || ''");
+        write(dir.path(), "Insert Space.koto", "# description: spaces\nrename = || ''");
         write(dir.path(), "notes.txt", "not a script");
 
         let (scripts, legacy) = ScriptStore::new(dir.path()).list();
@@ -367,11 +350,7 @@ mod tests {
     #[test]
     fn a_script_that_does_not_compile_is_still_listed() {
         let dir = TempDir::new().unwrap();
-        write(
-            dir.path(),
-            "Broken.koto",
-            "# description: broken\nrename = |||( <<",
-        );
+        write(dir.path(), "Broken.koto", "# description: broken\nrename = |||( <<");
         let (scripts, _) = ScriptStore::new(dir.path()).list();
         assert_eq!(scripts.len(), 1);
         assert_eq!(scripts[0].header.description, "broken");
@@ -412,9 +391,7 @@ mod tests {
 
         assert_eq!(store.seed_defaults().unwrap(), 0, "nothing was missing");
         assert!(
-            std::fs::read_to_string(&edited)
-                .unwrap()
-                .contains("mine now"),
+            std::fs::read_to_string(&edited).unwrap().contains("mine now"),
             "an upgrade overwrote a script the user had edited"
         );
     }
@@ -425,8 +402,8 @@ mod tests {
     fn the_embedded_scripts_match_the_files_on_disk() {
         let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/scripts");
         for (name, embedded) in DEFAULTS {
-            let on_disk = std::fs::read_to_string(repo.join(format!("{name}.koto")))
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let on_disk =
+                std::fs::read_to_string(repo.join(format!("{name}.koto"))).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(*embedded, on_disk, "{name} differs from the shipped file");
         }
     }
@@ -463,10 +440,7 @@ mod tests {
         assert_eq!(scripts.len(), 1);
         assert_eq!(scripts[0].name, "Tidy");
         forget_all();
-        assert!(
-            load(&store.path_of("Tidy")).is_ok(),
-            "listed, but not loadable"
-        );
+        assert!(load(&store.path_of("Tidy")).is_ok(), "listed, but not loadable");
     }
 
     /// A script that could not be read is asked again next time, for the

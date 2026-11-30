@@ -499,23 +499,18 @@ impl Journal {
             version: version_for(&record),
             record,
         };
-        let mut buf =
-            serde_json::to_vec(&line).map_err(|source| ExecError::JournalNotWritable {
-                path: self.path.clone(),
-                source,
-            })?;
+        let mut buf = serde_json::to_vec(&line).map_err(|source| ExecError::JournalNotWritable {
+            path: self.path.clone(),
+            source,
+        })?;
         buf.push(b'\n');
-        self.file
-            .write_all(&buf)
-            .map_err(|e| ExecError::io(&self.path, e))?;
+        self.file.write_all(&buf).map_err(|e| ExecError::io(&self.path, e))?;
         Ok(n)
     }
 
     /// Makes everything appended so far durable.
     pub fn sync(&mut self) -> Result<(), ExecError> {
-        self.file
-            .sync_data()
-            .map_err(|e| ExecError::io(&self.path, e))
+        self.file.sync_data().map_err(|e| ExecError::io(&self.path, e))
     }
 
     /// Every record in the journal at `path`.
@@ -651,22 +646,13 @@ impl Journal {
     /// tail [`Self::read`] drops into a terminated line it must call corrupt,
     /// for good. A fragment that parses is a whole record missing its
     /// newline, and gets one; anything else is cut off.
-    pub(crate) fn stamp(
-        file: &mut File,
-        path: &Path,
-        txn: &str,
-        n: u64,
-        record: Record,
-    ) -> Result<(), ExecError> {
+    pub(crate) fn stamp(file: &mut File, path: &Path, txn: &str, n: u64, record: Record) -> Result<(), ExecError> {
         let io = |e| ExecError::io(path, e);
         let mut bytes = Vec::new();
         file.seek(SeekFrom::Start(0))
             .and_then(|_| file.read_to_end(&mut bytes))
             .map_err(io)?;
-        let clean = bytes
-            .iter()
-            .rposition(|&b| b == b'\n')
-            .map_or(0, |at| at + 1);
+        let clean = bytes.iter().rposition(|&b| b == b'\n').map_or(0, |at| at + 1);
         let tail = trim_padding(&bytes[clean..]);
         let mut buf = Vec::new();
         if !tail.is_empty() && serde_json::from_slice::<Line>(tail).is_ok() {
@@ -727,17 +713,15 @@ impl Journal {
         let reversible: std::collections::HashSet<u64> = lines
             .iter()
             .filter_map(|l| match l.record {
-                Record::PlanRename { seq, .. }
-                | Record::PlanCreateDir { seq, .. }
-                | Record::PlanAct { seq, .. } => Some(seq),
+                Record::PlanRename { seq, .. } | Record::PlanCreateDir { seq, .. } | Record::PlanAct { seq, .. } => {
+                    Some(seq)
+                }
                 // Only the ones that created a file. An overwrite kept no
                 // before-image, so it is as unreversible as `PlanIrreversible`
                 // — and offering Undo for a run that only overwrote something
                 // would spend the press restoring nothing.
                 Record::PlanWriteFile {
-                    seq,
-                    replaced: false,
-                    ..
+                    seq, replaced: false, ..
                 } => Some(seq),
                 _ => None,
             })
@@ -775,9 +759,7 @@ impl Journal {
             if !lines.iter().all(Line::understood) {
                 continue;
             }
-            let undone = lines
-                .iter()
-                .any(|l| matches!(l.record, Record::Undone { .. }));
+            let undone = lines.iter().any(|l| matches!(l.record, Record::Undone { .. }));
             if !undone && Self::has_reversible_work(&lines) {
                 return Ok(Some(path));
             }
@@ -886,10 +868,7 @@ mod tests {
         let second_txn = second.txn().to_owned();
         drop(second);
 
-        assert_eq!(
-            Journal::latest_undoable(dir.path()).unwrap(),
-            Some(second_path.clone())
-        );
+        assert_eq!(Journal::latest_undoable(dir.path()).unwrap(), Some(second_path.clone()));
 
         Journal::append_to(
             &second_path,
@@ -901,10 +880,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(
-            Journal::latest_undoable(dir.path()).unwrap(),
-            Some(first_path.clone())
-        );
+        assert_eq!(Journal::latest_undoable(dir.path()).unwrap(), Some(first_path.clone()));
 
         Journal::append_to(
             &first_path,
@@ -936,12 +912,7 @@ mod tests {
             })
             .unwrap();
         first.write(Record::Completed { seq: 0 }).unwrap();
-        first
-            .write(Record::Commit {
-                renamed: 1,
-                failed: 0,
-            })
-            .unwrap();
+        first.write(Record::Commit { renamed: 1, failed: 0 }).unwrap();
         let first_path = first.path().to_path_buf();
         drop(first);
 
@@ -964,23 +935,16 @@ mod tests {
         // Once the run is over it is the newest batch, and the one offered.
         let live_path = live.path().to_path_buf();
         drop(live);
-        assert_eq!(
-            Journal::latest_undoable(dir.path()).unwrap(),
-            Some(live_path)
-        );
-        assert_ne!(
-            Journal::latest_undoable(dir.path()).unwrap(),
-            Some(first_path)
-        );
+        assert_eq!(Journal::latest_undoable(dir.path()).unwrap(), Some(live_path));
+        assert_ne!(Journal::latest_undoable(dir.path()).unwrap(), Some(first_path));
     }
 
     /// Every journal M1–M4 wrote lacks a `v` field entirely.
     #[test]
     fn a_journal_written_before_versioning_still_reads_as_version_one() {
-        let line: Line = serde_json::from_str(
-            r#"{"txn":"t","n":3,"kind":"plan_rename","seq":7,"from":"/a","to":"/b"}"#,
-        )
-        .expect("an M4-shaped line must still parse");
+        let line: Line =
+            serde_json::from_str(r#"{"txn":"t","n":3,"kind":"plan_rename","seq":7,"from":"/a","to":"/b"}"#)
+                .expect("an M4-shaped line must still parse");
         assert_eq!(line.version, 1);
         assert!(line.understood());
         assert_eq!(
@@ -1018,10 +982,7 @@ mod tests {
         assert_eq!(lines[0].version, UTF8_PATH_VERSION, "a record with no path");
         assert_eq!(lines[1].version, UTF8_PATH_VERSION, "UTF-8 paths");
         let raw = std::fs::read_to_string(&path).unwrap();
-        assert!(
-            raw.contains(&format!(r#""v":{UTF8_PATH_VERSION}"#)),
-            "{raw}"
-        );
+        assert!(raw.contains(&format!(r#""v":{UTF8_PATH_VERSION}"#)), "{raw}");
     }
 
     /// The other half: a path that cannot be a string forces version 6, and
@@ -1097,10 +1058,7 @@ mod tests {
         // ...but it is never offered for undo, because undo would refuse it.
         assert_eq!(Journal::latest_undoable(dir.path()).unwrap(), None);
         let err = Journal::check_understood(&path, &lines).expect_err("refused");
-        assert!(
-            matches!(err, ExecError::JournalNotUnderstood { .. }),
-            "{err:?}"
-        );
+        assert!(matches!(err, ExecError::JournalNotUnderstood { .. }), "{err:?}");
     }
 
     /// A *known* kind with the wrong shape is corruption, not a newer build,
@@ -1111,10 +1069,7 @@ mod tests {
         let path = dir.path().join("00000000001-000000-1.jsonl");
         std::fs::write(&path, "{\"txn\":\"t\",\"n\":0,\"kind\":\n").unwrap();
         let err = Journal::read(&path).expect_err("truncated JSON is corrupt");
-        assert!(
-            matches!(err, ExecError::CorruptJournal { line: 1, .. }),
-            "{err:?}"
-        );
+        assert!(matches!(err, ExecError::CorruptJournal { line: 1, .. }), "{err:?}");
     }
 
     #[test]
@@ -1148,10 +1103,7 @@ mod tests {
             r#"{"txn":"t","n":0,"v":5,"kind":"plan_rename","seq":0,"from":"/a","to":"/b"}"#,
             "\n"
         );
-        for tail in [
-            &br#"{"txn":"t","n":1,"v":5,"kind":"compl"#[..],
-            &b"\0\0\0\0\0\0"[..],
-        ] {
+        for tail in [&br#"{"txn":"t","n":1,"v":5,"kind":"compl"#[..], &b"\0\0\0\0\0\0"[..]] {
             let path = dir.path().join("00000000001-000000-1.jsonl");
             let mut bytes = first.as_bytes().to_vec();
             bytes.extend_from_slice(tail);
@@ -1273,10 +1225,7 @@ mod tests {
 
         let lines = Journal::read(&path).expect("a v2 journal still parses");
         assert_eq!(lines.len(), 3);
-        assert!(
-            lines.iter().all(Line::understood),
-            "and is still actionable"
-        );
+        assert!(lines.iter().all(Line::understood), "and is still actionable");
         assert!(Journal::check_understood(&path, &lines).is_ok());
         assert_eq!(
             Journal::latest_undoable(dir.path()).unwrap(),
@@ -1295,12 +1244,7 @@ mod tests {
                 items: 0,
             })
             .unwrap();
-        journal
-            .write(Record::Commit {
-                renamed: 0,
-                failed: 0,
-            })
-            .unwrap();
+        journal.write(Record::Commit { renamed: 0, failed: 0 }).unwrap();
         drop(journal);
         assert_eq!(Journal::latest_undoable(dir.path()).unwrap(), None);
     }

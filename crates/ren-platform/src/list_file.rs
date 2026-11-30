@@ -51,9 +51,7 @@ pub fn lines(bytes: &[u8]) -> Vec<OsString> {
 }
 
 fn text_lines(text: &str) -> Vec<OsString> {
-    text.lines()
-        .map(|line| OsString::from(line.trim()))
-        .collect()
+    text.lines().map(|line| OsString::from(line.trim())).collect()
 }
 
 /// A lone surrogate — possible in a Windows name, never in a well-formed
@@ -61,12 +59,7 @@ fn text_lines(text: &str) -> Vec<OsString> {
 /// the caller names it, which is louder than failing the whole list.
 fn utf16_lines(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Vec<OsString> {
     // An odd trailing byte is dropped, as `chunks_exact` did.
-    let units: Vec<u16> = bytes
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|&pair| unit(pair))
-        .collect();
+    let units: Vec<u16> = bytes.as_chunks::<2>().0.iter().map(|&pair| unit(pair)).collect();
     text_lines(&String::from_utf16_lossy(&units))
 }
 
@@ -91,15 +84,13 @@ fn legacy_lines(bytes: &[u8]) -> Vec<OsString> {
     };
     // SAFETY: a null output buffer with a zero length asks for the size only;
     // `bytes` is valid for `len` bytes.
-    let wanted =
-        unsafe { MultiByteToWideChar(CP_ACP, 0, bytes.as_ptr(), len, std::ptr::null_mut(), 0) };
+    let wanted = unsafe { MultiByteToWideChar(CP_ACP, 0, bytes.as_ptr(), len, std::ptr::null_mut(), 0) };
     let Ok(size) = usize::try_from(wanted) else {
         return text_lines(&String::from_utf8_lossy(bytes));
     };
     let mut wide = vec![0u16; size];
     // SAFETY: `wide` has room for exactly the `wanted` units just reported.
-    let written =
-        unsafe { MultiByteToWideChar(CP_ACP, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), wanted) };
+    let written = unsafe { MultiByteToWideChar(CP_ACP, 0, bytes.as_ptr(), len, wide.as_mut_ptr(), wanted) };
     wide.truncate(usize::try_from(written).unwrap_or(0));
     text_lines(&String::from_utf16_lossy(&wide))
 }
@@ -109,18 +100,12 @@ mod tests {
     use super::*;
 
     fn strings(lines: Vec<OsString>) -> Vec<String> {
-        lines
-            .into_iter()
-            .map(|line| line.into_string().unwrap())
-            .collect()
+        lines.into_iter().map(|line| line.into_string().unwrap()).collect()
     }
 
     #[test]
     fn utf8_with_or_without_a_mark_reads_as_itself() {
-        assert_eq!(
-            strings(lines(b"/a/x.txt\r\n  /a/y.txt \n")),
-            ["/a/x.txt", "/a/y.txt"]
-        );
+        assert_eq!(strings(lines(b"/a/x.txt\r\n  /a/y.txt \n")), ["/a/x.txt", "/a/y.txt"]);
         assert_eq!(
             strings(lines("\u{feff}/a/caf\u{e9}.txt\n".as_bytes())),
             ["/a/caf\u{e9}.txt"],
@@ -146,10 +131,7 @@ mod tests {
     /// `cmd /U` writes UTF-16LE with no mark; a NUL byte gives it away.
     #[test]
     fn utf16_without_a_mark_is_recognised_by_its_zeros() {
-        let bytes: Vec<u8> = "C:\\a\\x.jpg\r\n"
-            .encode_utf16()
-            .flat_map(u16::to_le_bytes)
-            .collect();
+        let bytes: Vec<u8> = "C:\\a\\x.jpg\r\n".encode_utf16().flat_map(u16::to_le_bytes).collect();
         assert_eq!(strings(lines(&bytes)), ["C:\\a\\x.jpg"]);
     }
 

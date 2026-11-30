@@ -112,11 +112,7 @@ impl fmt::Display for ConflictKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::DuplicateTarget { others } => {
-                write!(
-                    f,
-                    "same target as {}",
-                    crate::plural(others.len(), "other item")
-                )
+                write!(f, "same target as {}", crate::plural(others.len(), "other item"))
             }
             Self::TargetExists => write!(f, "a file with that name already exists"),
             Self::BlockedByFile { path } => write!(
@@ -136,16 +132,10 @@ impl fmt::Display for ConflictKind {
                 "{} is a folder this run renames, so nothing can move into it in the same run",
                 path.display()
             ),
-            Self::UnresolvedCycle => write!(
-                f,
-                "part of a rename cycle, and no free temporary name was available"
-            ),
+            Self::UnresolvedCycle => write!(f, "part of a rename cycle, and no free temporary name was available"),
             // Word for word `PlatformError::CapabilityUnsupported`, so the
             // message reads identically wherever the user meets it.
-            Self::Unsupported {
-                capability,
-                platform,
-            } => write!(f, "{capability} is not supported on {platform}"),
+            Self::Unsupported { capability, platform } => write!(f, "{capability} is not supported on {platform}"),
             Self::TagsThroughLink => write!(
                 f,
                 "this is a symbolic link: its tags are in the file it points to, \
@@ -396,10 +386,7 @@ impl Plan {
             .iter()
             .filter(|item| item.actions.iter().any(|a| !a.undoability.is_reversible()))
             .count()
-            + self
-                .write_undoability()
-                .filter(|u| !u.is_reversible())
-                .count()
+            + self.write_undoability().filter(|u| !u.is_reversible()).count()
     }
 
     /// Run-level writes this plan carries (M7), by whether they can be undone.
@@ -473,10 +460,7 @@ pub fn plan(entries: &[FileEntry], pipeline: &Pipeline, platform: &dyn Platform)
     // folders here can only include one belonging to a row that is about to
     // become a conflict, in a plan nothing will run.
     let wanted = wanted_directories(&items, platform, &mut disk);
-    let wanted_keys: HashMap<&str, &Path> = wanted
-        .iter()
-        .map(|(dir, key)| (key.as_str(), dir.as_path()))
-        .collect();
+    let wanted_keys: HashMap<&str, &Path> = wanted.iter().map(|(dir, key)| (key.as_str(), dir.as_path())).collect();
     // Before `order_renames` for the other half of that reason too: a row this
     // turns into a conflict must not still have a rename op built for it. The
     // plan would be unexecutable either way, but a plan whose ops describe a
@@ -648,22 +632,18 @@ fn plan_item(
 /// nothing, and the setter lets it through.
 fn link_conflict(actions: &[PlannedAction], platform: &dyn Platform) -> Option<ConflictKind> {
     use ren_platform::Capability;
-    if actions.iter().any(|a| {
-        matches!(
-            a.effect,
-            Effect::WriteTags { .. } | Effect::RemoveTags { .. }
-        )
-    }) {
+    if actions
+        .iter()
+        .any(|a| matches!(a.effect, Effect::WriteTags { .. } | Effect::RemoveTags { .. }))
+    {
         return Some(ConflictKind::TagsThroughLink);
     }
     let sets_read_only = actions
         .iter()
         .any(|a| matches!(&a.effect, Effect::Attributes(change) if change.read_only == Some(true)));
-    (sets_read_only && !platform.supports(Capability::LinkReadOnly)).then(|| {
-        ConflictKind::Unsupported {
-            capability: Capability::LinkReadOnly,
-            platform: platform.name(),
-        }
+    (sets_read_only && !platform.supports(Capability::LinkReadOnly)).then(|| ConflictKind::Unsupported {
+        capability: Capability::LinkReadOnly,
+        platform: platform.name(),
     })
 }
 
@@ -772,12 +752,8 @@ impl<'a> WriteCheck<'a> {
         Self {
             platform,
             folders,
-            moving: changed()
-                .map(|i| (keys.source[i.index].as_str(), i))
-                .collect(),
-            claimed: changed()
-                .map(|i| (keys.target[i.index].as_str(), i))
-                .collect(),
+            moving: changed().map(|i| (keys.source[i.index].as_str(), i)).collect(),
+            claimed: changed().map(|i| (keys.target[i.index].as_str(), i)).collect(),
             wanted,
             landings,
             planned: HashSet::new(),
@@ -827,9 +803,7 @@ impl<'a> WriteCheck<'a> {
             // folder whose name is not text carries U+FFFD (D159), and the
             // path built from it names a folder that does not exist.
             return if path.to_string_lossy().contains('\u{FFFD}') {
-                blocked(
-                    "is in a folder whose name is not valid Unicode, so a script cannot name it",
-                )
+                blocked("is in a folder whose name is not valid Unicode, so a script cannot name it")
             } else {
                 blocked("is outside the folders this run lists")
             };
@@ -837,10 +811,7 @@ impl<'a> WriteCheck<'a> {
 
         let key = path_key(&path, rules);
         if let Some(item) = self.claimed.get(key.as_str()) {
-            return blocked(&format!(
-                "is the new name this run gives {}",
-                item.source.display()
-            ));
+            return blocked(&format!("is the new name this run gives {}", item.source.display()));
         }
         if self.moving.contains_key(key.as_str()) {
             return blocked("is a file this run renames");
@@ -856,10 +827,7 @@ impl<'a> WriteCheck<'a> {
         };
 
         let landing = self.landing(path.clone(), rules);
-        if !self
-            .planned
-            .insert(path_key(&normalize_lexically(&landing), rules))
-        {
+        if !self.planned.insert(path_key(&normalize_lexically(&landing), rules)) {
             return blocked("is written twice by this run");
         }
         Ok(PlannedOp::WriteFile {
@@ -1042,11 +1010,7 @@ impl DiskProbe {
 /// Found by the M4 property tests: a file called `(` renamed to `(/(` asks the
 /// executor to create a directory where a file already is, which fails halfway
 /// through the batch. Checking here turns it into a blocked run with a reason.
-fn detect_blocked_subfolders(
-    items: &mut [PlanItem],
-    platform: &dyn Platform,
-    disk: &mut DiskProbe,
-) {
+fn detect_blocked_subfolders(items: &mut [PlanItem], platform: &dyn Platform, disk: &mut DiskProbe) {
     for item in items.iter_mut().filter(|i| i.state.is_changed()) {
         // A rename that stays in its folder — every row without `<\>`, which
         // is nearly every row — has no subfolder to check and cannot be moving
@@ -1066,9 +1030,7 @@ fn detect_blocked_subfolders(
         let mut blocked = false;
         while at != source_dir {
             if disk.at(at) == Occupant::Other {
-                item.state = RowState::Conflict(ConflictKind::BlockedByFile {
-                    path: at.to_path_buf(),
-                });
+                item.state = RowState::Conflict(ConflictKind::BlockedByFile { path: at.to_path_buf() });
                 blocked = true;
                 break;
             }
@@ -1099,11 +1061,7 @@ fn detect_blocked_subfolders(
 
 /// Whether a moving row's produced name starts with the row's own name.
 fn first_component_is_own_name(item: &PlanItem, rules: &ren_platform::NamingRules) -> bool {
-    let first = item
-        .new_name
-        .split(SUBFOLDER_SEPARATOR)
-        .next()
-        .unwrap_or_default();
+    let first = item.new_name.split(SUBFOLDER_SEPARATOR).next().unwrap_or_default();
     match item.source.file_name().and_then(|name| name.to_str()) {
         Some(own) => rules.fold(first) == rules.fold(own),
         None => false,
@@ -1173,11 +1131,7 @@ fn directory_creations(wanted: &[(PathBuf, String)]) -> Vec<PlannedOp> {
 /// fail with "already exists" and stop the run before a file was sorted. The
 /// first spelling is created, and the row that asked for the other lands in
 /// it — which is what that volume does with the name anyway.
-fn wanted_directories(
-    items: &[PlanItem],
-    platform: &dyn Platform,
-    disk: &mut DiskProbe,
-) -> Vec<(PathBuf, String)> {
+fn wanted_directories(items: &[PlanItem], platform: &dyn Platform, disk: &mut DiskProbe) -> Vec<(PathBuf, String)> {
     let mut wanted: Vec<(PathBuf, String)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
@@ -1225,11 +1179,7 @@ fn wanted_directories(
 ///
 /// Folded with the same rules the target keys use, so `SUB` and `sub` collide
 /// on Windows and do not on ext4.
-fn detect_targets_needed_as_folders(
-    keys: &Keys,
-    wanted: &HashMap<&str, &Path>,
-    items: &mut [PlanItem],
-) {
+fn detect_targets_needed_as_folders(keys: &Keys, wanted: &HashMap<&str, &Path>, items: &mut [PlanItem]) {
     // No `<\>` anywhere in the run means nothing to create and nothing to
     // check, which is the overwhelmingly common case.
     if wanted.is_empty() {
@@ -1406,11 +1356,7 @@ fn order_renames(
     wanted: &HashMap<&str, &Path>,
     items: &mut [PlanItem],
 ) -> Vec<PlannedOp> {
-    let movers: Vec<usize> = items
-        .iter()
-        .filter(|i| i.state.is_changed())
-        .map(|i| i.index)
-        .collect();
+    let movers: Vec<usize> = items.iter().filter(|i| i.state.is_changed()).map(|i| i.index).collect();
     if movers.is_empty() {
         return Vec::new();
     }
@@ -1420,10 +1366,7 @@ fn order_renames(
     // hashing was a third of this function's time at ten thousand rows; a
     // `Vec` the size of the listing answers the same questions by offset.
     let n = items.len();
-    let source_of: HashMap<&str, usize> = movers
-        .iter()
-        .map(|&i| (keys.source[i].as_str(), i))
-        .collect();
+    let source_of: HashMap<&str, usize> = movers.iter().map(|&i| (keys.source[i].as_str(), i)).collect();
 
     // successors[y] = renames that may only run once y has moved away.
     let mut successors: Vec<Vec<usize>> = vec![Vec::new(); n];
@@ -1451,10 +1394,7 @@ fn order_renames(
     // folder is listed at all: the walk hashes every ancestor of every mover,
     // and with no folder in the listing there is nothing for it to find.
     if any_dir {
-        let mover_at: HashMap<&Path, usize> = movers
-            .iter()
-            .map(|&i| (items[i].source.as_path(), i))
-            .collect();
+        let mover_at: HashMap<&Path, usize> = movers.iter().map(|&i| (items[i].source.as_path(), i)).collect();
         for &x in &movers {
             let mut above = items[x].source.parent();
             while let Some(dir) = above {
@@ -1503,11 +1443,7 @@ fn order_renames(
     // order is part of what two runs over one tree have to agree on.
     let depths: Vec<usize> = items.iter().map(|i| depth(&i.source)).collect();
 
-    let mut ready: Vec<usize> = movers
-        .iter()
-        .copied()
-        .filter(|&i| in_degree[i] == 0)
-        .collect();
+    let mut ready: Vec<usize> = movers.iter().copied().filter(|&i| in_degree[i] == 0).collect();
     ready.sort_unstable_by_key(|&i| (depths[i], std::cmp::Reverse(i)));
     // Pop deepest first, and the lowest index among equals, so plans are stable.
 
@@ -1607,9 +1543,7 @@ fn order_renames(
         let at = ops
             .iter()
             .position(|op| match op {
-                PlannedOp::Rename { from: ancestor, .. } => {
-                    from != ancestor && from.starts_with(ancestor)
-                }
+                PlannedOp::Rename { from: ancestor, .. } => from != ancestor && from.starts_with(ancestor),
                 _ => false,
             })
             .unwrap_or(ops.len());
@@ -1685,13 +1619,7 @@ fn resolve_targets_under_renamed_ancestors(items: &mut [PlanItem]) {
 /// Skipping successors that are already done matters once cycles are in play:
 /// in `a`↔`b`, staging `a` releases `b`, and then `b` moving would try to
 /// release `a` a second time.
-fn release(
-    successors: &[Vec<usize>],
-    in_degree: &mut [usize],
-    ready: &mut Vec<usize>,
-    done: &[bool],
-    y: usize,
-) {
+fn release(successors: &[Vec<usize>], in_degree: &mut [usize], ready: &mut Vec<usize>, done: &[bool], y: usize) {
     for &x in &successors[y] {
         if done[x] {
             continue;
@@ -1729,9 +1657,7 @@ fn temp_path(
     // disk, and the cursor never revisits one, so this is enough for every
     // reserved name plus the foreign files the bound allows.
     let reserved_len = u32::try_from(reserved.len()).unwrap_or(u32::MAX);
-    let limit = cursor
-        .saturating_add(reserved_len)
-        .saturating_add(TEMP_NAMES_ON_DISK);
+    let limit = cursor.saturating_add(reserved_len).saturating_add(TEMP_NAMES_ON_DISK);
     while *cursor < limit {
         let candidate = dir.join(format!("__renameit-tmp-{cursor}"));
         *cursor += 1;

@@ -11,8 +11,8 @@ use std::path::Path;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use ren_core::ops::{
-    AddCounter, AddRemove, CaseMode, Casing, CounterPlacement, MoveSection, NumberAction,
-    NumberTarget, OpKind, ReNumber, Replace, ZeroPadding,
+    AddCounter, AddRemove, CaseMode, Casing, CounterPlacement, MoveSection, NumberAction, NumberTarget, OpKind,
+    ReNumber, Replace, ZeroPadding,
 };
 use ren_gui::RenameItApp;
 use ren_gui::viewmodel::RowFilter;
@@ -76,10 +76,7 @@ impl Fixture {
     }
 
     fn app(&self) -> RenameItApp {
-        RenameItApp::headless(
-            self.dir.path().to_path_buf(),
-            self.journal.path().to_path_buf(),
-        )
+        RenameItApp::headless(self.dir.path().to_path_buf(), self.journal.path().to_path_buf())
     }
 }
 
@@ -202,18 +199,9 @@ fn every_general_operation_previews_what_it_should() {
     let mut harness = harness(fixture.app());
 
     let cases: Vec<(OpKind, &str)> = vec![
-        (
-            OpKind::Replace(Replace::new("_", "-")),
-            "my-song (live).MP3",
-        ),
-        (
-            OpKind::Casing(Casing::new(CaseMode::Upper)),
-            "MY_SONG (LIVE).MP3",
-        ),
-        (
-            OpKind::AddRemove(AddRemove::add("X", 0)),
-            "Xmy_song (live).MP3",
-        ),
+        (OpKind::Replace(Replace::new("_", "-")), "my-song (live).MP3"),
+        (OpKind::Casing(Casing::new(CaseMode::Upper)), "MY_SONG (LIVE).MP3"),
+        (OpKind::AddRemove(AddRemove::add("X", 0)), "Xmy_song (live).MP3"),
         (
             // Cut "my" from the stem, leaving "_song (live)", then paste at 3.
             OpKind::MoveSection(ren_core::ops::MoveSection::new(2, 0, 3)),
@@ -284,10 +272,7 @@ fn simulate_reports_the_plan_without_touching_the_disk() {
     assert_eq!(fixture.names(), ["a_1.txt"], "nothing was written");
     assert!(!harness.state().history().can_undo());
     assert!(
-        harness
-            .state()
-            .status()
-            .is_some_and(|s| s.contains("Simulated")),
+        harness.state().status().is_some_and(|s| s.contains("Simulated")),
         "{:?}",
         harness.state().status()
     );
@@ -322,17 +307,9 @@ fn a_simulation_opens_a_window_with_every_change() {
     assert!(result.shown().is_empty());
     result.show = Show::All;
     result.full_paths = true;
-    assert!(
-        result.shown()[0]
-            .1
-            .contains(&*fixture.dir.path().to_string_lossy())
-    );
+    assert!(result.shown()[0].1.contains(&*fixture.dir.path().to_string_lossy()));
 
-    assert_eq!(
-        fixture.names(),
-        ["a_1.txt", "b_2.txt", "keep.txt"],
-        "nothing written"
-    );
+    assert_eq!(fixture.names(), ["a_1.txt", "b_2.txt", "keep.txt"], "nothing written");
 }
 
 /// A date change is a row of its own, before against after, with the
@@ -429,9 +406,7 @@ fn f2_renames_a_single_row_and_undo_covers_it() {
 fn a_new_set_date_card_starts_at_today() {
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = harness(fixture.app());
-    harness
-        .state_mut()
-        .add_operation(OpKind::SetDate(Default::default()));
+    harness.state_mut().add_operation(OpKind::SetDate(Default::default()));
     settle(&mut harness);
 
     let today = jiff::ZonedDateTime::now().date();
@@ -460,10 +435,7 @@ fn f2_accepts_a_case_only_rename() {
 
     assert_eq!(fixture.names(), ["README.txt"]);
     assert!(
-        !harness
-            .state()
-            .status()
-            .is_some_and(|s| s.contains("already exists")),
+        !harness.state().status().is_some_and(|s| s.contains("already exists")),
         "{:?}",
         harness.state().status()
     );
@@ -477,16 +449,9 @@ fn a_manual_rename_onto_an_existing_name_is_refused() {
     harness.state_mut().rename_one(0, "b.txt".to_owned());
     settle(&mut harness);
 
-    assert_eq!(
-        fixture.names(),
-        ["a.txt", "b.txt"],
-        "nothing was overwritten"
-    );
+    assert_eq!(fixture.names(), ["a.txt", "b.txt"], "nothing was overwritten");
     assert!(
-        harness
-            .state()
-            .status()
-            .is_some_and(|s| s.contains("already exists")),
+        harness.state().status().is_some_and(|s| s.contains("already exists")),
         "{:?}",
         harness.state().status()
     );
@@ -572,17 +537,13 @@ fn refreshing_reads_the_files_again_rather_than_trusting_what_it_remembers() {
     let path = fixture.dir.path().join("photo.jpg");
     let stamped = |date: &str| jpeg_with_exif(Some(date), None, None);
     std::fs::write(&path, stamped("2020:01:01 00:00:00")).expect("write");
-    let when = std::fs::metadata(&path)
-        .expect("stat")
-        .modified()
-        .expect("mtime");
+    let when = std::fs::metadata(&path).expect("stat").modified().expect("mtime");
     // The cache is process-wide and keyed by path, and the OS hands the same
     // tempdir path back to a later test once this one's directory is gone.
     ren_core::meta::exif::forget_all();
 
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::FreeFormat(ren_core::ops::FreeFormat::new("<ExifDate>"));
+    *harness.state_mut().operation_mut() = OpKind::FreeFormat(ren_core::ops::FreeFormat::new("<ExifDate>"));
     settle(&mut harness);
     assert_eq!(new_names(&harness), ["2020-01-01.jpg"]);
 
@@ -626,9 +587,7 @@ fn a_picture_gets_a_thumbnail_in_the_list() {
     // That the text file is never *asked* about is `tile::key_for`'s own test;
     // what this one adds is that nothing draws a picture for it either.
     assert!(
-        harness
-            .query_by_label_contains("thumbnail of notes.txt")
-            .is_none(),
+        harness.query_by_label_contains("thumbnail of notes.txt").is_none(),
         "a text file has no preview to show"
     );
 }
@@ -789,10 +748,7 @@ fn a_tile_says_what_the_run_does_rather_than_what_its_state_is_called() {
     settle(&mut harness);
 
     assert!(
-        harness
-            .query_all_by_label_contains("Write Protect on")
-            .count()
-            >= 1,
+        harness.query_all_by_label_contains("Write Protect on").count() >= 1,
         "the tile does not say what the run will do"
     );
     assert!(
@@ -819,9 +775,7 @@ fn hiding_a_row_hides_its_tile_and_the_rest_still_point_at_their_own_files() {
 
     // The hidden row is gone from the tree entirely — no tile, and no caption.
     assert!(
-        harness
-            .query_by_label_contains("thumbnail of a_plain.jpg")
-            .is_none(),
+        harness.query_by_label_contains("thumbnail of a_plain.jpg").is_none(),
         "a row the filter hid must not come back as a tile"
     );
     // And the one tile left is the *second* entry, drawn from its own index
@@ -874,10 +828,7 @@ fn dropped_files_populate_free_select() {
     settle(&mut harness);
 
     let session = harness.state().session();
-    assert_eq!(
-        session.settings.mode,
-        ren_gui::viewmodel::SourceMode::FreeSelect
-    );
+    assert_eq!(session.settings.mode, ren_gui::viewmodel::SourceMode::FreeSelect);
     assert_eq!(session.entries().len(), 2);
     assert_eq!(session.free_select_folder_count(), 2, "two source folders");
     harness.get_by_label_contains("elsewhere.txt");
@@ -927,18 +878,13 @@ fn every_numbers_operation_previews_what_it_should() {
     let mut harness = harness(fixture.app());
 
     let cases: Vec<(OpKind, &str)> = vec![
-        (
-            OpKind::ZeroPadding(ZeroPadding::new(3)),
-            "Track 007 of 012.mp3",
-        ),
+        (OpKind::ZeroPadding(ZeroPadding::new(3)), "Track 007 of 012.mp3"),
         (
             OpKind::AddCounter(AddCounter::new(CounterPlacement::First, ". ")),
             "1. Track 7 of 12.mp3",
         ),
         (
-            OpKind::ReNumber(
-                ReNumber::new(NumberTarget::Last, NumberAction::Add).with_operand("1"),
-            ),
+            OpKind::ReNumber(ReNumber::new(NumberTarget::Last, NumberAction::Add).with_operand("1")),
             "Track 7 of 13.mp3",
         ),
     ];
@@ -961,8 +907,7 @@ fn the_counter_setup_panel_drives_the_counter() {
     let fixture = Fixture::new(&["a.txt", "b.txt", "c.txt"]);
     let mut harness = harness(fixture.app());
 
-    *harness.state_mut().operation_mut() =
-        OpKind::AddCounter(AddCounter::new(CounterPlacement::First, "-"));
+    *harness.state_mut().operation_mut() = OpKind::AddCounter(AddCounter::new(CounterPlacement::First, "-"));
     settle(&mut harness);
 
     // In the card, said to be shared; the tag rule is not this card's concern.
@@ -1006,10 +951,7 @@ fn the_parts_pattern_feeds_the_part_tags() {
     settle(&mut harness);
 
     let plan = harness.state().plan().expect("a plan");
-    assert_eq!(
-        plan.items[0].new_name,
-        "Nothing Else Matters [Metallica].mp3"
-    );
+    assert_eq!(plan.items[0].new_name, "Nothing Else Matters [Metallica].mp3");
 }
 
 /// D29: a mistyped tag is reported in the editor rather than silently emptying
@@ -1023,10 +965,7 @@ fn a_mistyped_tag_is_reported_in_the_editor() {
     settle(&mut harness);
 
     assert!(
-        harness
-            .query_all_by_label_contains("<Nmae> is not a tag")
-            .count()
-            >= 1,
+        harness.query_all_by_label_contains("<Nmae> is not a tag").count() >= 1,
         "the card and its editor both say so"
     );
     // And nothing is renamed on the strength of it.
@@ -1038,12 +977,7 @@ fn a_mistyped_tag_is_reported_in_the_editor() {
     // each family lands: `<Artist>` was here until M6 built the music tags.
     *harness.state_mut().operation_mut() = OpKind::AddRemove(AddRemove::add("<PdfPages>", 0));
     settle(&mut harness);
-    assert!(
-        harness
-            .query_all_by_label_contains("not supported yet")
-            .count()
-            >= 1
-    );
+    assert!(harness.query_all_by_label_contains("not supported yet").count() >= 1);
 }
 
 /// The other direction, which the test below cannot check.
@@ -1080,8 +1014,7 @@ fn the_tag_menu_offers_only_tags_that_compile() {
     harness.get_by_label("<tags>");
 
     for tag in ren_gui::widgets::tag_field::menu_tags() {
-        Template::compile(tag)
-            .unwrap_or_else(|e| panic!("the menu offers {tag}, which fails: {e}"));
+        Template::compile(tag).unwrap_or_else(|e| panic!("the menu offers {tag}, which fails: {e}"));
     }
 }
 
@@ -1093,10 +1026,7 @@ fn music_rename_names_files_from_their_tags() {
 
     let fixture = Fixture::music(&[
         ("01.mp3", Mp3::tagged("Metallica", "One").frame("TRCK", "4")),
-        (
-            "02.mp3",
-            Mp3::tagged("Metallica", "Fade to Black").frame("TRCK", "5"),
-        ),
+        ("02.mp3", Mp3::tagged("Metallica", "Fade to Black").frame("TRCK", "5")),
     ]);
     let mut harness = harness(fixture.app());
 
@@ -1229,10 +1159,7 @@ fn the_tag_operations_are_offered_but_refused_until_they_are_confirmed() {
         other => panic!("expected a Music Tagger card, got {other:?}"),
     }
     settle(&mut harness);
-    assert_eq!(
-        harness.state().plan().map(ren_core::Plan::irreversible),
-        Some(1)
-    );
+    assert_eq!(harness.state().plan().map(ren_core::Plan::irreversible), Some(1));
 
     // P2's gate. Pressing Rename asks first, and touches nothing until asked.
     rename_button(&harness).click();
@@ -1292,9 +1219,7 @@ fn consent_does_not_survive_a_change_to_the_pipeline() {
         artist: Some(TextTemplate::new("Written")),
         ..Default::default()
     };
-    harness
-        .state_mut()
-        .add_operation(OpKind::MusicTagger(Box::new(tagger)));
+    harness.state_mut().add_operation(OpKind::MusicTagger(Box::new(tagger)));
     settle(&mut harness);
 
     rename_button(&harness).click();
@@ -1388,10 +1313,7 @@ fn a_simulated_irreversible_run_needs_no_confirmation() {
     );
     let status = harness.state().status().unwrap_or_default().to_owned();
     assert!(status.contains("nothing was written"), "{status}");
-    assert_eq!(
-        std::fs::read(fixture.dir.path().join("song.mp3")).unwrap(),
-        before
-    );
+    assert_eq!(std::fs::read(fixture.dir.path().join("song.mp3")).unwrap(), before);
 }
 
 /// The regression guard for the user's scope decision: an ordinary rename is
@@ -1490,9 +1412,7 @@ fn undoing_a_mixed_batch_says_what_could_not_be_taken_back() {
         artist: Some(TextTemplate::new("Written")),
         ..Default::default()
     };
-    harness
-        .state_mut()
-        .add_operation(OpKind::MusicTagger(Box::new(tagger)));
+    harness.state_mut().add_operation(OpKind::MusicTagger(Box::new(tagger)));
     settle(&mut harness);
 
     // Consent, which step 6 will collect from a dialog.
@@ -1503,11 +1423,7 @@ fn undoing_a_mixed_batch_says_what_could_not_be_taken_back() {
     harness.state_mut().undo_now();
     settle(&mut harness);
 
-    assert_eq!(
-        fixture.names(),
-        ["song.mp3"],
-        "the rename did not come back"
-    );
+    assert_eq!(fixture.names(), ["song.mp3"], "the rename did not come back");
     let status = harness.state().status().unwrap_or_default();
     assert!(
         status.contains("could not be taken back"),
@@ -1549,12 +1465,7 @@ fn an_action_only_run_reports_what_it_did() {
     harness.get_by_label("Log");
     // One line per file that changed. `∆` is the log's own marker —
     // "Write Protect on" alone also matches the New name column, once per row.
-    assert_eq!(
-        harness
-            .query_all_by_label_contains("∆  Write Protect on")
-            .count(),
-        2
-    );
+    assert_eq!(harness.query_all_by_label_contains("∆  Write Protect on").count(), 2);
 }
 
 /// The run log opens as tall as it may (140 pt). The bottom panel is sized
@@ -1607,8 +1518,7 @@ fn a_simulated_action_only_run_says_what_it_would_have_done() {
 fn the_log_names_a_folder_the_run_created() {
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::FreeFormat(ren_core::ops::FreeFormat::new("sorted<\\><Name>"));
+    *harness.state_mut().operation_mut() = OpKind::FreeFormat(ren_core::ops::FreeFormat::new("sorted<\\><Name>"));
     settle(&mut harness);
 
     rename_button(&harness).click();
@@ -1625,8 +1535,7 @@ fn the_ask_modal_collects_an_answer_before_the_rename() {
     let fixture = Fixture::new(&["one.txt", "two.txt"]);
     let mut harness = harness(fixture.app());
 
-    *harness.state_mut().operation_mut() =
-        OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true));
+    *harness.state_mut().operation_mut() = OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true));
     settle(&mut harness);
 
     // Unanswered, the tag previews as nothing rather than blocking the preview.
@@ -1636,11 +1545,7 @@ fn the_ask_modal_collects_an_answer_before_the_rename() {
     // Pressing Rename opens the modal instead of renaming.
     harness.state_mut().run_now();
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["one.txt", "two.txt"],
-        "nothing renamed yet"
-    );
+    assert_eq!(fixture.names(), ["one.txt", "two.txt"], "nothing renamed yet");
     // The modal is up, with a field for the one slot the pipeline named.
     harness.get_by_label("Enter text");
     assert!(
@@ -1700,8 +1605,7 @@ fn a_running_counter_picks_up_where_the_last_batch_left_off() {
     let fixture = Fixture::new(&["a.txt", "b.txt", "c.txt"]);
     let mut harness = harness(fixture.app());
 
-    *harness.state_mut().operation_mut() =
-        OpKind::AddCounter(AddCounter::new(CounterPlacement::First, "-"));
+    *harness.state_mut().operation_mut() = OpKind::AddCounter(AddCounter::new(CounterPlacement::First, "-"));
     harness.state_mut().settings_mut().counter = CounterSetup {
         auto_pad: false,
         running: true,
@@ -1856,11 +1760,7 @@ fn the_hotkeys_stay_live_while_a_number_box_has_focus() {
 
     harness.key_press(egui::Key::F4);
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["one.txt", "two.txt"],
-        "and F4 must still undo"
-    );
+    assert_eq!(fixture.names(), ["one.txt", "two.txt"], "and F4 must still undo");
 }
 
 // --- M4: the pipeline as a stack of cards ------------------------------------
@@ -1880,10 +1780,7 @@ fn a_three_card_pipeline_previews_composes_and_undoes_as_one() {
         .add_operation(OpKind::Casing(Casing::new(CaseMode::Title)));
     harness
         .state_mut()
-        .add_operation(OpKind::AddCounter(AddCounter::new(
-            CounterPlacement::First,
-            ". ",
-        )));
+        .add_operation(OpKind::AddCounter(AddCounter::new(CounterPlacement::First, ". ")));
     harness.state_mut().settings_mut().counter = CounterSetup {
         auto_pad: false,
         ..Default::default()
@@ -1897,10 +1794,7 @@ fn a_three_card_pipeline_previews_composes_and_undoes_as_one() {
 
     harness.state_mut().run_now();
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["1. Another One.JPG", "2. My Holiday Photo.JPG"]
-    );
+    assert_eq!(fixture.names(), ["1. Another One.JPG", "2. My Holiday Photo.JPG"]);
 
     harness.state_mut().undo_now();
     settle(&mut harness);
@@ -1918,17 +1812,11 @@ fn disabling_a_card_takes_it_out_of_the_preview() {
         .state_mut()
         .add_operation(OpKind::Casing(Casing::new(CaseMode::Upper)));
     settle(&mut harness);
-    assert_eq!(
-        harness.state().plan().unwrap().items[0].new_name,
-        "MY SONG.mp3"
-    );
+    assert_eq!(harness.state().plan().unwrap().items[0].new_name, "MY SONG.mp3");
 
     harness.state_mut().set_card_enabled(1, false);
     settle(&mut harness);
-    assert_eq!(
-        harness.state().plan().unwrap().items[0].new_name,
-        "my song.mp3"
-    );
+    assert_eq!(harness.state().plan().unwrap().items[0].new_name, "my song.mp3");
 
     // The card is still there, ready to be switched back on.
     assert_eq!(harness.state().stack().len(), 2);
@@ -1945,10 +1833,7 @@ fn reordering_two_cards_changes_the_result() {
         .state_mut()
         .add_operation(OpKind::Replace(Replace::new("_", " and ")));
     settle(&mut harness);
-    assert_eq!(
-        harness.state().plan().unwrap().items[0].new_name,
-        "A and B.txt"
-    );
+    assert_eq!(harness.state().plan().unwrap().items[0].new_name, "A and B.txt");
 
     harness.state_mut().move_card(1, 0);
     settle(&mut harness);
@@ -1984,10 +1869,7 @@ fn the_overflow_menu_reorders_the_stack() {
     settle(&mut harness);
 
     assert_eq!(harness.state().stack().get(0).unwrap().op.name(), "replace");
-    assert_eq!(
-        harness.state().plan().unwrap().items[0].new_name,
-        "A And B.txt"
-    );
+    assert_eq!(harness.state().plan().unwrap().items[0].new_name, "A And B.txt");
 }
 
 /// Duplicate is an M4 feature, so two cards of one kind is the normal case
@@ -2048,16 +1930,8 @@ fn duplicating_a_card_gives_two_independently_editable_cards() {
     let stack = harness.state().stack();
     match (&stack.get(0).unwrap().op, &stack.get(1).unwrap().op) {
         (OpKind::Replace(first), OpKind::Replace(second)) => {
-            assert!(
-                first.find.contains('Z'),
-                "card 1 kept its own text: {:?}",
-                first.find
-            );
-            assert!(
-                !first.find.contains('W'),
-                "card 2 typed into card 1: {:?}",
-                first.find
-            );
+            assert!(first.find.contains('Z'), "card 1 kept its own text: {:?}", first.find);
+            assert!(!first.find.contains('W'), "card 2 typed into card 1: {:?}", first.find);
             assert!(
                 second.find.contains('W'),
                 "card 2 took its keystroke: {:?}",
@@ -2167,10 +2041,7 @@ fn the_card_stack_survives_a_restart() {
     // A second app, given the steps the first one would have stored.
     let mut restarted = harness(fixture.app());
     restarted.state_mut().delete_card(0); // headless starts with one default card
-    restarted
-        .state_mut()
-        .stack_mut()
-        .append_steps(steps.clone());
+    restarted.state_mut().stack_mut().append_steps(steps.clone());
     settle(&mut restarted);
 
     assert_eq!(restarted.state().stack().to_steps(), steps);
@@ -2256,9 +2127,7 @@ fn a_cards_drop_down_offers_every_operation_and_switches_to_the_one_you_pick() {
 fn a_switched_card_is_seeded_like_a_new_one_and_keeps_its_switch() {
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = harness(fixture.app());
-    harness
-        .state_mut()
-        .set_card_scope(0, ren_core::model::Scope::Extension);
+    harness.state_mut().set_card_scope(0, ren_core::model::Scope::Extension);
     harness.state_mut().set_card_enabled(0, false);
     settle(&mut harness);
 
@@ -2292,10 +2161,7 @@ fn the_default_operation_is_set_in_settings_and_remembered() {
 
     harness.get_by_label_contains("Add operation").click();
     settle(&mut harness);
-    assert_eq!(
-        harness.state().stack().cards().last().unwrap().op.name(),
-        "add_remove"
-    );
+    assert_eq!(harness.state().stack().cards().last().unwrap().op.name(), "add_remove");
 }
 
 /// The new card lands next to the one you were looking at, and opens.
@@ -2307,20 +2173,12 @@ fn a_new_card_is_added_after_the_open_one_and_expanded() {
     harness
         .state_mut()
         .add_operation(OpKind::Casing(Casing::new(CaseMode::Upper)));
-    harness
-        .state_mut()
-        .add_operation(OpKind::SpaceTrim(Default::default()));
+    harness.state_mut().add_operation(OpKind::SpaceTrim(Default::default()));
     settle(&mut harness);
 
     // Default card, then Casing, then Space Trim: each inserted after the one
     // that was open.
-    let names: Vec<&str> = harness
-        .state()
-        .stack()
-        .cards()
-        .iter()
-        .map(|c| c.op.name())
-        .collect();
+    let names: Vec<&str> = harness.state().stack().cards().iter().map(|c| c.op.name()).collect();
     assert_eq!(names, ["replace", "casing", "space_trim"]);
 
     // And the newest is the one whose editor is showing.
@@ -2460,9 +2318,7 @@ fn the_theme_control_lives_in_settings_now() {
     harness.get_by_label("Appearance").click();
     settle(&mut harness);
     assert!(
-        harness
-            .query_by_label_contains("run top to bottom")
-            .is_none(),
+        harness.query_by_label_contains("run top to bottom").is_none(),
         "switching pages should replace the body, not stack it"
     );
     harness.get_by_label("Dark").click();
@@ -2497,10 +2353,7 @@ fn each_run_wide_setting_shows_in_the_cards_that_use_it() {
             [true, false, false],
         ),
         (OpKind::MusicTagger(Box::default()), [false, true, false]),
-        (
-            OpKind::MusicRename(Default::default()),
-            [false, false, true],
-        ),
+        (OpKind::MusicRename(Default::default()), [false, false, true]),
     ] {
         let name = op.name();
         *harness.state_mut().operation_mut() = op;
@@ -2522,10 +2375,7 @@ fn a_preset_round_trips_through_the_drawer() {
         .state_mut()
         .add_operation(OpKind::Casing(Casing::new(CaseMode::Title)));
     settle(&mut harness);
-    assert_eq!(
-        harness.state().plan().unwrap().items[0].new_name,
-        "My Song.mp3"
-    );
+    assert_eq!(harness.state().plan().unwrap().items[0].new_name, "My Song.mp3");
 
     harness.state_mut().save_preset("Tidy up");
     settle(&mut harness);
@@ -2698,16 +2548,12 @@ fn an_ask_answer_is_forgotten_when_the_pipeline_stops_asking() {
     let fixture = Fixture::new(&["one.txt"]);
     let mut harness = harness(fixture.app());
 
-    *harness.state_mut().operation_mut() =
-        OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true));
+    *harness.state_mut().operation_mut() = OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true));
     let mut answers = Answers::default();
     answers.asks.insert(0, "-done".into());
     harness.state_mut().set_answers(answers);
     settle(&mut harness);
-    assert_eq!(
-        harness.state().plan().unwrap().items[0].new_name,
-        "one-done.txt"
-    );
+    assert_eq!(harness.state().plan().unwrap().items[0].new_name, "one-done.txt");
 
     // Replace the card with one that does not ask.
     harness.state_mut().delete_card(0);
@@ -2718,9 +2564,9 @@ fn an_ask_answer_is_forgotten_when_the_pipeline_stops_asking() {
 
     // Put an asking card back. The old answer must be gone, so pressing Rename
     // asks again instead of quietly using it.
-    harness.state_mut().add_operation(OpKind::AddRemove(
-        AddRemove::add("<Ask>", 0).backwards(true),
-    ));
+    harness
+        .state_mut()
+        .add_operation(OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true)));
     settle(&mut harness);
 
     harness.state_mut().run_now();
@@ -2779,10 +2625,7 @@ fn an_eight_card_pipeline_keeps_up_with_typing_over_five_thousand_files() {
     app.set_card_scope(3, ren_core::model::Scope::Extension);
     app.add_operation(OpKind::SpaceTrim(SpaceTrim::default()));
     app.add_operation(OpKind::ZeroPadding(ZeroPadding::new(6)));
-    app.add_operation(OpKind::AddCounter(AddCounter::new(
-        CounterPlacement::First,
-        ". ",
-    )));
+    app.add_operation(OpKind::AddCounter(AddCounter::new(CounterPlacement::First, ". ")));
     app.add_operation(OpKind::FreeFormat(FreeFormat::new("<Counter> <Name>")));
     app.settle();
     assert_eq!(app.stack().len(), 8);
@@ -2878,8 +2721,7 @@ fn enabling_a_pre_processor_from_the_card_starts_it_as_the_identity() {
 
     let made = harness.state().stack().to_steps()[0].1.preproc.clone();
     assert!(
-        made.as_ref()
-            .is_some_and(ren_core::PreProcessor::is_identity),
+        made.as_ref().is_some_and(ren_core::PreProcessor::is_identity),
         "enabling arms nothing: {made:?}"
     );
     assert_eq!(
@@ -2904,9 +2746,7 @@ fn unticking_a_pre_processor_stage_and_ticking_it_again_brings_back_what_was_typ
     harness.state_mut().stack_mut().append_steps(vec![(
         OpKind::Casing(Casing::new(CaseMode::Upper)),
         StepConfig {
-            preproc: Some(
-                PreProcessor::new().cutting_at(ren_core::MatchSpec::Substring(" - ".to_owned())),
-            ),
+            preproc: Some(PreProcessor::new().cutting_at(ren_core::MatchSpec::Substring(" - ".to_owned()))),
             ..Default::default()
         },
     )]);
@@ -2921,12 +2761,7 @@ fn unticking_a_pre_processor_stage_and_ticking_it_again_brings_back_what_was_typ
         .click();
     settle(&mut harness);
     assert_eq!(
-        harness.state().stack().to_steps()[0]
-            .1
-            .preproc
-            .as_ref()
-            .unwrap()
-            .cut_at,
+        harness.state().stack().to_steps()[0].1.preproc.as_ref().unwrap().cut_at,
         None,
         "unticked"
     );
@@ -2978,10 +2813,7 @@ fn a_pre_processor_that_is_regex_in_one_stage_and_not_another_shows_the_switch_g
     settle(&mut harness);
 
     assert_eq!(
-        harness
-            .get_by_label("Regular expression")
-            .accesskit_node()
-            .toggled(),
+        harness.get_by_label("Regular expression").accesskit_node().toggled(),
         Some(egui::accesskit::Toggled::Mixed),
         "a mix shows grey rather than being normalised"
     );
@@ -3082,10 +2914,7 @@ fn unchecking_write_protect_is_one_click_from_grey() {
     settle(&mut harness);
 
     assert_eq!(
-        harness
-            .get_by_label("Write Protect")
-            .accesskit_node()
-            .toggled(),
+        harness.get_by_label("Write Protect").accesskit_node().toggled(),
         Some(Toggled::False),
         "one click from grey clears it"
     );
@@ -3142,10 +2971,7 @@ fn the_attributes_this_platform_cannot_write_are_shown_greyed_with_a_reason() {
 
     if !platform.supports(ren_platform::Capability::HiddenAttribute) {
         assert!(
-            harness
-                .query_all_by_label_contains("Windows-only")
-                .next()
-                .is_some(),
+            harness.query_all_by_label_contains("Windows-only").next().is_some(),
             "a greyed box owes the user a reason"
         );
     }
@@ -3172,16 +2998,10 @@ fn an_action_only_pipeline_shows_what_it_will_do_and_does_not_block_the_run() {
     );
     // D38: the New name column says what the run does to the row.
     assert!(
-        harness
-            .query_all_by_label_contains("Write Protect on")
-            .next()
-            .is_some(),
+        harness.query_all_by_label_contains("Write Protect on").next().is_some(),
         "the row should say what will happen to it"
     );
-    assert!(
-        harness.query_by_label("unchanged").is_none(),
-        "no row is untouched"
-    );
+    assert!(harness.query_by_label("unchanged").is_none(), "no row is untouched");
 }
 
 /// A run that can put nothing back must not arm Undo. Pressing it would restore
@@ -3275,9 +3095,7 @@ fn f8_opens_the_settings_window() {
     let mut harness = harness(fixture.app());
 
     assert!(
-        harness
-            .query_by_label_contains("rules, run top to bottom")
-            .is_none(),
+        harness.query_by_label_contains("rules, run top to bottom").is_none(),
         "Settings starts closed"
     );
 
@@ -3401,15 +3219,7 @@ fn right_clicking_an_unselected_row_selects_it() {
 
     harness.get_by_label_contains("two.txt").click_secondary();
     settle(&mut harness);
-    assert_eq!(
-        harness
-            .state()
-            .session()
-            .selection
-            .iter()
-            .collect::<Vec<_>>(),
-        [1]
-    );
+    assert_eq!(harness.state().session().selection.iter().collect::<Vec<_>>(), [1]);
 }
 
 /// A selection that stands still asks for no new preview. The view hands the
@@ -3451,10 +3261,7 @@ fn copying_previews_produces_one_row_per_line() {
         harness.state().rows_as_text(CopyWhat::NewNames, &[]),
         "0ne.txt\ntw0.txt\n"
     );
-    assert_eq!(
-        harness.state().rows_as_text(CopyWhat::Names, &[]),
-        "one.txt\ntwo.txt\n"
-    );
+    assert_eq!(harness.state().rows_as_text(CopyWhat::Names, &[]), "one.txt\ntwo.txt\n");
     assert_eq!(
         harness.state().rows_as_text(CopyWhat::Both, &[1]),
         "two.txt\ttw0.txt\n",
@@ -3568,11 +3375,7 @@ fn the_columns_fill_the_pane_rather_than_hugging_their_contents() {
         h.get_all_by_label_contains(label)
             .map(|node| node.rect())
             .filter(|rect| rect.width() > 0.0)
-            .min_by(|a, b| {
-                a.top()
-                    .total_cmp(&b.top())
-                    .then(a.left().total_cmp(&b.left()))
-            })
+            .min_by(|a, b| a.top().total_cmp(&b.top()).then(a.left().total_cmp(&b.left())))
             .unwrap_or_else(|| panic!("no header matching {label}"))
             .left()
     };
@@ -3709,10 +3512,7 @@ fn the_interface_size_scales_the_window_and_the_reset_puts_it_back() {
 fn the_display_page_turns_a_column_on_and_the_table_shows_it() {
     let fixture = Fixture::new(&["one.txt"]);
     let mut harness = harness(fixture.app());
-    assert!(
-        harness.query_by_label("Ext").is_none(),
-        "Ext is off to start with"
-    );
+    assert!(harness.query_by_label("Ext").is_none(), "Ext is off to start with");
 
     harness.key_press(egui::Key::F8);
     settle(&mut harness);
@@ -3803,10 +3603,7 @@ fn a_guarded_folder_blocks_the_run_with_a_reason() {
     // but no longer by the guard.
     let reason = harness.state().blocked_reason();
     assert!(
-        !reason
-            .as_deref()
-            .unwrap_or_default()
-            .contains("operating system"),
+        !reason.as_deref().unwrap_or_default().contains("operating system"),
         "{reason:?}"
     );
 }
@@ -3842,10 +3639,7 @@ fn a_guarded_folder_is_refused_before_its_listing_lands() {
     // Leaving it for an ordinary folder leaves no refusal behind.
     app.settle();
     assert!(!app.session().is_empty(), "the guarded listing landed");
-    assert!(
-        app.blocked_reason()
-            .is_some_and(|r| r.contains("operating system"))
-    );
+    assert!(app.blocked_reason().is_some_and(|r| r.contains("operating system")));
     app.set_dir(fixture.dir.path().to_path_buf());
     app.settle();
     assert_eq!(app.blocked_reason(), None);
@@ -3874,11 +3668,7 @@ impl ren_platform::Platform for Guarding {
     fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
         self.inner.get_attributes(path)
     }
-    fn set_attributes(
-        &self,
-        path: &Path,
-        change: ren_platform::AttributeChange,
-    ) -> ren_platform::Result<()> {
+    fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
         self.inner.set_attributes(path, change)
     }
     fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
@@ -3969,11 +3759,7 @@ fn the_casing_exception_list_is_a_default_for_new_cards() {
     harness.get_by_label("Casing words").click();
     settle(&mut harness);
     // Two lists on the page, each with its own add button; either will do.
-    harness
-        .get_all_by_label("+ Add word")
-        .next()
-        .unwrap()
-        .click();
+    harness.get_all_by_label("+ Add word").next().unwrap().click();
     settle(&mut harness);
     harness.get_by_label("Close").click();
     settle(&mut harness);
@@ -4061,8 +3847,7 @@ fn a_folder_on_the_command_line_browses_even_from_free_select() {
 
     let mut app = here.app();
     // End the previous session in Free Select, as anyone who used it would.
-    app.session_mut()
-        .accept_dropped(vec![here.dir.path().join("one.txt")]);
+    app.session_mut().accept_dropped(vec![here.dir.path().join("one.txt")]);
     assert_eq!(
         app.session().settings.mode,
         SourceMode::FreeSelect,
@@ -4096,10 +3881,7 @@ fn a_folder_on_the_command_line_is_where_the_app_opens() {
     let browsing = harness(app);
 
     // One folder browses there, rather than putting the folder itself in a list.
-    assert_eq!(
-        browsing.state().session().settings.mode,
-        SourceMode::Browser
-    );
+    assert_eq!(browsing.state().session().settings.mode, SourceMode::Browser);
     browsing.get_by_label_contains("elsewhere.txt");
 
     // Several paths are Free Select, the same reading a drag already gets.
@@ -4335,11 +4117,7 @@ fn backspace_goes_up_one_level_and_lands_on_the_folder_it_left() {
         .selection
         .lead
         .map(|i| harness.state().session().entries()[i].file_name.clone());
-    assert_eq!(
-        landed.as_deref(),
-        Some("sub"),
-        "on the folder it came out of"
-    );
+    assert_eq!(landed.as_deref(), Some("sub"), "on the folder it came out of");
 }
 
 /// **The `is_dir` filter is load-bearing.** Without it `settings.dir` becomes
@@ -4504,8 +4282,7 @@ fn the_new_name_header_keeps_its_arrow_to_itself() {
         .click();
     settle(&mut harness);
     let arrows = |h: &Harness<'_, RenameItApp>| {
-        h.query_all_by_label_contains("New name ▲").count()
-            + h.query_all_by_label_contains("New name ▼").count()
+        h.query_all_by_label_contains("New name ▲").count() + h.query_all_by_label_contains("New name ▼").count()
     };
     assert!(arrows(&harness) > 0, "its own order gets the arrow");
 }
@@ -4520,15 +4297,11 @@ fn a_pattern_reaches_the_history_when_it_is_run() {
 
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::FreeFormat(FreeFormat::new("<Parent>_<FullName>"));
+    *harness.state_mut().operation_mut() = OpKind::FreeFormat(FreeFormat::new("<Parent>_<FullName>"));
     settle(&mut harness);
 
     assert!(
-        harness
-            .state()
-            .field_history("free_format_pattern")
-            .is_empty(),
+        harness.state().field_history("free_format_pattern").is_empty(),
         "typing is not using"
     );
 
@@ -4551,8 +4324,7 @@ fn the_history_holds_no_duplicates_and_stops_at_twelve() {
     let mut harness = harness(fixture.app());
 
     for i in 0..15 {
-        *harness.state_mut().operation_mut() =
-            OpKind::FreeFormat(FreeFormat::new(format!("name {i}")));
+        *harness.state_mut().operation_mut() = OpKind::FreeFormat(FreeFormat::new(format!("name {i}")));
         settle(&mut harness);
         harness.state_mut().run_now();
         settle(&mut harness);
@@ -4601,17 +4373,10 @@ fn the_reset_button_asks_first_then_puts_every_setting_back() {
     settle(&mut harness);
 
     // Nothing has happened yet, and it says what it will not touch.
-    assert_eq!(
-        harness.state().music_styles().len(),
-        trimmed,
-        "asked, not done"
-    );
+    assert_eq!(harness.state().music_styles().len(), trimmed, "asked, not done");
     harness.get_by_label_contains("cannot be undone");
     assert!(
-        harness
-            .query_all_by_label_contains("does not touch your files")
-            .count()
-            >= 1,
+        harness.query_all_by_label_contains("does not touch your files").count() >= 1,
         "it names what it spares — a reset button ten lines under three folder          shortcuts invites exactly the wrong guess"
     );
 
@@ -4702,17 +4467,10 @@ fn the_shading_switch_reaches_the_table() {
     settle(&mut harness);
     harness.get_by_label("Columns & rows").click();
     settle(&mut harness);
-    harness
-        .get_by_label_contains("Shade every other row")
-        .click();
+    harness.get_by_label_contains("Shade every other row").click();
     settle(&mut harness);
-    assert!(
-        !harness.state().table_style().stripes,
-        "the switch turns it off"
-    );
-    harness
-        .get_by_label_contains("Shade every other row")
-        .click();
+    assert!(!harness.state().table_style().stripes, "the switch turns it off");
+    harness.get_by_label_contains("Shade every other row").click();
     settle(&mut harness);
     harness.get_by_label("Close").click();
     settle(&mut harness);
@@ -4724,15 +4482,7 @@ fn the_shading_switch_reaches_the_table() {
     // is the half of this the harness *can* see.
     harness.get_by_label_contains("one.txt").click();
     settle(&mut harness);
-    assert_eq!(
-        harness
-            .state()
-            .session()
-            .selection
-            .iter()
-            .collect::<Vec<_>>(),
-        [0]
-    );
+    assert_eq!(harness.state().session().selection.iter().collect::<Vec<_>>(), [0]);
 }
 
 // --- M8: the two Batch Replace additions -------------------------------------
@@ -4800,8 +4550,7 @@ fn a_batch_rule_whose_hidden_settings_are_not_default_says_so_on_its_own_row() {
     let fixture = Fixture::new(&["one.txt"]);
     let mut harness = harness(fixture.app());
 
-    *harness.state_mut().operation_mut() =
-        OpKind::Replace(Replace::new("zzz", "y").skip(3).case_sensitive(true));
+    *harness.state_mut().operation_mut() = OpKind::Replace(Replace::new("zzz", "y").skip(3).case_sensitive(true));
     settle(&mut harness);
     harness.get_by_label("Add to Batch Replace").click();
     settle(&mut harness);
@@ -4871,10 +4620,7 @@ fn the_marker_button_opens_the_strip_on_its_own_card() {
     harness.get_by_label_contains("⌖ find").click();
     settle(&mut harness);
 
-    assert_eq!(
-        harness.state().visual_assist_target(),
-        Some(AssistTarget::ReplaceFind)
-    );
+    assert_eq!(harness.state().visual_assist_target(), Some(AssistTarget::ReplaceFind));
     harness.get_by_label_contains("Select text:");
     // A caret at the start, because a Replace box holds text rather than a
     // position and there is nothing to seed from.
@@ -4950,10 +4696,7 @@ fn the_default_window_needs_no_scrollbar() {
         (gap - natural).abs() < 0.5,
         "the default card scrolls at 1200×760: {gap} pt against {natural} pt"
     );
-    assert!(
-        right <= 1200.0,
-        "the table is wider than the window: {right}"
-    );
+    assert!(right <= 1200.0, "the table is wider than the window: {right}");
 }
 
 /// The strip shows the text the operation is **handed**, not the file name.
@@ -4993,9 +4736,7 @@ fn select_lifts_the_chosen_text_into_the_find_box() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     // `holiday`, characters 3..10 of `my_holiday`.
     harness.state_mut().visual_assist_select(3, 7);
@@ -5024,9 +4765,7 @@ fn cancel_writes_nothing() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     harness.state_mut().visual_assist_select(3, 7);
     settle(&mut harness);
@@ -5052,9 +4791,7 @@ fn select_refuses_until_something_is_selected() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
 
     harness.get_by_label("Select").click();
@@ -5080,9 +4817,7 @@ fn a_card_that_is_handed_nothing_says_why() {
     harness.state_mut().stack_mut().get_mut(0).unwrap().enabled = false;
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
 
     harness.get_by_label_contains("switched off");
@@ -5099,24 +4834,15 @@ fn the_strip_is_absent_until_the_button_is_clicked() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    let before = harness
-        .get_all_by_role(egui::accesskit::Role::TextInput)
-        .count();
-    assert!(
-        harness.query_by_label_contains("Select text:").is_none(),
-        "closed"
-    );
+    let before = harness.get_all_by_role(egui::accesskit::Role::TextInput).count();
+    assert!(harness.query_by_label_contains("Select text:").is_none(), "closed");
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     harness.get_by_label_contains("Select text:");
 
     assert_eq!(
-        harness
-            .get_all_by_role(egui::accesskit::Role::TextInput)
-            .count(),
+        harness.get_all_by_role(egui::accesskit::Role::TextInput).count(),
         before,
         "the strip's field must not renumber the ordinals this file indexes by"
     );
@@ -5130,15 +4856,11 @@ fn collapsing_the_card_closes_the_strip() {
     let mut harness = harness(fixture.app());
     *harness.state_mut().operation_mut() = OpKind::Replace(Replace::new("x", "y"));
     let card = card_id(&harness, 0);
-    harness
-        .state_mut()
-        .add_operation(OpKind::Casing(Default::default()));
+    harness.state_mut().add_operation(OpKind::Casing(Default::default()));
     settle(&mut harness);
 
     harness.state_mut().expand_card(0);
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     assert!(harness.state().visual_assist_target().is_some());
 
@@ -5155,8 +4877,7 @@ fn collapsing_the_card_closes_the_strip() {
 fn the_section_marker_sets_both_the_position_and_the_length() {
     let fixture = Fixture::new(&["my_holiday.jpg"]);
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::AddRemove(AddRemove::remove(0, 0).backwards(true));
+    *harness.state_mut().operation_mut() = OpKind::AddRemove(AddRemove::remove(0, 0).backwards(true));
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
@@ -5195,9 +4916,7 @@ fn the_cut_marker_sets_the_cut_and_leaves_the_paste_position() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::MoveCut);
+    harness.state_mut().open_visual_assist(card, AssistTarget::MoveCut);
     settle(&mut harness);
     harness.state_mut().visual_assist_select(0, 3);
     settle(&mut harness);
@@ -5247,9 +4966,7 @@ fn the_add_marker_on_a_both_card_shows_the_shortened_name() {
         "the Remove half sees the whole stem"
     );
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::AddPos);
+    harness.state_mut().open_visual_assist(card, AssistTarget::AddPos);
     settle(&mut harness);
     assert_eq!(
         harness.state().visual_assist_subject().unwrap().as_deref(),
@@ -5269,9 +4986,7 @@ fn a_caret_at_the_end_can_be_anchored_to_it() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::AddPos);
+    harness.state_mut().open_visual_assist(card, AssistTarget::AddPos);
     settle(&mut harness);
     // The end of "a_much_longer_name", the first file in the listing.
     harness.state_mut().visual_assist_select(18, 0);
@@ -5288,10 +5003,7 @@ fn a_caret_at_the_end_can_be_anchored_to_it() {
         other => panic!("{other:?}"),
     }
     // And it lands at the end of both names, which a forward position could not.
-    assert_eq!(
-        new_names(&harness),
-        ["a_much_longer_name!.txt", "short!.txt"]
-    );
+    assert_eq!(new_names(&harness), ["a_much_longer_name!.txt", "short!.txt"]);
 }
 
 /// F3 opens Visual Assist where the card has one.
@@ -5424,9 +5136,7 @@ fn the_strip_survives_a_re_sort() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     harness
         .state_mut()
@@ -5462,9 +5172,7 @@ fn a_run_closes_the_strip_and_a_simulation_does_not() {
     settle(&mut harness);
 
     harness.state_mut().set_simulate(true);
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     harness.state_mut().run_now();
     settle(&mut harness);
@@ -5494,9 +5202,7 @@ fn an_undo_closes_the_strip() {
     harness.state_mut().run_now();
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     assert!(harness.state().visual_assist_target().is_some());
 
@@ -5519,9 +5225,7 @@ fn duplicating_the_card_closes_the_strip() {
     settle(&mut harness);
 
     harness.state_mut().expand_card(0);
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     assert!(harness.state().visual_assist_target().is_some());
 
@@ -5562,10 +5266,7 @@ fn moving_the_card_keeps_the_strip_and_recomputes_it() {
     harness.state_mut().move_card(1, 0);
     settle(&mut harness);
 
-    assert!(
-        harness.state().visual_assist_target().is_some(),
-        "still open"
-    );
+    assert!(harness.state().visual_assist_target().is_some(), "still open");
     assert_eq!(
         harness.state().visual_assist_subject().unwrap().as_deref(),
         Ok("my_holiday"),
@@ -5583,9 +5284,7 @@ fn disabling_the_card_keeps_the_strip_and_explains() {
     let card = card_id(&harness, 0);
     settle(&mut harness);
 
-    harness
-        .state_mut()
-        .open_visual_assist(card, AssistTarget::ReplaceFind);
+    harness.state_mut().open_visual_assist(card, AssistTarget::ReplaceFind);
     settle(&mut harness);
     assert!(harness.state().visual_assist_subject().unwrap().is_ok());
 
@@ -5593,10 +5292,7 @@ fn disabling_the_card_keeps_the_strip_and_explains() {
     harness.state_mut().session_mut();
     settle(&mut harness);
 
-    assert!(
-        harness.state().visual_assist_target().is_some(),
-        "still open"
-    );
+    assert!(harness.state().visual_assist_target().is_some(), "still open");
     harness.get_by_label_contains("switched off");
 }
 
@@ -5779,20 +5475,13 @@ fn a_free_select_run_keeps_its_rows() {
     ]);
     *app.operation_mut() = OpKind::Replace(Replace::new("_", "-"));
     let mut harness = harness(app);
-    assert_eq!(
-        harness.state().session().settings.mode,
-        SourceMode::FreeSelect
-    );
+    assert_eq!(harness.state().session().settings.mode, SourceMode::FreeSelect);
 
     harness.state_mut().run_now();
     settle(&mut harness);
     assert_eq!(fixture.names(), ["a-1.txt", "a-2.txt"]);
     assert_eq!(harness.state().session().error, None);
-    assert_eq!(
-        listed(&harness),
-        ["a-1.txt", "a-2.txt"],
-        "the rows followed"
-    );
+    assert_eq!(listed(&harness), ["a-1.txt", "a-2.txt"], "the rows followed");
 
     // And back again, through the undo report.
     harness.state_mut().undo_now();
@@ -5825,16 +5514,9 @@ fn a_free_select_file_that_is_gone_costs_only_its_own_row() {
     settle(&mut harness);
 
     let session = harness.state().session();
-    assert_eq!(
-        session.error, None,
-        "one missing file is not a failed listing"
-    );
+    assert_eq!(session.error, None, "one missing file is not a failed listing");
     assert_eq!(listed(&harness), ["keep.txt"]);
-    assert_eq!(
-        session.problems.len(),
-        1,
-        "and it is named rather than hidden"
-    );
+    assert_eq!(session.problems.len(), 1, "and it is named rather than hidden");
 }
 
 /// **F2's editor belongs to a file, not a row number.** Opened on `a.txt`, then
@@ -5879,10 +5561,7 @@ fn ctrl_shift_z_is_not_undo() {
     settle(&mut harness);
     assert_eq!(fixture.names(), ["1.txt", "two.txt"]);
 
-    harness.key_press_modifiers(
-        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
-        egui::Key::Z,
-    );
+    harness.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::Z);
     settle(&mut harness);
     assert_eq!(fixture.names(), ["1.txt", "two.txt"], "no batch undo");
 }
@@ -5933,21 +5612,13 @@ fn the_hotkeys_stand_down_behind_a_modal() {
 
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["1.txt", "two.txt"],
-        "no undo behind Settings"
-    );
+    assert_eq!(fixture.names(), ["1.txt", "two.txt"], "no undo behind Settings");
 
     *harness.state_mut().operation_mut() = OpKind::Replace(Replace::new("two", "2"));
     settle(&mut harness);
     harness.key_press(egui::Key::F5);
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["1.txt", "two.txt"],
-        "no run behind Settings"
-    );
+    assert_eq!(fixture.names(), ["1.txt", "two.txt"], "no run behind Settings");
 }
 
 /// P65: Delete takes rows out of Free Select, and never touches the disk.
@@ -5974,11 +5645,7 @@ fn delete_removes_rows_from_free_select_and_leaves_the_files() {
     harness.key_press(egui::Key::Delete);
     settle(&mut harness);
     assert_eq!(listed(&harness), ["a.txt", "c.txt"]);
-    assert_eq!(
-        fixture.names(),
-        ["a.txt", "b.txt", "c.txt"],
-        "nothing deleted"
-    );
+    assert_eq!(fixture.names(), ["a.txt", "b.txt", "c.txt"], "nothing deleted");
 }
 
 /// "Add to Free Select" on one folder row adds that folder. The drag rule —
@@ -6017,10 +5684,7 @@ fn f2_honours_simulate() {
     settle(&mut harness);
     assert_eq!(fixture.names(), ["before.txt"], "nothing was written");
     assert!(
-        harness
-            .state()
-            .status()
-            .is_some_and(|s| s.contains("Simulated")),
+        harness.state().status().is_some_and(|s| s.contains("Simulated")),
         "{:?}",
         harness.state().status()
     );
@@ -6047,11 +5711,7 @@ fn a_run_in_another_window_is_named_and_not_offered_for_rollback() {
 #[test]
 fn an_unreadable_journal_is_named_in_the_banner() {
     let fixture = Fixture::new(&["a.txt"]);
-    std::fs::write(
-        fixture.journal.path().join("broken.jsonl"),
-        "this is not json\n{}\n",
-    )
-    .unwrap();
+    std::fs::write(fixture.journal.path().join("broken.jsonl"), "this is not json\n{}\n").unwrap();
 
     let harness = harness(fixture.app());
     harness.get_by_label_contains("could not be read");
@@ -6081,12 +5741,7 @@ fn a_relative_folder_on_the_command_line_is_made_absolute() {
 
     harness.state_mut().run_now();
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["a-1.txt"],
-        "{:?}",
-        harness.state().status()
-    );
+    assert_eq!(fixture.names(), ["a-1.txt"], "{:?}", harness.state().status());
 }
 
 /// Roll back is a batch undo and runs off the frame like one: a rollback of a
@@ -6117,17 +5772,11 @@ fn roll_back_runs_off_the_frame() {
     // One frame per queued event and no more: the click lands on the last,
     // and nothing after it could have taken the job's delivery yet.
     harness.step();
-    assert!(
-        harness.state().is_running(),
-        "the rollback is on the worker"
-    );
+    assert!(harness.state().is_running(), "the rollback is on the worker");
     settle(&mut harness);
     assert_eq!(fixture.names(), ["a_1.txt", "a_2.txt"]);
     assert!(
-        harness
-            .state()
-            .status()
-            .is_some_and(|s| s.starts_with("Rolled back")),
+        harness.state().status().is_some_and(|s| s.starts_with("Rolled back")),
         "{:?}",
         harness.state().status()
     );
@@ -6156,8 +5805,7 @@ fn a_script_write_is_confirmed_before_it_happens() {
     ren_core::script::store::forget_all();
 
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::Script(ren_core::ops::Script::new("Writer").in_dir(scripts.path()));
+    *harness.state_mut().operation_mut() = OpKind::Script(ren_core::ops::Script::new("Writer").in_dir(scripts.path()));
     settle(&mut harness);
     harness.get_by_label_contains("1 file will be written");
 
@@ -6198,29 +5846,19 @@ fn a_batch_undone_elsewhere_leaves_the_undo_stack() {
     harness.state_mut().undo_now();
     settle(&mut harness);
     assert!(
-        harness
-            .state()
-            .status()
-            .is_some_and(|s| s.contains("already undone")),
+        harness.state().status().is_some_and(|s| s.contains("already undone")),
         "{:?}",
         harness.state().status()
     );
     harness.state_mut().undo_now();
     settle(&mut harness);
-    assert_eq!(
-        fixture.names(),
-        ["one.txt", "two.txt"],
-        "the older batch is reachable"
-    );
+    assert_eq!(fixture.names(), ["one.txt", "two.txt"], "the older batch is reachable");
 }
 
 // --- Cards edited in place, and the widgets inside them ---------------------
 
 /// The first text box whose value passes `pick`.
-fn text_box<'h>(
-    harness: &'h Harness<'_, RenameItApp>,
-    pick: impl Fn(&str) -> bool,
-) -> egui_kittest::Node<'h> {
+fn text_box<'h>(harness: &'h Harness<'_, RenameItApp>, pick: impl Fn(&str) -> bool) -> egui_kittest::Node<'h> {
     harness
         .get_all_by_role(egui::accesskit::Role::TextInput)
         .find(|node| node.value().is_some_and(|v| pick(&v)))
@@ -6250,9 +5888,7 @@ fn a_filename_editor_card_counts_the_lines_it_was_just_given() {
     settle(&mut harness);
     harness.get_by_label_contains("Filename Editor (empty)");
 
-    harness
-        .get_by_label("(copy current filename list into editor)")
-        .click();
+    harness.get_by_label("(copy current filename list into editor)").click();
     settle(&mut harness);
 
     harness.get_by_label("3 line(s) for 3 file(s).");
@@ -6275,9 +5911,7 @@ fn three_lines_typed_into_a_filename_editor_are_three_lines() {
         .add_operation(OpKind::FilenameEditor(Default::default()));
     settle(&mut harness);
 
-    harness
-        .get_by_role(egui::accesskit::Role::MultilineTextInput)
-        .focus();
+    harness.get_by_role(egui::accesskit::Role::MultilineTextInput).focus();
     harness.run();
     for (n, line) in ["one", "two", "three"].into_iter().enumerate() {
         if n > 0 {
@@ -6342,11 +5976,10 @@ fn a_regex_that_is_finished_being_typed_clears_its_error() {
 fn deleting_a_batch_rule_takes_its_broken_tag_with_it() {
     let fixture = Fixture::new(&["one.txt"]);
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::BatchReplace(ren_core::ops::BatchReplace::new(vec![
-            Replace::new("zzz", "<Nmae>"),
-            Replace::new("e", "E"),
-        ]));
+    *harness.state_mut().operation_mut() = OpKind::BatchReplace(ren_core::ops::BatchReplace::new(vec![
+        Replace::new("zzz", "<Nmae>"),
+        Replace::new("e", "E"),
+    ]));
     harness.state_mut().expand_card(0);
     settle(&mut harness);
     assert!(
@@ -6354,11 +5987,7 @@ fn deleting_a_batch_rule_takes_its_broken_tag_with_it() {
         "the rule's own field and the card both name the broken tag"
     );
 
-    harness
-        .get_all_by_label("✖")
-        .next()
-        .expect("rule 0")
-        .click();
+    harness.get_all_by_label("✖").next().expect("rule 0").click();
     settle(&mut harness);
 
     match &harness.state().stack().cards()[0].op {
@@ -6381,9 +6010,7 @@ fn a_date_typed_one_key_at_a_time_is_the_date_that_was_typed() {
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = harness(fixture.app());
     harness.state_mut().delete_card(0);
-    harness
-        .state_mut()
-        .add_operation(OpKind::SetDate(Default::default()));
+    harness.state_mut().add_operation(OpKind::SetDate(Default::default()));
     settle(&mut harness);
 
     let date_box = |value: &str| value.matches('-').count() == 2;
@@ -6412,9 +6039,7 @@ fn a_time_typed_over_the_old_one_is_the_time_that_was_typed() {
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = harness(fixture.app());
     harness.state_mut().delete_card(0);
-    harness
-        .state_mut()
-        .add_operation(OpKind::SetDate(Default::default()));
+    harness.state_mut().add_operation(OpKind::SetDate(Default::default()));
     settle(&mut harness);
 
     let time_box = |value: &str| value.matches(':').count() == 2;
@@ -6460,11 +6085,7 @@ fn the_pre_processor_regex_switch_unticks_and_new_searches_follow_it() {
     settle(&mut harness);
 
     let preproc = |h: &Harness<'_, RenameItApp>| -> PreProcessor {
-        h.state().stack().to_steps()[0]
-            .1
-            .preproc
-            .clone()
-            .expect("still on")
+        h.state().stack().to_steps()[0].1.preproc.clone().expect("still on")
     };
 
     harness
@@ -6481,15 +6102,11 @@ fn the_pre_processor_regex_switch_unticks_and_new_searches_follow_it() {
     settle(&mut harness);
     let off = preproc(&harness);
     assert!(
-        !matches!(off.skip_until, Some(MatchSpec::Regex(_)))
-            && !matches!(off.cut_at, Some(MatchSpec::Regex(_))),
+        !matches!(off.skip_until, Some(MatchSpec::Regex(_))) && !matches!(off.cut_at, Some(MatchSpec::Regex(_))),
         "one click unticks a ticked switch: {off:?}"
     );
     assert_eq!(
-        harness
-            .get_by_label("Regular expression")
-            .accesskit_node()
-            .toggled(),
+        harness.get_by_label("Regular expression").accesskit_node().toggled(),
         Some(egui::accesskit::Toggled::False)
     );
 
@@ -6570,12 +6187,7 @@ fn grid_tiles_sit_on_a_fixed_pitch_whatever_their_new_names_are() {
     let side = harness.state().session().settings.thumb_size as f32;
     let left: Vec<f32> = names
         .iter()
-        .map(|name| {
-            harness
-                .get_by_label(&format!("thumbnail of {name}"))
-                .rect()
-                .left()
-        })
+        .map(|name| harness.get_by_label(&format!("thumbnail of {name}")).rect().left())
         .collect();
     for pair in left.windows(2) {
         assert!(
@@ -6611,10 +6223,7 @@ fn a_renamed_tile_caption_is_as_small_as_an_unchanged_one() {
 fn the_row_menu_removes_rows_from_free_select() {
     let fixture = Fixture::new(&["a.txt", "b.txt"]);
     let mut app = fixture.app();
-    app.start_at(vec![
-        fixture.dir.path().join("a.txt"),
-        fixture.dir.path().join("b.txt"),
-    ]);
+    app.start_at(vec![fixture.dir.path().join("a.txt"), fixture.dir.path().join("b.txt")]);
     let mut harness = harness(app);
 
     harness.get_by_label_contains("b.txt").click_secondary();
@@ -6644,10 +6253,7 @@ fn a_folder_with_a_dot_in_its_name_has_no_extension() {
     harness.state_mut().session_mut().request_refresh();
     settle(&mut harness);
 
-    assert!(
-        harness.query_by_label("2024").is_none(),
-        "a folder's name is all name"
-    );
+    assert!(harness.query_by_label("2024").is_none(), "a folder's name is all name");
     harness.get_by_label("txt");
 }
 
@@ -6664,15 +6270,11 @@ fn the_refresh_button_reads_the_files_again_as_f9_does() {
     let path = fixture.dir.path().join("photo.jpg");
     let stamped = |date: &str| jpeg_with_exif(Some(date), None, None);
     std::fs::write(&path, stamped("2020:01:01 00:00:00")).expect("write");
-    let when = std::fs::metadata(&path)
-        .expect("stat")
-        .modified()
-        .expect("mtime");
+    let when = std::fs::metadata(&path).expect("stat").modified().expect("mtime");
     ren_core::meta::exif::forget_all();
 
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::FreeFormat(ren_core::ops::FreeFormat::new("<ExifDate>"));
+    *harness.state_mut().operation_mut() = OpKind::FreeFormat(ren_core::ops::FreeFormat::new("<ExifDate>"));
     settle(&mut harness);
     assert_eq!(new_names(&harness), ["2020-01-01.jpg"]);
 
@@ -6730,8 +6332,7 @@ fn the_reset_dialog_names_everything_outside_the_window_it_puts_back() {
 fn the_ask_modal_is_typed_into_straight_away_and_enter_renames() {
     let fixture = Fixture::new(&["one.txt"]);
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true));
+    *harness.state_mut().operation_mut() = OpKind::AddRemove(AddRemove::add("<Ask>", 0).backwards(true));
     settle(&mut harness);
 
     harness.state_mut().run_now();
@@ -6767,11 +6368,7 @@ fn a_string_list_row_that_moves_up_keeps_its_own_undo() {
     harness.run();
     focused_text_box(&harness).type_text("x");
     settle(&mut harness);
-    harness
-        .get_all_by_label("✖")
-        .nth(1)
-        .expect("row 2's ✖")
-        .click();
+    harness.get_all_by_label("✖").nth(1).expect("row 2's ✖").click();
     settle(&mut harness);
     assert_eq!(harness.state().music_styles()[1], third);
 
@@ -6864,17 +6461,12 @@ fn a_missing_script_is_not_said_to_take_no_arguments() {
     let scripts = TempDir::new().unwrap();
     ren_core::script::store::forget_all();
     let mut harness = harness(fixture.app());
-    *harness.state_mut().operation_mut() =
-        OpKind::Script(ren_core::ops::Script::new("Nowhere").in_dir(scripts.path()));
+    *harness.state_mut().operation_mut() = OpKind::Script(ren_core::ops::Script::new("Nowhere").in_dir(scripts.path()));
     harness.state_mut().expand_card(0);
     settle(&mut harness);
 
     assert!(harness.query_all_by_label_contains("⚠").count() >= 1);
-    assert!(
-        harness
-            .query_by_label("This script does not take arguments.")
-            .is_none()
-    );
+    assert!(harness.query_by_label("This script does not take arguments.").is_none());
 }
 
 /// Set Date changes the file, not its name, so Process Name / Extension mean
@@ -6884,9 +6476,7 @@ fn an_action_card_scope_offers_only_the_filter() {
     let fixture = Fixture::new(&["a.txt"]);
     let mut harness = tall_harness(fixture.app());
     harness.state_mut().delete_card(0);
-    harness
-        .state_mut()
-        .add_operation(OpKind::SetDate(Default::default()));
+    harness.state_mut().add_operation(OpKind::SetDate(Default::default()));
     settle(&mut harness);
     harness.get_by_label_contains("Scope").click();
     settle(&mut harness);
@@ -7003,11 +6593,7 @@ fn the_counters_boxes_tick_in_the_add_counter_card() {
     *harness.state_mut().operation_mut() = OpKind::AddCounter(Default::default());
     settle(&mut harness);
 
-    for label in [
-        "Reset each folder",
-        "Reset on base name change",
-        "Running counter",
-    ] {
+    for label in ["Reset each folder", "Reset on base name change", "Running counter"] {
         harness
             .get_by_role_and_label(egui::accesskit::Role::CheckBox, label)
             .click();
@@ -7072,10 +6658,7 @@ fn a_batch_rules_options_stay_open_while_they_are_used() {
         .unwrap()
         .click();
     settle(&mut harness);
-    assert_eq!(
-        harness.state().batch_replace_rules()[0].case_sensitive,
-        !before
-    );
+    assert_eq!(harness.state().batch_replace_rules()[0].case_sensitive, !before);
     // The card's own Swap mode, and the popover's, still open.
     assert_eq!(harness.get_all_by_label("Swap mode").count(), 2);
 }
@@ -7134,11 +6717,7 @@ fn the_drawers_import_button_is_on_screen_and_imports() {
 // --- 2.0: the Rearrange builder (D258, P124) --------------------------------
 
 fn books() -> Fixture {
-    Fixture::new(&[
-        "Dune - Frank Herbert.pdf",
-        "Emma - Jane Austen.epub",
-        "Notes.txt",
-    ])
+    Fixture::new(&["Dune - Frank Herbert.pdf", "Emma - Jane Austen.epub", "Notes.txt"])
 }
 
 /// Author first, title last — what two drags do.
@@ -7182,18 +6761,10 @@ fn the_builder_adds_a_card_that_rearranges_every_matching_name() {
     names.sort();
     assert_eq!(
         names,
-        [
-            "Frank Herbert - Dune.pdf",
-            "Jane Austen - Emma.epub",
-            "Notes.txt"
-        ]
+        ["Frank Herbert - Dune.pdf", "Jane Austen - Emma.epub", "Notes.txt"]
     );
     let plan = harness.state().plan().unwrap();
-    let notes = plan
-        .items
-        .iter()
-        .find(|i| i.new_name == "Notes.txt")
-        .unwrap();
+    let notes = plan.items.iter().find(|i| i.new_name == "Notes.txt").unwrap();
     assert_eq!(notes.warnings.len(), 1, "flagged, not renamed");
     harness.get_by_label_contains("⚠ 1 left alone");
 }
@@ -7210,10 +6781,7 @@ fn the_result_blocks_move_and_leave_by_their_buttons() {
     harness.get_all_by_label("◀").nth(2).unwrap().click();
     settle(&mut harness);
     let builder = harness.state().rearrange_builder().unwrap();
-    assert_eq!(
-        builder.check()[0].1.as_deref(),
-        Some("DuneFrank Herbert - ")
-    );
+    assert_eq!(builder.check()[0].1.as_deref(), Some("DuneFrank Herbert - "));
 
     harness.get_all_by_label("×").nth(2).unwrap().click();
     settle(&mut harness);
@@ -7229,12 +6797,7 @@ fn a_result_block_can_be_dragged_to_the_end() {
     harness.state_mut().open_rearrange(None, None);
     settle(&mut harness);
 
-    let from = harness
-        .get_all_by_label("Dune")
-        .last()
-        .unwrap()
-        .rect()
-        .center();
+    let from = harness.get_all_by_label("Dune").last().unwrap().rect().center();
     let to = harness.get_by_label_contains("drop here").rect().center();
     harness.drag_at(from);
     harness.run();
@@ -7273,13 +6836,7 @@ fn text_and_tag_blocks_can_be_added() {
     harness.get_by_label("Add card").click();
     settle(&mut harness);
 
-    let parent = fixture
-        .dir
-        .path()
-        .file_name()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
+    let parent = fixture.dir.path().file_name().unwrap().to_string_lossy().into_owned();
     assert!(
         new_names(&harness).contains(&format!("Frank Herbert ({parent}).pdf")),
         "{:?}",
@@ -7299,10 +6856,7 @@ fn a_block_can_be_put_in_upper_case() {
     harness.get_by_label("UPPER").click();
     settle(&mut harness);
     let builder = harness.state().rearrange_builder().unwrap();
-    assert_eq!(
-        builder.check()[0].1.as_deref(),
-        Some("DUNE - Frank Herbert")
-    );
+    assert_eq!(builder.check()[0].1.as_deref(), Some("DUNE - Frank Herbert"));
 }
 
 /// The card's Edit in builder… reopens the same rule, and Update card
@@ -7321,17 +6875,10 @@ fn edit_in_builder_reopens_the_rule_and_updates_the_card() {
     harness.get_by_label("Edit in builder…").click();
     settle(&mut harness);
     let builder = harness.state().rearrange_builder().expect("reopened");
-    assert_eq!(
-        builder.check()[0].1.as_deref(),
-        Some("Frank Herbert - Dune")
-    );
+    assert_eq!(builder.check()[0].1.as_deref(), Some("Frank Herbert - Dune"));
     harness.get_by_label("Update card").click();
     settle(&mut harness);
-    assert_eq!(
-        harness.state().stack().to_steps().len(),
-        cards,
-        "no new card"
-    );
+    assert_eq!(harness.state().stack().to_steps().len(), cards, "no new card");
 }
 
 /// Guide me shows one area at a time, with Back and Next.

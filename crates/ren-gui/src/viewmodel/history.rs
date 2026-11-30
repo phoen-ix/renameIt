@@ -7,9 +7,7 @@
 
 use std::path::PathBuf;
 
-use ren_core::exec::{
-    ApplyOptions, ApplyReport, ExecError, UndoReport, Unfinished, default_journal_dir,
-};
+use ren_core::exec::{ApplyOptions, ApplyReport, ExecError, UndoReport, Unfinished, default_journal_dir};
 use ren_core::{Plan, apply};
 use ren_platform::Platform;
 
@@ -227,14 +225,11 @@ impl History {
     pub fn record_run(&mut self, report: &ApplyReport, simulate: bool) {
         self.log.clear();
         if simulate {
-            self.log
-                .push(LogLine::Note("SIMULATION — nothing was written".into()));
+            self.log.push(LogLine::Note("SIMULATION — nothing was written".into()));
         }
         // Folders first: they exist before the files land in them.
         for path in &report.created_dirs {
-            self.log.push(LogLine::CreatedDir {
-                path: file_name(path),
-            });
+            self.log.push(LogLine::CreatedDir { path: file_name(path) });
         }
         for (from, to) in &report.renamed {
             self.log.push(LogLine::Renamed {
@@ -331,19 +326,13 @@ impl History {
             });
         }
         for path in &report.removed_files {
-            self.log.push(LogLine::RemovedFile {
-                path: file_name(path),
-            });
+            self.log.push(LogLine::RemovedFile { path: file_name(path) });
         }
         for path in &report.removed_dirs {
-            self.log.push(LogLine::RemovedDir {
-                path: file_name(path),
-            });
+            self.log.push(LogLine::RemovedDir { path: file_name(path) });
         }
         for path in &report.kept_dirs {
-            self.log.push(LogLine::KeptDir {
-                path: file_name(path),
-            });
+            self.log.push(LogLine::KeptDir { path: file_name(path) });
         }
         // D54 built this bucket precisely so it could be said out loud. Undo
         // that restored the names of a mixed batch and left its tag writes in
@@ -385,9 +374,7 @@ impl History {
             ExecError::NothingToUndo(path) if path == journal => {
                 "That batch was already undone elsewhere, so it is off the Undo list"
             }
-            ExecError::Io { path, source }
-                if path == journal && source.kind() == std::io::ErrorKind::NotFound =>
-            {
+            ExecError::Io { path, source } if path == journal && source.kind() == std::io::ErrorKind::NotFound => {
                 "That batch's journal is gone, so it cannot be undone and is off the Undo list"
             }
             _ => return None,
@@ -419,10 +406,7 @@ impl History {
     /// so a failure part-way leaves the rest on offer rather than dropping
     /// them where they would never be offered again. Returns the first
     /// failure's words.
-    pub fn record_rollback(
-        &mut self,
-        results: Vec<(Unfinished, Result<UndoReport, ExecError>)>,
-    ) -> Result<(), String> {
+    pub fn record_rollback(&mut self, results: Vec<(Unfinished, Result<UndoReport, ExecError>)>) -> Result<(), String> {
         self.log.clear();
         let mut restored = Vec::new();
         for (item, result) in results {
@@ -494,8 +478,7 @@ mod tests {
     /// Undo as the app does it: the target, the engine, the record.
     fn undo(history: &mut History) -> Result<(), ExecError> {
         let (position, batch) = history.undo_target()?;
-        let report =
-            ren_core::exec::undo_transaction(&batch.journal, ren_platform::host().as_ref());
+        let report = ren_core::exec::undo_transaction(&batch.journal, ren_platform::host().as_ref());
         match report {
             Ok(report) => {
                 history.record_undo(position, &report);
@@ -551,12 +534,7 @@ mod tests {
         assert!(!history.can_undo());
 
         history
-            .run(
-                &planned(&fixture),
-                ren_platform::host().as_ref(),
-                false,
-                false,
-            )
+            .run(&planned(&fixture), ren_platform::host().as_ref(), false, false)
             .unwrap();
 
         assert_eq!(names(&fixture), ["a-1.txt", "a-2.txt"]);
@@ -571,23 +549,13 @@ mod tests {
         let fixture = fixture();
         let mut history = History::in_dir(fixture.journal.path().to_path_buf());
         history
-            .run(
-                &planned(&fixture),
-                ren_platform::host().as_ref(),
-                false,
-                false,
-            )
+            .run(&planned(&fixture), ren_platform::host().as_ref(), false, false)
             .unwrap();
         undo(&mut history).unwrap();
 
         assert_eq!(names(&fixture), ["a_1.txt", "a_2.txt"]);
         assert!(!history.can_undo());
-        assert!(
-            history
-                .log
-                .iter()
-                .all(|l| matches!(l, LogLine::Restored { .. }))
-        );
+        assert!(history.log.iter().all(|l| matches!(l, LogLine::Restored { .. })));
     }
 
     #[test]
@@ -595,12 +563,7 @@ mod tests {
         let fixture = fixture();
         let mut history = History::in_dir(fixture.journal.path().to_path_buf());
         history
-            .run(
-                &planned(&fixture),
-                ren_platform::host().as_ref(),
-                true,
-                false,
-            )
+            .run(&planned(&fixture), ren_platform::host().as_ref(), true, false)
             .unwrap();
 
         assert_eq!(names(&fixture), ["a_1.txt", "a_2.txt"], "nothing written");
@@ -622,12 +585,7 @@ mod tests {
         // Run a batch, then hand-strip the terminal record so it looks crashed.
         let mut history = History::in_dir(fixture.journal.path().to_path_buf());
         history
-            .run(
-                &planned(&fixture),
-                ren_platform::host().as_ref(),
-                false,
-                false,
-            )
+            .run(&planned(&fixture), ren_platform::host().as_ref(), false, false)
             .unwrap();
         crash(&history.batches[0].journal);
 
@@ -636,11 +594,7 @@ mod tests {
 
         restarted.dismiss_recovery();
         assert!(restarted.unfinished.is_empty());
-        assert_eq!(
-            names(&fixture),
-            ["a-1.txt", "a-2.txt"],
-            "dismissing changes nothing"
-        );
+        assert_eq!(names(&fixture), ["a-1.txt", "a-2.txt"], "dismissing changes nothing");
     }
 
     #[test]
@@ -648,12 +602,7 @@ mod tests {
         let fixture = fixture();
         let mut history = History::in_dir(fixture.journal.path().to_path_buf());
         history
-            .run(
-                &planned(&fixture),
-                ren_platform::host().as_ref(),
-                false,
-                false,
-            )
+            .run(&planned(&fixture), ren_platform::host().as_ref(), false, false)
             .unwrap();
         crash(&history.batches[0].journal);
 
@@ -713,10 +662,7 @@ mod tests {
 
         let error = undo(&mut history).unwrap_err();
         assert!(matches!(error, ExecError::JournalInUse { .. }), "{error}");
-        assert!(
-            history.can_undo(),
-            "a failed undo must not consume the batch"
-        );
+        assert!(history.can_undo(), "a failed undo must not consume the batch");
         drop(held);
         undo(&mut history).unwrap();
         assert_eq!(names(&fixture), ["a_1.txt", "a_2.txt"]);
@@ -755,19 +701,10 @@ mod tests {
         let fixture = fixture();
         let mut history = History::in_dir(fixture.journal.path().to_path_buf());
         history
-            .run(
-                &planned(&fixture),
-                ren_platform::host().as_ref(),
-                false,
-                false,
-            )
+            .run(&planned(&fixture), ren_platform::host().as_ref(), false, false)
             .unwrap();
         crash(&history.batches[0].journal);
-        std::fs::write(
-            fixture.journal.path().join("broken.jsonl"),
-            "not json\n{}\n",
-        )
-        .unwrap();
+        std::fs::write(fixture.journal.path().join("broken.jsonl"), "not json\n{}\n").unwrap();
         let live = ren_core::exec::Journal::create(fixture.journal.path()).unwrap();
 
         let restarted = History::in_dir(fixture.journal.path().to_path_buf());
@@ -797,12 +734,8 @@ mod tests {
         assert!(history.log.contains(&LogLine::RemovedFile {
             path: "list.m3u".into()
         }));
-        assert!(history.log.contains(&LogLine::RemovedDir {
-            path: "2019".into()
-        }));
-        assert!(history.log.contains(&LogLine::KeptDir {
-            path: "2020".into()
-        }));
+        assert!(history.log.contains(&LogLine::RemovedDir { path: "2019".into() }));
+        assert!(history.log.contains(&LogLine::KeptDir { path: "2020".into() }));
         assert!(
             history
                 .log

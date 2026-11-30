@@ -71,11 +71,7 @@ impl MatchSpec {
         self.compile_with(case_sensitive, true)
     }
 
-    fn compile_with(
-        &self,
-        case_sensitive: bool,
-        anchor_wildcards: bool,
-    ) -> Result<Matcher, RegexError> {
+    fn compile_with(&self, case_sensitive: bool, anchor_wildcards: bool) -> Result<Matcher, RegexError> {
         let options = PatternOptions {
             case_sensitive,
             ..Default::default()
@@ -104,10 +100,7 @@ impl MatchSpec {
 /// A compiled [`MatchSpec`].
 #[derive(Debug)]
 pub enum Matcher {
-    Substring {
-        needle: String,
-        case_sensitive: bool,
-    },
+    Substring { needle: String, case_sensitive: bool },
     Pattern(Pattern),
 }
 
@@ -119,10 +112,7 @@ impl Matcher {
     /// The byte range of the leftmost match, if any.
     pub fn find(&self, subject: &str) -> Result<Option<Range<usize>>, RegexError> {
         match self {
-            Self::Substring {
-                needle,
-                case_sensitive,
-            } => {
+            Self::Substring { needle, case_sensitive } => {
                 if needle.is_empty() {
                     return Ok(Some(0..0));
                 }
@@ -225,8 +215,7 @@ mod tests {
             ("aÄb", "ä", "Ä"),
         ] {
             let spec = MatchSpec::Substring(needle.into());
-            let range = find(&spec, subject, false)
-                .unwrap_or_else(|| panic!("{needle} should be found in {subject}"));
+            let range = find(&spec, subject, false).unwrap_or_else(|| panic!("{needle} should be found in {subject}"));
             assert_eq!(&subject[range], expected, "in {subject:?}");
         }
     }
@@ -264,17 +253,11 @@ mod tests {
         let spec = MatchSpec::Wildcard("track ?".into());
 
         let search = spec.compile(true).unwrap();
-        assert!(
-            search.is_match("track 10").unwrap(),
-            "search finds 'track 1'"
-        );
+        assert!(search.is_match("track 10").unwrap(), "search finds 'track 1'");
 
         let filter = spec.compile_for_filter(true).unwrap();
         assert!(filter.is_match("track 1").unwrap());
-        assert!(
-            !filter.is_match("track 10").unwrap(),
-            "mask must match wholly"
-        );
+        assert!(!filter.is_match("track 10").unwrap(), "mask must match wholly");
         assert!(!filter.is_match("my track 1").unwrap());
     }
 

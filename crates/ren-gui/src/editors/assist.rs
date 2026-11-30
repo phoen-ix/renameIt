@@ -245,9 +245,7 @@ mod tests {
     fn remove_writes_the_length_as_well_as_the_position() {
         let mut op = add_remove(AddRemoveMode::Remove);
         assert!(apply_assist(&mut op, AssistTarget::RemoveSection, &span()));
-        let OpKind::AddRemove(op) = &op else {
-            panic!("{op:?}")
-        };
+        let OpKind::AddRemove(op) = &op else { panic!("{op:?}") };
         assert_eq!(op.remove_pos, 4);
         assert_eq!(op.delete, 4);
     }
@@ -258,9 +256,7 @@ mod tests {
     fn add_takes_the_position_and_not_the_length() {
         let mut op = add_remove(AddRemoveMode::Add);
         assert!(apply_assist(&mut op, AssistTarget::AddPos, &span()));
-        let OpKind::AddRemove(op) = &op else {
-            panic!("{op:?}")
-        };
+        let OpKind::AddRemove(op) = &op else { panic!("{op:?}") };
         assert_eq!(op.add_pos, 4);
         assert_eq!(op.delete, 0, "a caret removes nothing");
     }
@@ -269,9 +265,7 @@ mod tests {
     fn move_writes_the_cut_and_where_it_starts() {
         let mut op = OpKind::MoveSection(MoveSection::default());
         assert!(apply_assist(&mut op, AssistTarget::MoveCut, &span()));
-        let OpKind::MoveSection(op) = &op else {
-            panic!("{op:?}")
-        };
+        let OpKind::MoveSection(op) = &op else { panic!("{op:?}") };
         assert_eq!(op.from_pos, 4);
         assert_eq!(op.cut, 4);
         assert_eq!(op.to_pos, 0, "the paste position is not assisted");
@@ -283,15 +277,9 @@ mod tests {
     #[test]
     fn select_unticks_counting_backwards() {
         for (mut op, target) in [
-            (
-                add_remove(AddRemoveMode::Remove),
-                AssistTarget::RemoveSection,
-            ),
+            (add_remove(AddRemoveMode::Remove), AssistTarget::RemoveSection),
             (add_remove(AddRemoveMode::Add), AssistTarget::AddPos),
-            (
-                OpKind::MoveSection(MoveSection::default()),
-                AssistTarget::MoveCut,
-            ),
+            (OpKind::MoveSection(MoveSection::default()), AssistTarget::MoveCut),
         ] {
             match &mut op {
                 OpKind::AddRemove(a) => {
@@ -325,15 +313,11 @@ mod tests {
 
         let mut op = add_remove(AddRemoveMode::Add);
         apply_assist(&mut op, AssistTarget::AddPos, &caret);
-        let OpKind::AddRemove(before) = &op else {
-            panic!()
-        };
+        let OpKind::AddRemove(before) = &op else { panic!() };
         assert_eq!((before.add_pos, before.add_backwards), (16, false));
 
         assert!(anchor_to_end(&mut op, AssistTarget::AddPos, chars));
-        let OpKind::AddRemove(after) = &op else {
-            panic!()
-        };
+        let OpKind::AddRemove(after) = &op else { panic!() };
         assert_eq!(
             (after.add_pos, after.add_backwards),
             (0, true),
@@ -357,16 +341,12 @@ mod tests {
 
         let mut plain = OpKind::Replace(Replace::default());
         apply_assist(&mut plain, AssistTarget::ReplaceFind, &picked);
-        let OpKind::Replace(op) = &plain else {
-            panic!()
-        };
+        let OpKind::Replace(op) = &plain else { panic!() };
         assert_eq!(op.find, "(1)", "a literal box takes the literal");
 
         let mut regex = OpKind::Replace(Replace::new("", "").regex(true));
         apply_assist(&mut regex, AssistTarget::ReplaceFind, &picked);
-        let OpKind::Replace(op) = &regex else {
-            panic!()
-        };
+        let OpKind::Replace(op) = &regex else { panic!() };
         assert_eq!(op.find, r"\(1\)", "a pattern box takes the pattern");
     }
 
@@ -434,17 +414,11 @@ mod tests {
     #[test]
     fn every_target_has_a_prompt() {
         assert_eq!(AssistTarget::ReplaceFind.prompt(), "Select text:");
-        assert_eq!(
-            AssistTarget::AddPos.prompt(),
-            "Place cursor on desired position:"
-        );
+        assert_eq!(AssistTarget::AddPos.prompt(), "Place cursor on desired position:");
         assert_eq!(
             AssistTarget::RemoveSection.prompt(),
             "Select text to set position and length:"
         );
-        assert_eq!(
-            AssistTarget::MoveCut.prompt(),
-            AssistTarget::RemoveSection.prompt()
-        );
+        assert_eq!(AssistTarget::MoveCut.prompt(), AssistTarget::RemoveSection.prompt());
     }
 }

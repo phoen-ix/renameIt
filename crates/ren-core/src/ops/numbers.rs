@@ -211,17 +211,11 @@ mod tests {
 
     #[test]
     fn numbers_are_maximal_digit_runs() {
-        assert_eq!(
-            texts("Track 12 of 100", NumberOptions::default()),
-            ["12", "100"]
-        );
+        assert_eq!(texts("Track 12 of 100", NumberOptions::default()), ["12", "100"]);
         // The scan sees exactly the slice it is given, extension included —
         // hiding the extension is the engine's job (Scope), not the scanner's.
         assert_eq!(texts("Track 1.mp3", NumberOptions::default()), ["1", "3"]);
-        assert_eq!(
-            texts("no numbers here", NumberOptions::default()),
-            Vec::<String>::new()
-        );
+        assert_eq!(texts("no numbers here", NumberOptions::default()), Vec::<String>::new());
         assert_eq!(texts("007", NumberOptions::default()), ["007"]);
     }
 
@@ -293,9 +287,7 @@ mod tests {
     #[test]
     fn ordinal_targets_pick_the_number_they_name() {
         let count = 4;
-        let picked = |t: NumberTarget| -> Vec<usize> {
-            (0..count).filter(|&i| t.selects(i, count)).collect()
-        };
+        let picked = |t: NumberTarget| -> Vec<usize> { (0..count).filter(|&i| t.selects(i, count)).collect() };
         assert_eq!(picked(NumberTarget::All), [0, 1, 2, 3]);
         assert_eq!(picked(NumberTarget::Nth(1)), [0]);
         assert_eq!(picked(NumberTarget::Nth(3)), [2]);

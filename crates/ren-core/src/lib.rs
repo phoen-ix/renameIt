@@ -52,10 +52,9 @@ pub use listing::{ListOptions, list};
 pub use matcher::{MatchSpec, Matcher};
 pub use model::{FileEntry, Scope, Subject, split_file_name, split_name};
 pub use ops::{
-    AddCounter, AddRemove, AddRemoveMode, AppendSuffix, BatchReplace, CaseMode, Casing,
-    CounterPlacement, EvalCx, FreeFormat, MoveSection, NameTransform, NumberAction, NumberOptions,
-    NumberTarget, OpError, OpGroup, OpKind, Produces, ReNumber, Replace, Script, SpaceTrim,
-    ZeroPadding,
+    AddCounter, AddRemove, AddRemoveMode, AppendSuffix, BatchReplace, CaseMode, Casing, CounterPlacement, EvalCx,
+    FreeFormat, MoveSection, NameTransform, NumberAction, NumberOptions, NumberTarget, OpError, OpGroup, OpKind,
+    Produces, ReNumber, Replace, Script, SpaceTrim, ZeroPadding,
 };
 pub use parts::{Parts, PartsSpec};
 pub use pipeline::{NoSubject, Pipeline, Step, StepConfig, StepSubject, evaluate_all};
@@ -63,8 +62,6 @@ pub use plan::{ConflictKind, Counts, Plan, PlanItem, PlannedOp, RenameKind, RowS
 pub use preproc::PreProcessor;
 pub use preset::{ImportNotes, Preset, PresetEntry, PresetError, PresetStore};
 pub use regex_flavor::{Pattern, PatternOptions, RegexError};
-pub use run::{
-    Answers, AskSpec, Interaction, NoInteraction, RunContext, RunSettings, StdinInteraction,
-};
+pub use run::{Answers, AskSpec, Interaction, NoInteraction, RunContext, RunSettings, StdinInteraction};
 pub use template::{Rendered, Tag, TagError, Template, TemplateError, TextTemplate};
 pub use text::plural;

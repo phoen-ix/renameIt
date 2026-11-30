@@ -34,14 +34,8 @@ pub enum ExecError {
     },
     /// Written by a newer build. Modelled on `JobError::FromTheFuture`, which
     /// M4 introduced for presets and the journal never got.
-    #[error(
-        "journal {path} was written by a newer RenameIt (version {found}, this build reads {known})"
-    )]
-    JournalFromTheFuture {
-        path: PathBuf,
-        found: u32,
-        known: u32,
-    },
+    #[error("journal {path} was written by a newer RenameIt (version {found}, this build reads {known})")]
+    JournalFromTheFuture { path: PathBuf, found: u32, known: u32 },
     #[error("journal {path} contains a record this build does not understand")]
     JournalNotUnderstood { path: PathBuf },
     /// Another run holds this journal: it is being written right now.

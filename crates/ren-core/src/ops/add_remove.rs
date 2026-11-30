@@ -7,9 +7,7 @@ use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
-use super::{
-    EvalCx, NameTransform, OpError, byte_of_position, byte_range, char_len, position_label,
-};
+use super::{EvalCx, NameTransform, OpError, byte_of_position, byte_range, char_len, position_label};
 use crate::template::TextTemplate;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -200,10 +198,7 @@ mod tests {
 
     #[test]
     fn overwriting_consumes_as_many_characters_as_it_writes() {
-        assert_eq!(
-            run(&AddRemove::add("xxx", 2).overwrite(true), "abcdef"),
-            "abxxxf"
-        );
+        assert_eq!(run(&AddRemove::add("xxx", 2).overwrite(true), "abcdef"), "abxxxf");
     }
 
     #[test]
@@ -219,10 +214,7 @@ mod tests {
             run(&AddRemove::add("-suffix", 0).backwards(true), "name"),
             "name-suffix"
         );
-        assert_eq!(
-            run(&AddRemove::add("X", 2).backwards(true), "abcdef"),
-            "abcdXef"
-        );
+        assert_eq!(run(&AddRemove::add("X", 2).backwards(true), "abcdef"), "abcdXef");
     }
 
     #[test]
@@ -243,10 +235,7 @@ mod tests {
 
     #[test]
     fn removing_from_the_end_counts_backwards() {
-        assert_eq!(
-            run(&AddRemove::remove(2, 3).backwards(true), "abcdef"),
-            "abcf"
-        );
+        assert_eq!(run(&AddRemove::remove(2, 3).backwards(true), "abcdef"), "abcf");
     }
 
     #[test]
@@ -287,14 +276,9 @@ mod tests {
     /// both add at position 0, and read the same without it.
     #[test]
     fn the_summary_says_when_a_position_counts_from_the_end() {
-        let preset: toml::Table = toml::from_str(include_str!(
-            "../../data/presets/Add suffix to end of filename.toml"
-        ))
-        .unwrap();
-        let mut step = preset["step"].as_array().unwrap()[0]
-            .as_table()
-            .unwrap()
-            .clone();
+        let preset: toml::Table =
+            toml::from_str(include_str!("../../data/presets/Add suffix to end of filename.toml")).unwrap();
+        let mut step = preset["step"].as_array().unwrap()[0].as_table().unwrap().clone();
         step.remove("op");
         let suffix: AddRemove = step.try_into().unwrap();
         assert_eq!(suffix.summary(), r#"Add "<Ask>" at 0 from end"#);
@@ -315,10 +299,7 @@ mod tests {
             remove_backwards: true,
             ..Default::default()
         };
-        assert_eq!(
-            both.summary(),
-            r#"Remove 2 at 0 from end then add "-" at 0"#
-        );
+        assert_eq!(both.summary(), r#"Remove 2 at 0 from end then add "-" at 0"#);
     }
 
     #[test]

@@ -161,9 +161,7 @@ pub fn ui(ui: &mut egui::Ui, rules: &mut Vec<Replace>) -> bool {
                                 ui.set_min_width(220.0);
                                 changed |= ui
                                     .checkbox(&mut rule.case_sensitive, "Case sensitive")
-                                    .on_hover_text(
-                                        "Otherwise \"Photo\" and \"photo\" are the same word",
-                                    )
+                                    .on_hover_text("Otherwise \"Photo\" and \"photo\" are the same word")
                                     .changed();
                                 changed |= ui
                                     .checkbox(&mut rule.swap, "Swap mode")
@@ -174,12 +172,7 @@ pub fn ui(ui: &mut egui::Ui, rules: &mut Vec<Replace>) -> bool {
                                 // a regex, or tags in the replace box, and a ticked
                                 // box that does nothing is worse than no box.
                                 if rule.swap && !rule.swap_applies() {
-                                    ui.label(
-                                        egui::RichText::new("swap ignored here")
-                                            .weak()
-                                            .italics()
-                                            .small(),
-                                    );
+                                    ui.label(egui::RichText::new("swap ignored here").weak().italics().small());
                                 }
                                 ui.horizontal(|ui| {
                                     changed |= crate::editors::number(ui, "Skip:", &mut rule.skip);
@@ -192,10 +185,7 @@ pub fn ui(ui: &mut egui::Ui, rules: &mut Vec<Replace>) -> bool {
                         if ui
                             .add_enabled(
                                 index > 0,
-                                crate::widgets::icons::IconButton::new(
-                                    crate::widgets::icons::Icon::CaretUp,
-                                    "Move up",
-                                ),
+                                crate::widgets::icons::IconButton::new(crate::widgets::icons::Icon::CaretUp, "Move up"),
                             )
                             .on_hover_text("Move up")
                             .clicked()
@@ -330,37 +320,21 @@ mod tests {
     /// at their defaults says so on its face, because nothing else would.
     #[test]
     fn a_rule_that_skips_the_first_three_says_so_because_nothing_else_would() {
-        assert_eq!(
-            extras(&Replace::new("a", "b").skip(3)).as_deref(),
-            Some("skip 3")
-        );
-        assert_eq!(
-            extras(&Replace::new("a", "b").max(2)).as_deref(),
-            Some("max 2")
-        );
+        assert_eq!(extras(&Replace::new("a", "b").skip(3)).as_deref(), Some("skip 3"));
+        assert_eq!(extras(&Replace::new("a", "b").max(2)).as_deref(), Some("max 2"));
         assert_eq!(
             extras(&Replace::new("a", "b").case_sensitive(true)).as_deref(),
             Some("case sensitive")
         );
-        assert_eq!(
-            extras(&Replace::new("a", "b").swap(true)).as_deref(),
-            Some("swap")
-        );
+        assert_eq!(extras(&Replace::new("a", "b").swap(true)).as_deref(), Some("swap"));
     }
 
     /// Case, swap, skip, max — so the summary reads the way the popover below
     /// it is laid out.
     #[test]
     fn the_four_hidden_settings_are_named_in_the_popovers_order() {
-        let rule = Replace::new("a", "b")
-            .case_sensitive(true)
-            .swap(true)
-            .skip(3)
-            .max(2);
-        assert_eq!(
-            extras(&rule).as_deref(),
-            Some("case sensitive, swap, skip 3, max 2")
-        );
+        let rule = Replace::new("a", "b").case_sensitive(true).swap(true).skip(3).max(2);
+        assert_eq!(extras(&rule).as_deref(), Some("case sensitive, swap, skip 3, max 2"));
     }
 
     /// Zero means "unlimited" for Max and "from the beginning" for Skip — both
@@ -382,11 +356,7 @@ mod tests {
         let added = added_by("_");
         assert_eq!(added.len(), 1);
         assert_eq!(added[0].find, "_");
-        assert_eq!(
-            added[0].replace.as_str(),
-            "",
-            "the replace box is filled in after"
-        );
+        assert_eq!(added[0].replace.as_str(), "", "the replace box is filled in after");
     }
 
     /// Three items, with the spacing a person actually types.

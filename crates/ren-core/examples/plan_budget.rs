@@ -27,8 +27,7 @@ use std::time::{Duration, Instant};
 
 use ren_core::model::{FileEntry, Scope};
 use ren_core::ops::{
-    AddCounter, CaseMode, Casing, CounterPlacement, FreeFormat, OpKind, Replace, SpaceTrim,
-    ZeroPadding,
+    AddCounter, CaseMode, Casing, CounterPlacement, FreeFormat, OpKind, Replace, SpaceTrim, ZeroPadding,
 };
 use ren_core::{Pipeline, StepConfig};
 
@@ -61,18 +60,12 @@ fn entries(count: usize) -> Vec<FileEntry> {
 /// including the fifty-one-rule Batch Replace.
 fn preset_like() -> Vec<(OpKind, StepConfig)> {
     vec![
-        (
-            OpKind::Replace(Replace::new("_", " ")),
-            StepConfig::default(),
-        ),
+        (OpKind::Replace(Replace::new("_", " ")), StepConfig::default()),
         (
             OpKind::Replace(Replace::new(r"^(\d+) - ", "$1. ").regex(true)),
             StepConfig::default(),
         ),
-        (
-            OpKind::BatchReplace(Default::default()),
-            StepConfig::default(),
-        ),
+        (OpKind::BatchReplace(Default::default()), StepConfig::default()),
         (
             OpKind::Casing(Casing {
                 lowercase_exceptions: true,
@@ -88,17 +81,11 @@ fn preset_like() -> Vec<(OpKind, StepConfig)> {
         (
             OpKind::SpaceTrim(SpaceTrim::default()),
             StepConfig {
-                filter: Some(
-                    ren_core::IncludeFilter::new()
-                        .including(ren_core::MatchSpec::Substring("a".into())),
-                ),
+                filter: Some(ren_core::IncludeFilter::new().including(ren_core::MatchSpec::Substring("a".into()))),
                 ..StepConfig::default()
             },
         ),
-        (
-            OpKind::ZeroPadding(ZeroPadding::new(4)),
-            StepConfig::default(),
-        ),
+        (OpKind::ZeroPadding(ZeroPadding::new(4)), StepConfig::default()),
         (
             OpKind::AddCounter(AddCounter::new(CounterPlacement::First, ". ")),
             StepConfig::default(),
@@ -177,15 +164,9 @@ fn main() {
     }
     let p95 = percentile(&times, 0.95);
     if p95 <= budget {
-        println!(
-            "\nVERDICT: within budget — p95 {:.2}ms <= {budget_ms}ms",
-            ms(p95)
-        );
+        println!("\nVERDICT: within budget — p95 {:.2}ms <= {budget_ms}ms", ms(p95));
     } else {
-        println!(
-            "\nVERDICT: OVER BUDGET — p95 {:.2}ms > {budget_ms}ms",
-            ms(p95)
-        );
+        println!("\nVERDICT: OVER BUDGET — p95 {:.2}ms > {budget_ms}ms", ms(p95));
         std::process::exit(1);
     }
 }

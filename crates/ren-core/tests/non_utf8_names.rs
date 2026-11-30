@@ -27,8 +27,8 @@ use std::path::{Path, PathBuf};
 
 use ren_core::ops::{AddRemove, AddRemoveMode, OpKind};
 use ren_core::{
-    ApplyOptions, ListOptions, Pipeline, Plan, PlanItem, PlannedOp, RenameKind, RowState, Scope,
-    StepConfig, apply, list, plan, undo_last,
+    ApplyOptions, ListOptions, Pipeline, Plan, PlanItem, PlannedOp, RenameKind, RowState, Scope, StepConfig, apply,
+    list, plan, undo_last,
 };
 use tempfile::TempDir;
 
@@ -123,10 +123,7 @@ fn a_name_that_is_not_unicode_is_left_alone_rather_than_mangled() {
         .iter()
         .find(|e| e.path.file_name() == Some(odd_name.as_os_str()))
         .expect("listed");
-    assert!(
-        odd.name_is_lossy,
-        "the listing has to admit it lost something"
-    );
+    assert!(odd.name_is_lossy, "the listing has to admit it lost something");
     assert_eq!(
         exact(odd.path.file_name().unwrap()),
         exact(&odd_name),
@@ -143,11 +140,7 @@ fn a_name_that_is_not_unicode_is_left_alone_rather_than_mangled() {
     assert_eq!(odd_item.target, odd_item.source, "and not retargeted");
 
     // P63: said out loud rather than silently skipped.
-    assert!(
-        p.notes.iter().any(|n| n.contains("not valid Unicode")),
-        "{:?}",
-        p.notes
-    );
+    assert!(p.notes.iter().any(|n| n.contains("not valid Unicode")), "{:?}", p.notes);
 
     // And the *other* file still renames — one odd entry costs its own row and
     // no others.
@@ -249,13 +242,7 @@ fn a_folder_whose_name_is_not_unicode_does_not_poison_the_files_in_it() {
     std::fs::write(odd_folder.join("photo.jpg"), b"payload").unwrap();
 
     let platform = ren_platform::host();
-    let entries = list(
-        &odd_folder,
-        ListOptions {
-            ..Default::default()
-        },
-    )
-    .unwrap();
+    let entries = list(&odd_folder, ListOptions { ..Default::default() }).unwrap();
     assert_eq!(entries.len(), 1);
     assert!(!entries[0].name_is_lossy, "the file's own name is fine");
 

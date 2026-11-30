@@ -157,14 +157,10 @@ mod tests {
     fn a_width_longer_than_any_name_is_an_error() {
         let entry = crate::model::FileEntry::synthetic("/tmp/x");
         let cx = EvalCx::simple(&entry, 0, 1);
-        let err = ZeroPadding::new(50_000_000)
-            .apply("Track 7", &cx)
-            .unwrap_err();
+        let err = ZeroPadding::new(50_000_000).apply("Track 7", &cx).unwrap_err();
         assert!(err.to_string().contains("longer than"), "{err}");
         assert_eq!(
-            ZeroPadding::new(50_000_000)
-                .apply("no digits", &cx)
-                .unwrap(),
+            ZeroPadding::new(50_000_000).apply("no digits", &cx).unwrap(),
             "no digits",
             "a name with no number is not touched, so it is not an error"
         );

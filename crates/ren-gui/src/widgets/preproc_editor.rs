@@ -32,17 +32,12 @@ pub fn ui(ui: &mut egui::Ui, preproc: &mut Option<PreProcessor>) -> bool {
     let mut on = preproc.is_some();
     if ui
         .checkbox(&mut on, "Enable Pre-Processor")
-        .on_hover_text(
-            "Narrows what this operation sees, so it renames part of a name instead of all of it",
-        )
+        .on_hover_text("Narrows what this operation sees, so it renames part of a name instead of all of it")
         .changed()
     {
         let id = ui.scope_id().with("preproc_stash");
         if on {
-            *preproc = Some(
-                ui.data_mut(|d| d.get_temp::<PreProcessor>(id))
-                    .unwrap_or_default(),
-            );
+            *preproc = Some(ui.data_mut(|d| d.get_temp::<PreProcessor>(id)).unwrap_or_default());
         } else if let Some(old) = preproc.take() {
             ui.data_mut(|d| d.insert_temp(id, old));
         }
@@ -106,8 +101,7 @@ pub fn ui(ui: &mut egui::Ui, preproc: &mut Option<PreProcessor>) -> bool {
         // inside *Advanced filter*.** They cover all three text searches, and
         // a checkbox drawn inside one group would be a control lying about its
         // own scope.
-        let armed =
-            preproc.skip_until.is_some() || preproc.cut_at.is_some() || preproc.section.is_some();
+        let armed = preproc.skip_until.is_some() || preproc.cut_at.is_some() || preproc.section.is_some();
         ui.add_enabled_ui(armed, |ui| {
             changed |= ui
                 .checkbox(&mut preproc.case_sensitive, "Case sensitive")
@@ -126,10 +120,7 @@ pub fn ui(ui: &mut egui::Ui, preproc: &mut Option<PreProcessor>) -> bool {
             let now = regex_state(preproc);
             let mut shown = now.unwrap_or(false);
             if ui
-                .add(
-                    egui::Checkbox::new(&mut shown, "Regular expression")
-                        .indeterminate(now.is_none()),
-                )
+                .add(egui::Checkbox::new(&mut shown, "Regular expression").indeterminate(now.is_none()))
                 .on_hover_text(match now {
                     None => {
                         "Some searches above are regular expressions and some are not. \
@@ -183,24 +174,15 @@ pub fn summary(preproc: &PreProcessor) -> String {
 }
 
 /// A checkbox that arms a character count.
-fn count(
-    ui: &mut egui::Ui,
-    key: &str,
-    label: &str,
-    suffix: &str,
-    field: &mut Option<usize>,
-) -> bool {
+fn count(ui: &mut egui::Ui, key: &str, label: &str, suffix: &str, field: &mut Option<usize>) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
         let (armed, check) = arm(ui, key, label, field, usize::default);
         changed |= armed;
         if let Some(n) = field {
-            changed |= crate::widgets::number::add(
-                ui,
-                egui::DragValue::new(n).range(0..=9_999).speed(0.2),
-            )
-            .labelled_by(check)
-            .changed();
+            changed |= crate::widgets::number::add(ui, egui::DragValue::new(n).range(0..=9_999).speed(0.2))
+                .labelled_by(check)
+                .changed();
             ui.label(suffix);
         }
     });
@@ -213,22 +195,10 @@ fn count(
 /// is ticked is a regular expression too, text kept from an earlier untick
 /// included, rather than the one literal among regexes that only a hand-written
 /// job file used to produce. A mix (`None`) leaves the armed search as it was.
-fn search(
-    ui: &mut egui::Ui,
-    key: &str,
-    label: &str,
-    field: &mut Option<MatchSpec>,
-    reading: Option<bool>,
-) -> bool {
+fn search(ui: &mut egui::Ui, key: &str, label: &str, field: &mut Option<MatchSpec>, reading: Option<bool>) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        let (armed, check) = arm(
-            ui,
-            key,
-            label,
-            field,
-            || MatchSpec::Substring(String::new()),
-        );
+        let (armed, check) = arm(ui, key, label, field, || MatchSpec::Substring(String::new()));
         if armed && let (Some(spec), Some(regex)) = (field.as_mut(), reading) {
             *spec = read_as(spec.text().to_owned(), regex);
         }
@@ -236,11 +206,7 @@ fn search(
         if let Some(spec) = field {
             let mut text = spec.text().to_owned();
             if ui
-                .add(
-                    egui::TextEdit::singleline(&mut text)
-                        .desired_width(160.0)
-                        .id_salt(key),
-                )
+                .add(egui::TextEdit::singleline(&mut text).desired_width(160.0).id_salt(key))
                 .labelled_by(check)
                 .changed()
             {
@@ -308,13 +274,9 @@ fn regex_state(preproc: &PreProcessor) -> Option<bool> {
 
 /// Puts every armed search into one reading.
 fn set_regex(preproc: &mut PreProcessor, yes: bool) {
-    for spec in [
-        &mut preproc.skip_until,
-        &mut preproc.cut_at,
-        &mut preproc.section,
-    ]
-    .into_iter()
-    .flatten()
+    for spec in [&mut preproc.skip_until, &mut preproc.cut_at, &mut preproc.section]
+        .into_iter()
+        .flatten()
     {
         *spec = read_as(spec.text().to_owned(), yes);
     }

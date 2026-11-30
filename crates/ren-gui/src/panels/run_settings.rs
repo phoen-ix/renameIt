@@ -15,12 +15,7 @@ use ren_core::template::TagNeeds;
 use ren_core::{CounterSetup, PartsSpec, RunSettings};
 
 /// The sections `op` depends on, if any. Returns true if anything changed.
-pub fn for_card(
-    ui: &mut egui::Ui,
-    op: &OpKind,
-    run: &mut RunSettings,
-    sample: Option<&FileEntry>,
-) -> bool {
+pub fn for_card(ui: &mut egui::Ui, op: &OpKind, run: &mut RunSettings, sample: Option<&FileEntry>) -> bool {
     let needs = op.needs();
     let mut changed = false;
 
@@ -36,16 +31,11 @@ pub fn for_card(
         );
         changed |= parts_ui(ui, &mut run.parts, sample);
     }
-    if matches!(op, OpKind::MusicRename(_))
-        || needs.contains(TagNeeds::FILE_CONTENT)
-        || needs.contains(TagNeeds::PARTS)
+    if matches!(op, OpKind::MusicRename(_)) || needs.contains(TagNeeds::FILE_CONTENT) || needs.contains(TagNeeds::PARTS)
     {
         ui.separator();
         changed |= ui
-            .checkbox(
-                &mut run.require_all_tags,
-                "Only rename if all tags are available",
-            )
+            .checkbox(&mut run.require_all_tags, "Only rename if all tags are available")
             .on_hover_text(
                 "A file whose tags cannot all be filled in is left alone rather than \
                  renamed with the gaps left empty. Shared by every card.",
@@ -59,8 +49,7 @@ pub fn for_card(
 fn heading(ui: &mut egui::Ui, title: &str, hover: &str) {
     ui.separator();
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(title).strong())
-            .on_hover_text(hover);
+        ui.label(egui::RichText::new(title).strong()).on_hover_text(hover);
         ui.label(egui::RichText::new("shared by every card").weak().small());
     });
 }
@@ -73,21 +62,17 @@ fn counter_ui(ui: &mut egui::Ui, counter: &mut CounterSetup) -> bool {
         .spacing([8.0, 4.0])
         .show(ui, |ui| {
             let label = ui.label("Start value:");
-            changed |= crate::widgets::number::add(
-                ui,
-                egui::DragValue::new(&mut counter.start).speed(0.2),
-            )
-            .labelled_by(label.id)
-            .on_hover_text("Negative values are allowed.")
-            .changed();
+            changed |= crate::widgets::number::add(ui, egui::DragValue::new(&mut counter.start).speed(0.2))
+                .labelled_by(label.id)
+                .on_hover_text("Negative values are allowed.")
+                .changed();
             ui.end_row();
 
             let label = ui.label("Step:");
-            changed |=
-                crate::widgets::number::add(ui, egui::DragValue::new(&mut counter.step).speed(0.2))
-                    .labelled_by(label.id)
-                    .on_hover_text("The counter will increase or decrease by this for each file.")
-                    .changed();
+            changed |= crate::widgets::number::add(ui, egui::DragValue::new(&mut counter.step).speed(0.2))
+                .labelled_by(label.id)
+                .on_hover_text("The counter will increase or decrease by this for each file.")
+                .changed();
             ui.end_row();
 
             let label = ui.label("Zero pad:");
@@ -95,9 +80,7 @@ fn counter_ui(ui: &mut egui::Ui, counter: &mut CounterSetup) -> bool {
                 changed |= crate::widgets::number::add_enabled(
                     ui,
                     !counter.auto_pad,
-                    egui::DragValue::new(&mut counter.pad)
-                        .range(0..=12)
-                        .speed(0.2),
+                    egui::DragValue::new(&mut counter.pad).range(0..=12).speed(0.2),
                 )
                 .labelled_by(label.id)
                 .changed();

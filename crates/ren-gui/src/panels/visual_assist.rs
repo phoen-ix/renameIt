@@ -129,12 +129,10 @@ pub fn remember_selection(ctx: &egui::Context, selection: Option<(usize, usize)>
 pub fn set_selection(ctx: &egui::Context, start: usize, len: usize) {
     let id = field_id();
     let mut state = egui::TextEdit::load_state(ctx, id).unwrap_or_default();
-    state
-        .cursor
-        .set_char_range(Some(egui::text::CCursorRange::two(
-            egui::text::CCursor::new(start),
-            egui::text::CCursor::new(start + len),
-        )));
+    state.cursor.set_char_range(Some(egui::text::CCursorRange::two(
+        egui::text::CCursor::new(start),
+        egui::text::CCursor::new(start + len),
+    )));
     egui::TextEdit::store_state(ctx, id, state);
     remember_selection(ctx, Some((start, len)));
 }
@@ -316,13 +314,12 @@ pub fn ui(ui: &mut egui::Ui, state: &VisualAssist, find_reads_wildcards: bool) -
 
                 // Once, not every frame: a frame that keeps asking for focus
                 // never settles, and `Harness::run` panics rather than warns.
-                if ui.ctx().data_mut(|d| {
-                    !d.get_temp::<bool>(field_id().with("focused"))
-                        .unwrap_or(false)
-                }) {
+                if ui
+                    .ctx()
+                    .data_mut(|d| !d.get_temp::<bool>(field_id().with("focused")).unwrap_or(false))
+                {
                     output.response.request_focus();
-                    ui.ctx()
-                        .data_mut(|d| d.insert_temp(field_id().with("focused"), true));
+                    ui.ctx().data_mut(|d| d.insert_temp(field_id().with("focused"), true));
                 }
                 // Only while it is live — see the module docs.
                 if output.response.has_focus()
@@ -351,15 +348,9 @@ pub fn ui(ui: &mut egui::Ui, state: &VisualAssist, find_reads_wildcards: bool) -
 
         if find_reads_wildcards
             && state.target == AssistTarget::ReplaceFind
-            && let Some(note) = state
-                .span(selection)
-                .and_then(|span| wildcard_note(&span.text))
+            && let Some(note) = state.span(selection).and_then(|span| wildcard_note(&span.text))
         {
-            ui.label(
-                egui::RichText::new(note)
-                    .color(ui.visuals().warn_fg_color)
-                    .small(),
-            );
+            ui.label(egui::RichText::new(note).color(ui.visuals().warn_fg_color).small());
         }
 
         if state.unreplayed_script {
@@ -475,11 +466,7 @@ mod tests {
     }
 
     fn open(subject: &str) -> VisualAssist {
-        let mut state = VisualAssist::new(
-            a_card(),
-            AssistTarget::RemoveSection,
-            PathBuf::from("/tmp/a.txt"),
-        );
+        let mut state = VisualAssist::new(a_card(), AssistTarget::RemoveSection, PathBuf::from("/tmp/a.txt"));
         state.subject = Ok(subject.to_owned());
         state
     }
@@ -519,10 +506,7 @@ mod tests {
         let (choices, _) = choices(&listing, &[0, 1]);
 
         let still_there = PathBuf::from("/tmp/b.txt");
-        assert_eq!(
-            opening_file(&choices, Some(&still_there)),
-            Some(still_there.clone())
-        );
+        assert_eq!(opening_file(&choices, Some(&still_there)), Some(still_there.clone()));
         assert_eq!(
             opening_file(&choices, Some(Path::new("/tmp/gone.txt"))),
             Some(PathBuf::from("/tmp/a.txt"))
@@ -537,10 +521,7 @@ mod tests {
         let mut state = open("holiday");
         assert!(!state.can_commit(None), "nothing selected yet");
 
-        assert!(
-            !state.can_commit(Some((2, 0))),
-            "a span target needs a span"
-        );
+        assert!(!state.can_commit(Some((2, 0))), "a span target needs a span");
 
         state.target = AssistTarget::AddPos;
         assert!(state.can_commit(Some((2, 0))), "a caret is the point");

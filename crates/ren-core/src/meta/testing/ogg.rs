@@ -152,9 +152,7 @@ mod tests {
             .expect("an Ogg Vorbis lofty can parse");
         assert_eq!(file.file_type(), lofty::file::FileType::Vorbis);
 
-        let tag = file
-            .tag(TagType::VorbisComments)
-            .expect("the comment packet");
+        let tag = file.tag(TagType::VorbisComments).expect("the comment packet");
         assert_eq!(tag.artist().as_deref(), Some("Metallica"));
         assert_eq!(tag.title().as_deref(), Some("One"));
         assert_eq!(tag.album().as_deref(), Some("And Justice For All"));

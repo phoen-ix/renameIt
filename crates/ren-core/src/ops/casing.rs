@@ -100,8 +100,7 @@ fn shipped() -> &'static (CasingRules, SpaceRules) {
     static SHIPPED: std::sync::OnceLock<(CasingRules, SpaceRules)> = std::sync::OnceLock::new();
     SHIPPED.get_or_init(|| {
         let text = include_str!("../../data/casing_default.toml");
-        let parsed: ShippedFile =
-            toml::from_str(text).expect("the shipped casing defaults must parse");
+        let parsed: ShippedFile = toml::from_str(text).expect("the shipped casing defaults must parse");
         let rules = CasingRules {
             title_case: parsed.title_case,
             exceptions: parsed.exceptions,
@@ -231,11 +230,7 @@ impl Casing {
         if let Some(fixed) = self.exception_for(word) {
             return Cow::Owned(fixed.to_owned());
         }
-        if self.mode == CaseMode::Title
-            && self.lowercase_exceptions
-            && !is_first
-            && self.is_lowercase_exception(word)
-        {
+        if self.mode == CaseMode::Title && self.lowercase_exceptions && !is_first && self.is_lowercase_exception(word) {
             return Cow::Owned(word.to_lowercase());
         }
 
@@ -408,12 +403,7 @@ mod tests {
     #[test]
     fn the_shipped_rules_parse_and_carry_the_shipped_values() {
         let rules = shipped_rules();
-        assert!(
-            rules
-                .title_case
-                .lowercase_exceptions
-                .contains(&"the".into())
-        );
+        assert!(rules.title_case.lowercase_exceptions.contains(&"the".into()));
         assert!(rules.title_case.capitalize_after.contains('('));
         assert!(rules.title_case.capitalize_after.contains('-'));
         assert!(rules.title_case.capitalize_after_quote.contains('\''));
@@ -440,8 +430,7 @@ mod tests {
 
         // A self-describing format, like the one the GUI saves its state in.
         let mut json = serde_json::to_value(Casing::default()).unwrap();
-        json["rules"]["space"] =
-            serde_json::json!({ "maintain_before": "(", "maintain_after": ")" });
+        json["rules"]["space"] = serde_json::json!({ "maintain_before": "(", "maintain_after": ")" });
         let back: Casing = serde_json::from_value(json).unwrap();
         assert_eq!(back, Casing::default());
     }
@@ -454,10 +443,7 @@ mod tests {
 
     #[test]
     fn sentence_case_capitalises_only_the_first_word() {
-        assert_eq!(
-            cased(CaseMode::Sentence, "hello BIG world"),
-            "Hello big world"
-        );
+        assert_eq!(cased(CaseMode::Sentence, "hello BIG world"), "Hello big world");
     }
 
     #[test]

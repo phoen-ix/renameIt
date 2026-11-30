@@ -38,13 +38,7 @@ pub enum CsvSeparator {
 }
 
 impl CsvSeparator {
-    pub const ALL: [Self; 5] = [
-        Self::Comma,
-        Self::Colon,
-        Self::Semicolon,
-        Self::Tab,
-        Self::Other,
-    ];
+    pub const ALL: [Self; 5] = [Self::Comma, Self::Colon, Self::Semicolon, Self::Tab, Self::Other];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -234,8 +228,7 @@ mod tests {
 
     /// A list with a header row, one row for a file that is not listed
     /// (`amet`), and names that match only case-insensitively (`Lorem`).
-    const EXAMPLE: &str =
-        "Old,New\nLorem,Some\nipsum,example\ndolor,text\nsit,I just made\namet,up\n";
+    const EXAMPLE: &str = "Old,New\nLorem,Some\nipsum,example\ndolor,text\nsit,I just made\namet,up\n";
 
     fn write(dir: &TempDir, body: &str) -> PathBuf {
         let path = dir.path().join("list.csv");
@@ -268,13 +261,7 @@ mod tests {
             rename_all(
                 op,
                 Scope::Name,
-                &[
-                    "dolor.txt",
-                    "ipsum.txt",
-                    "lorem.txt",
-                    "not in list.txt",
-                    "sit.txt",
-                ]
+                &["dolor.txt", "ipsum.txt", "lorem.txt", "not in list.txt", "sit.txt",]
             ),
             [
                 "text.txt",
@@ -312,31 +299,20 @@ mod tests {
         assert_eq!(op.new_column, 2);
         assert!(!op.case_sensitive);
         assert_eq!(op.separator, CsvSeparator::Comma);
-        assert_eq!(
-            OpKind::CsvList(CsvList::default()).default_scope(),
-            Scope::Name
-        );
+        assert_eq!(OpKind::CsvList(CsvList::default()).default_scope(), Scope::Name);
     }
 
     /// A card with no file chosen must not report anything (P34) — but a file
     /// that was named and cannot be read must block the run (P4).
     #[test]
     fn no_file_is_dormant_but_a_missing_file_is_an_error() {
-        assert_eq!(
-            rename_all(CsvList::default(), Scope::Name, &["a.txt"]),
-            ["a.txt"]
-        );
-        assert_eq!(
-            CsvList::default().summary(),
-            "CSV List Rename (no file yet)"
-        );
+        assert_eq!(rename_all(CsvList::default(), Scope::Name, &["a.txt"]), ["a.txt"]);
+        assert_eq!(CsvList::default().summary(), "CSV List Rename (no file yet)");
 
         let op = CsvList::new("/nowhere/at/all.csv");
         let entry = FileEntry::synthetic("/files/a.txt");
         let cx = EvalCx::simple(&entry, 0, 1);
-        let err = op
-            .apply("a", &cx)
-            .expect_err("a named file that is missing");
+        let err = op.apply("a", &cx).expect_err("a named file that is missing");
         assert!(err.to_string().contains("all.csv"), "{err}");
     }
 

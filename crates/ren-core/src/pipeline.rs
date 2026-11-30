@@ -155,10 +155,7 @@ impl Pipeline {
             .collect();
         slots.sort_unstable();
         slots.dedup();
-        slots
-            .into_iter()
-            .map(|slot| crate::run::AskSpec { slot })
-            .collect()
+        slots.into_iter().map(|slot| crate::run::AskSpec { slot }).collect()
     }
 
     /// The serial pre-pass (D28): resolves the counter sequence and the
@@ -297,11 +294,7 @@ impl Pipeline {
     /// Actions are replayed as far as their *gate* and no further: `evaluate`
     /// never lets one touch the name, so running its effect here would change
     /// nothing and would re-read Exif from the disk to prove it.
-    pub fn subject_at(
-        &self,
-        index: usize,
-        cx: &EvalCx<'_>,
-    ) -> Result<Result<StepSubject, NoSubject>, OpError> {
+    pub fn subject_at(&self, index: usize, cx: &EvalCx<'_>) -> Result<Result<StepSubject, NoSubject>, OpError> {
         let Some((step, config)) = self.steps.get(index) else {
             return Ok(Err(NoSubject::NoSuchStep));
         };
@@ -428,12 +421,7 @@ impl StepSubject {
 /// twice, because a change to what stops a step running that reached only one
 /// of them would be invisible until someone noticed the strip disagreeing with
 /// the preview.
-fn gate(
-    config: &StepConfig,
-    path: &str,
-    name: &str,
-    is_dir: bool,
-) -> Result<Option<NoSubject>, OpError> {
+fn gate(config: &StepConfig, path: &str, name: &str, is_dir: bool) -> Result<Option<NoSubject>, OpError> {
     if !config.enabled {
         return Ok(Some(NoSubject::Disabled));
     }
@@ -451,21 +439,14 @@ fn gate(
 ///
 /// The other half of the shared gate — see [`gate`]. `is_dir` because a
 /// folder's name has no extension to scope away ([`crate::model::split_name`]).
-fn narrowed<'n>(
-    config: &StepConfig,
-    name: &'n str,
-    is_dir: bool,
-) -> Result<Result<Subject<'n>, NoSubject>, OpError> {
+fn narrowed<'n>(config: &StepConfig, name: &'n str, is_dir: bool) -> Result<Result<Subject<'n>, NoSubject>, OpError> {
     let Some(subject) = config.scope.slice(name, is_dir) else {
         return Ok(Err(NoSubject::ScopeDoesNotApply));
     };
     let Some(preproc) = &config.preproc else {
         return Ok(Ok(subject));
     };
-    match preproc
-        .narrow(&subject)
-        .map_err(|e| OpError::new("pre-processor", e))?
-    {
+    match preproc.narrow(&subject).map_err(|e| OpError::new("pre-processor", e))? {
         Some(narrowed) => Ok(Ok(narrowed)),
         // Nothing to narrow to: this step leaves the file alone.
         None => Ok(Err(NoSubject::PreProcessorRejected)),
@@ -480,10 +461,7 @@ fn narrowed<'n>(
 /// script's globals are session-scoped and three of the shipped scripts count
 /// and accumulate across rows. See
 /// [`NameTransform::is_order_sensitive`](crate::ops::NameTransform::is_order_sensitive).
-pub fn evaluate_all(
-    entries: &[FileEntry],
-    pipeline: &Pipeline,
-) -> Vec<Result<Evaluation, OpError>> {
+pub fn evaluate_all(entries: &[FileEntry], pipeline: &Pipeline) -> Vec<Result<Evaluation, OpError>> {
     let run = pipeline.run_context(entries);
     evaluate_all_with(entries, pipeline, &run)
 }
@@ -495,9 +473,7 @@ pub fn evaluate_all_with(
     run: &RunContext,
 ) -> Vec<Result<Evaluation, OpError>> {
     let total = entries.len();
-    let one = |(index, entry): (usize, &FileEntry)| {
-        pipeline.evaluate(&EvalCx::new(entry, index, total, run))
-    };
+    let one = |(index, entry): (usize, &FileEntry)| pipeline.evaluate(&EvalCx::new(entry, index, total, run));
 
     if pipeline.is_order_sensitive() {
         // Serial, in list order, and *only* for the pipelines that need it. The
@@ -581,9 +557,7 @@ mod tests {
             .with(
                 Step::Name(Box::new(AppendSuffix::new("_live"))),
                 StepConfig {
-                    filter: Some(
-                        IncludeFilter::new().including(MatchSpec::Substring("concert".into())),
-                    ),
+                    filter: Some(IncludeFilter::new().including(MatchSpec::Substring("concert".into()))),
                     ..Default::default()
                 },
             )
@@ -643,9 +617,7 @@ mod tests {
             .with(
                 Step::Name(Box::new(AppendSuffix::new("_x"))),
                 StepConfig {
-                    preproc: Some(
-                        PreProcessor::new().skipping_until(MatchSpec::Substring("zzz".into())),
-                    ),
+                    preproc: Some(PreProcessor::new().skipping_until(MatchSpec::Substring("zzz".into()))),
                     ..Default::default()
                 },
             )
@@ -680,11 +652,7 @@ mod tests {
         fn summary(&self) -> String {
             "probe".into()
         }
-        fn apply<'a>(
-            &self,
-            subject: &'a str,
-            _cx: &EvalCx<'_>,
-        ) -> Result<std::borrow::Cow<'a, str>, OpError> {
+        fn apply<'a>(&self, subject: &'a str, _cx: &EvalCx<'_>) -> Result<std::borrow::Cow<'a, str>, OpError> {
             self.0.lock().unwrap().push(subject.to_owned());
             Ok(std::borrow::Cow::Borrowed(subject))
         }
@@ -709,11 +677,7 @@ mod tests {
             fn summary(&self) -> String {
                 "probe".into()
             }
-            fn apply<'a>(
-                &self,
-                subject: &'a str,
-                cx: &EvalCx<'_>,
-            ) -> Result<std::borrow::Cow<'a, str>, OpError> {
+            fn apply<'a>(&self, subject: &'a str, cx: &EvalCx<'_>) -> Result<std::borrow::Cow<'a, str>, OpError> {
                 self.0.apply(subject, cx)
             }
         }
@@ -745,11 +709,7 @@ mod tests {
         assert_eq!(claimed.unwrap().active(), "my-holiday");
 
         // Scope: the extension only.
-        let (seen, claimed) = what_the_last_step_sees(
-            |p| p,
-            StepConfig::scoped(Scope::Extension),
-            "my_holiday.jpg",
-        );
+        let (seen, claimed) = what_the_last_step_sees(|p| p, StepConfig::scoped(Scope::Extension), "my_holiday.jpg");
         assert_eq!(seen.as_deref(), Some("jpg"));
         let subject = claimed.unwrap();
         assert_eq!(subject.active(), "jpg");
@@ -789,9 +749,7 @@ mod tests {
         let filtered = Pipeline::new().with(
             Step::Name(Box::new(AppendSuffix::new("x"))),
             StepConfig {
-                filter: Some(
-                    IncludeFilter::new().including(MatchSpec::Substring("nothing here".into())),
-                ),
+                filter: Some(IncludeFilter::new().including(MatchSpec::Substring("nothing here".into()))),
                 ..Default::default()
             },
         );
@@ -811,18 +769,13 @@ mod tests {
         let rejected = Pipeline::new().with(
             Step::Name(Box::new(AppendSuffix::new("x"))),
             StepConfig {
-                preproc: Some(
-                    PreProcessor::new().skipping_until(MatchSpec::Substring("zzz".into())),
-                ),
+                preproc: Some(PreProcessor::new().skipping_until(MatchSpec::Substring("zzz".into()))),
                 ..Default::default()
             },
         );
         assert_eq!(at(&rejected), Err(NoSubject::PreProcessorRejected));
 
-        assert_eq!(
-            Pipeline::new().subject_at(0, &cx).unwrap(),
-            Err(NoSubject::NoSuchStep)
-        );
+        assert_eq!(Pipeline::new().subject_at(0, &cx).unwrap(), Err(NoSubject::NoSuchStep));
     }
 
     /// An empty active slice is **not** the same as no subject. Both of these
@@ -866,9 +819,7 @@ mod tests {
 
         // A script with something chosen is order-sensitive; above the card it
         // is reported, below it is not.
-        let scripted = Pipeline::new()
-            .then(Script::new("x"))
-            .then(AppendSuffix::new("y"));
+        let scripted = Pipeline::new().then(Script::new("x")).then(AppendSuffix::new("y"));
         assert!(scripted.unreplayed_script_before(1));
         assert!(!scripted.unreplayed_script_before(0));
 
@@ -901,10 +852,7 @@ mod tests {
     #[test]
     fn a_folder_name_is_all_name_and_no_extension() {
         let title = Pipeline::new().then(Casing::new(CaseMode::Title));
-        assert_eq!(
-            eval_entry(&title, &folder("dr. who season 1")),
-            "Dr. Who Season 1"
-        );
+        assert_eq!(eval_entry(&title, &folder("dr. who season 1")), "Dr. Who Season 1");
         assert_eq!(
             eval_entry(&title, &entry("dr. who season 1")),
             "Dr. who season 1",
@@ -922,8 +870,7 @@ mod tests {
         );
 
         // The templates agree with the slicing.
-        let tags =
-            Pipeline::new().then_scoped(crate::ops::FreeFormat::new("<Name>|<Ext>"), Scope::Both);
+        let tags = Pipeline::new().then_scoped(crate::ops::FreeFormat::new("<Name>|<Ext>"), Scope::Both);
         assert_eq!(eval_entry(&tags, &folder("Vol. 2")), "Vol. 2|");
         assert_eq!(eval_entry(&tags, &entry("Vol. 2")), "Vol| 2");
 

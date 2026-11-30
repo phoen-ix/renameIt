@@ -77,10 +77,8 @@ fn main() -> eframe::Result {
         let store = ren_core::PresetStore::user();
         let _ = store.seed_defaults();
         let (entries, _) = store.list();
-        let _ = ren_platform::host().set_context_menu(
-            true,
-            &ren_gui::app::shell_menu(&entries, &Default::default(), true),
-        );
+        let _ =
+            ren_platform::host().set_context_menu(true, &ren_gui::app::shell_menu(&entries, &Default::default(), true));
         return Ok(());
     }
 
@@ -94,8 +92,7 @@ fn main() -> eframe::Result {
             // reason on screen. The row menu's Copy ▸ Names is then one
             // right-click away, which is a better answer than nothing at all.
             Err(error) => {
-                launch.complaint =
-                    Some(format!("Could not put the names on the clipboard: {error}"));
+                launch.complaint = Some(format!("Could not put the names on the clipboard: {error}"));
             }
         }
     }

@@ -15,9 +15,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut ReNumber) -> bool {
                 .selected_text(op.target.label())
                 .show_ui(ui, |ui| {
                     for target in NumberTarget::all() {
-                        changed |= ui
-                            .selectable_value(&mut op.target, target, target.label())
-                            .changed();
+                        changed |= ui.selectable_value(&mut op.target, target, target.label()).changed();
                     }
                 })
         });
@@ -44,9 +42,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut ReNumber) -> bool {
                     .selected_text(op.action.label())
                     .show_ui(ui, |ui| {
                         for action in NumberAction::all() {
-                            changed |= ui
-                                .selectable_value(&mut op.action, action, action.label())
-                                .changed();
+                            changed |= ui.selectable_value(&mut op.action, action, action.label()).changed();
                         }
                     })
                     .response
@@ -114,9 +110,7 @@ fn threshold(form: &mut FormUi<'_>, label: &str, value: &mut Option<i64>) -> boo
     let line = form.check(&mut on, label, After::Nothing, |row| match value.as_mut() {
         Some(number) => crate::widgets::number::add(
             row.ui(),
-            egui::DragValue::new(number)
-                .speed(0.2)
-                .range(-1_000_000..=1_000_000),
+            egui::DragValue::new(number).speed(0.2).range(-1_000_000..=1_000_000),
         )
         .changed(),
         None => {

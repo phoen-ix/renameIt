@@ -43,9 +43,7 @@ pub fn ui(ui: &mut egui::Ui, op: &mut SetAttributes, platform: &dyn Platform) ->
                         unsupported.push(label);
                     }
                     let bit = &mut bits[index].1;
-                    changed |= ui
-                        .add_enabled_ui(supported, |ui| tri_checkbox(ui, bit, label))
-                        .inner;
+                    changed |= ui.add_enabled_ui(supported, |ui| tri_checkbox(ui, bit, label)).inner;
                 }
                 ui.end_row();
             }

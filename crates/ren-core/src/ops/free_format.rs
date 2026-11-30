@@ -131,10 +131,7 @@ mod tests {
         );
 
         // Which is why the palette and the job-file parser start it at Both.
-        assert_eq!(
-            OpKind::FreeFormat(FreeFormat::default()).default_scope(),
-            Scope::Both
-        );
+        assert_eq!(OpKind::FreeFormat(FreeFormat::default()).default_scope(), Scope::Both);
     }
 
     /// A pattern with no tags at all is a perfectly good pattern.
@@ -150,10 +147,7 @@ mod tests {
     #[test]
     fn an_empty_pattern_leaves_the_name_alone() {
         assert_eq!(rename("", "/music/song.mp3"), "song.mp3");
-        assert_eq!(
-            FreeFormat::default().summary(),
-            "Free Format (no pattern yet)"
-        );
+        assert_eq!(FreeFormat::default().summary(), "Free Format (no pattern yet)");
     }
 
     /// `<Ask>` is answered once per run, before evaluation (D28) — so during
@@ -162,10 +156,7 @@ mod tests {
     /// exactly `Format: <Ask> <Counter>`.
     #[test]
     fn an_unanswered_ask_leaves_the_name_alone() {
-        let entries: Vec<FileEntry> = ["/a/one.txt", "/a/two.txt"]
-            .iter()
-            .map(FileEntry::synthetic)
-            .collect();
+        let entries: Vec<FileEntry> = ["/a/one.txt", "/a/two.txt"].iter().map(FileEntry::synthetic).collect();
         let op = FreeFormat::new("<Ask> <Counter>");
 
         let unanswered = RunContext::build(&entries, &RunSettings::default(), Answers::default());

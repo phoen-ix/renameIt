@@ -61,14 +61,9 @@ impl Source {
     /// `stop` is polled between entries so an abandoned walk gives up early;
     /// it answers `Interrupted`, which the worker discards and nothing else
     /// ever sees.
-    pub fn list(
-        &self,
-        stop: &dyn Fn() -> bool,
-    ) -> std::io::Result<(Vec<FileEntry>, Vec<ListProblem>)> {
+    pub fn list(&self, stop: &dyn Fn() -> bool) -> std::io::Result<(Vec<FileEntry>, Vec<ListProblem>)> {
         match self {
-            Self::Browser { dir, options } => {
-                ren_core::listing::list_reporting_with(dir, options.clone(), stop)
-            }
+            Self::Browser { dir, options } => ren_core::listing::list_reporting_with(dir, options.clone(), stop),
             // Each path on its own (P63): one file deleted outside the app,
             // or a share that went away, costs its own row and is named as a
             // problem, rather than failing the set and emptying the table.
@@ -95,8 +90,7 @@ impl Source {
 
 /// What the worker calls to walk a source. [`Source::list`] in the app; a
 /// test swaps in one that misbehaves.
-type Walk = dyn Fn(&Source, &dyn Fn() -> bool) -> std::io::Result<(Vec<FileEntry>, Vec<ListProblem>)>
-    + Send;
+type Walk = dyn Fn(&Source, &dyn Fn() -> bool) -> std::io::Result<(Vec<FileEntry>, Vec<ListProblem>)> + Send;
 
 struct Request {
     generation: u64,
@@ -156,15 +150,14 @@ impl ListingWorker {
                     }
                     let mine = request.generation;
                     let superseded = || latest.load(Ordering::Relaxed) != mine;
-                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        walk(&request.source, &superseded)
-                    }))
-                    .unwrap_or_else(|payload| {
-                        Err(std::io::Error::other(format!(
-                            "the listing failed: {}",
-                            crate::viewmodel::preview::panic_message(payload.as_ref())
-                        )))
-                    });
+                    let outcome =
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| walk(&request.source, &superseded)))
+                            .unwrap_or_else(|payload| {
+                                Err(std::io::Error::other(format!(
+                                    "the listing failed: {}",
+                                    crate::viewmodel::preview::panic_message(payload.as_ref())
+                                )))
+                            });
                     // An abandoned walk is not an answer: the newer request
                     // is what the UI wants, and it is already queued.
                     if superseded() {
@@ -276,13 +269,7 @@ mod tests {
         worker.request(browser(second.path()));
         let listed = wait(&mut worker);
         assert_eq!(listed.generation, 2);
-        let names: Vec<String> = listed
-            .outcome
-            .unwrap()
-            .0
-            .into_iter()
-            .map(|e| e.file_name)
-            .collect();
+        let names: Vec<String> = listed.outcome.unwrap().0.into_iter().map(|e| e.file_name).collect();
         assert_eq!(names, ["second.txt"]);
         assert!(worker.poll().is_none(), "nothing older arrives afterwards");
     }
@@ -318,13 +305,7 @@ mod tests {
 
         let listed = wait(&mut worker);
         assert_eq!(listed.generation, 2);
-        let names: Vec<String> = listed
-            .outcome
-            .unwrap()
-            .0
-            .into_iter()
-            .map(|e| e.file_name)
-            .collect();
+        let names: Vec<String> = listed.outcome.unwrap().0.into_iter().map(|e| e.file_name).collect();
         assert_eq!(names, ["second.txt"]);
     }
 

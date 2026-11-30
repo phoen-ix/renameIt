@@ -108,11 +108,7 @@ impl ApplyReport {
 ///
 /// Refuses to start if the plan has conflicts or errors (P4) — partial batches
 /// are exactly how a renamer eats data.
-pub fn apply(
-    plan: &Plan,
-    platform: &dyn Platform,
-    options: &ApplyOptions,
-) -> Result<ApplyReport, ExecError> {
+pub fn apply(plan: &Plan, platform: &dyn Platform, options: &ApplyOptions) -> Result<ApplyReport, ExecError> {
     if !plan.is_executable() {
         return Err(ExecError::Blocked {
             conflicts: plan.conflicts(),
@@ -120,12 +116,7 @@ pub fn apply(
             blockers: plan.blockers.clone(),
         });
     }
-    if let Some(path) = plan
-        .ops
-        .iter()
-        .flat_map(op_paths)
-        .find(|p| !p.is_absolute())
-    {
+    if let Some(path) = plan.ops.iter().flat_map(op_paths).find(|p| !p.is_absolute()) {
         return Err(ExecError::RelativePath {
             path: path.to_path_buf(),
         });
@@ -137,9 +128,7 @@ pub fn apply(
     if !options.simulate && !options.allow_irreversible {
         let irreversible = plan.irreversible();
         if irreversible > 0 {
-            return Err(ExecError::Irreversible {
-                items: irreversible,
-            });
+            return Err(ExecError::Irreversible { items: irreversible });
         }
     }
 
@@ -161,11 +150,9 @@ pub fn apply(
                     }
                 }
                 PlannedOp::CreateDir { path } => report.created_dirs.push(path.clone()),
-                PlannedOp::WriteFile {
-                    path, undoability, ..
-                } => report
-                    .wrote
-                    .push((path.clone(), !undoability.is_reversible())),
+                PlannedOp::WriteFile { path, undoability, .. } => {
+                    report.wrote.push((path.clone(), !undoability.is_reversible()))
+                }
                 // Reported, but *not* read: simulating must perform no syscall
                 // at all, and reading a before-image for a run that writes
                 // nothing would be one `stat` per file for nothing.
@@ -189,9 +176,9 @@ pub fn apply(
 fn op_paths(op: &PlannedOp) -> impl Iterator<Item = &std::path::Path> {
     let (first, second) = match op {
         PlannedOp::Rename { from, to, .. } => (from.as_path(), Some(to.as_path())),
-        PlannedOp::CreateDir { path }
-        | PlannedOp::WriteFile { path, .. }
-        | PlannedOp::Act { path, .. } => (path.as_path(), None),
+        PlannedOp::CreateDir { path } | PlannedOp::WriteFile { path, .. } | PlannedOp::Act { path, .. } => {
+            (path.as_path(), None)
+        }
     };
     std::iter::once(first).chain(second)
 }
@@ -347,13 +334,10 @@ fn apply_journalled(
         let mut announced: Vec<(u64, &PlannedOp, Option<String>)> = Vec::with_capacity(end - at);
         for (seq, op) in plan.ops[at..end].iter().enumerate() {
             let seq = (at + seq) as u64;
-            let refused = announce(&mut journal, seq, op, platform)
-                .map_err(|e| interrupted(&journal, completed, e))?;
+            let refused = announce(&mut journal, seq, op, platform).map_err(|e| interrupted(&journal, completed, e))?;
             announced.push((seq, op, refused));
         }
-        journal
-            .sync()
-            .map_err(|e| interrupted(&journal, completed, e))?;
+        journal.sync().map_err(|e| interrupted(&journal, completed, e))?;
 
         for (seq, op, refused) in announced {
             let subject = subject_of(op);
@@ -473,9 +457,7 @@ fn announce(
                 change: effect.clone(),
             })?;
         }
-        PlannedOp::Act {
-            path, op, effect, ..
-        } => match read_before(platform, path, effect) {
+        PlannedOp::Act { path, op, effect, .. } => match read_before(platform, path, effect) {
             // Every journalled action has a before-image, because the one
             // kind that has none took the branch above.
             Ok(Some(before)) => {
@@ -527,11 +509,7 @@ fn perform(op: &PlannedOp, platform: &dyn Platform) -> Result<(), String> {
 /// that appeared between the preview and the run fails the op rather than
 /// being truncated under a promise that nothing was there. An overwrite had
 /// P2's consent for exactly that file, and replaces it.
-fn write_file(
-    path: &std::path::Path,
-    contents: &str,
-    undoability: Undoability,
-) -> Result<(), String> {
+fn write_file(path: &std::path::Path, contents: &str, undoability: Undoability) -> Result<(), String> {
     use std::io::Write as _;
     let mut options = std::fs::OpenOptions::new();
     options.write(true);
@@ -547,16 +525,13 @@ fn write_file(
         ),
         _ => e.to_string(),
     })?;
-    file.write_all(contents.as_bytes())
-        .map_err(|e| e.to_string())
+    file.write_all(contents.as_bytes()).map_err(|e| e.to_string())
 }
 
 /// The path a failure is reported against.
 fn subject_of(op: &PlannedOp) -> PathBuf {
     match op {
-        PlannedOp::CreateDir { path }
-        | PlannedOp::WriteFile { path, .. }
-        | PlannedOp::Act { path, .. } => path.clone(),
+        PlannedOp::CreateDir { path } | PlannedOp::WriteFile { path, .. } | PlannedOp::Act { path, .. } => path.clone(),
         PlannedOp::Rename { from, .. } => from.clone(),
     }
 }
@@ -581,8 +556,7 @@ impl ShellNotices<'_> {
         if let Some(folder) = path.parent()
             && !self.folders.contains_key(folder)
         {
-            self.folders
-                .insert(folder.to_path_buf(), path.to_path_buf());
+            self.folders.insert(folder.to_path_buf(), path.to_path_buf());
         }
     }
 }
@@ -596,28 +570,19 @@ impl Drop for ShellNotices<'_> {
 }
 
 /// What the report says about an op that succeeded.
-fn record_success(
-    report: &mut ApplyReport,
-    parked: &mut Parked,
-    notices: &mut ShellNotices<'_>,
-    op: &PlannedOp,
-) {
+fn record_success(report: &mut ApplyReport, parked: &mut Parked, notices: &mut ShellNotices<'_>, op: &PlannedOp) {
     match op {
         PlannedOp::CreateDir { path } => {
             notices.changed(path);
             report.reversible += 1;
             report.created_dirs.push(path.clone());
         }
-        PlannedOp::WriteFile {
-            path, undoability, ..
-        } => {
+        PlannedOp::WriteFile { path, undoability, .. } => {
             notices.changed(path);
             if undoability.is_reversible() {
                 report.reversible += 1;
             }
-            report
-                .wrote
-                .push((path.clone(), !undoability.is_reversible()));
+            report.wrote.push((path.clone(), !undoability.is_reversible()));
         }
         // The same bookkeeping the simulate branch does, and for the same
         // reason — without it two files swapping names reported **three**
@@ -685,35 +650,23 @@ pub(crate) fn read_before(
     })
 }
 
-pub(crate) fn write_effect(
-    path: &std::path::Path,
-    platform: &dyn Platform,
-    effect: &Effect,
-) -> Result<(), String> {
+pub(crate) fn write_effect(path: &std::path::Path, platform: &dyn Platform, effect: &Effect) -> Result<(), String> {
     match effect {
-        Effect::Attributes(change) => platform
-            .set_attributes(path, *change)
-            .map_err(|e| e.to_string()),
-        Effect::Times(times) => platform
-            .set_times(path, times.to_change())
-            .map_err(|e| e.to_string()),
+        Effect::Attributes(change) => platform.set_attributes(path, *change).map_err(|e| e.to_string()),
+        Effect::Times(times) => platform.set_times(path, times.to_change()).map_err(|e| e.to_string()),
         // lofty's file IO is the same on every OS. The platform is for the
         // last step: the tags go into a copy, which `Platform::replace_file`
         // swaps in, because what a swap keeps of the file differs by OS.
-        Effect::WriteTags { fields, .. } => {
-            crate::meta::write::write_fields(path, fields, platform)
-                .map(|_| ())
-                .map_err(|e| e.to_string())
-        }
+        Effect::WriteTags { fields, .. } => crate::meta::write::write_fields(path, fields, platform)
+            .map(|_| ())
+            .map_err(|e| e.to_string()),
         Effect::RemoveTags { kinds } => crate::meta::write::remove_tags(path, kinds, platform)
             .map(|_| ())
             .map_err(|e| e.to_string()),
         // Refused, loudly. A change we cannot name is a change we must not
         // perform, and the planner never produces one — this can only arrive
         // from a journal written by a newer build.
-        Effect::Unknown => {
-            Err("this change was written by a newer version and cannot be performed".to_owned())
-        }
+        Effect::Unknown => Err("this change was written by a newer version and cannot be performed".to_owned()),
     }
 }
 
@@ -748,23 +701,12 @@ mod tests {
         journal.fail_writes_from(5);
         let report = ApplyReport::default();
 
-        let error = apply_journalled(
-            &plan,
-            platform.as_ref(),
-            &ApplyOptions::default(),
-            journal,
-            report,
-        )
-        .expect_err("the journal failure must surface");
+        let error = apply_journalled(&plan, platform.as_ref(), &ApplyOptions::default(), journal, report)
+            .expect_err("the journal failure must surface");
         match &error {
-            ExecError::Interrupted {
-                completed, source, ..
-            } => {
+            ExecError::Interrupted { completed, source, .. } => {
                 assert_eq!(*completed, 2);
-                assert!(
-                    matches!(**source, ExecError::Io { .. }),
-                    "the cause travels: {source}"
-                );
+                assert!(matches!(**source, ExecError::Io { .. }), "the cause travels: {source}");
             }
             other => panic!("expected Interrupted, got {other}"),
         }
@@ -897,25 +839,14 @@ mod tests {
             fn capabilities(&self) -> &'static [ren_platform::Capability] {
                 self.inner.capabilities()
             }
-            fn rename(
-                &self,
-                from: &std::path::Path,
-                to: &std::path::Path,
-            ) -> ren_platform::Result<()> {
+            fn rename(&self, from: &std::path::Path, to: &std::path::Path) -> ren_platform::Result<()> {
                 self.cancel.store(true, Ordering::Relaxed);
                 self.inner.rename(from, to)
             }
-            fn replace_file(
-                &self,
-                temp: &std::path::Path,
-                target: &std::path::Path,
-            ) -> ren_platform::Result<()> {
+            fn replace_file(&self, temp: &std::path::Path, target: &std::path::Path) -> ren_platform::Result<()> {
                 self.inner.replace_file(temp, target)
             }
-            fn get_attributes(
-                &self,
-                path: &std::path::Path,
-            ) -> ren_platform::Result<ren_platform::FileAttributes> {
+            fn get_attributes(&self, path: &std::path::Path) -> ren_platform::Result<ren_platform::FileAttributes> {
                 self.inner.get_attributes(path)
             }
             fn set_attributes(
@@ -925,17 +856,10 @@ mod tests {
             ) -> ren_platform::Result<()> {
                 self.inner.set_attributes(path, change)
             }
-            fn get_times(
-                &self,
-                path: &std::path::Path,
-            ) -> ren_platform::Result<ren_platform::FileTimes> {
+            fn get_times(&self, path: &std::path::Path) -> ren_platform::Result<ren_platform::FileTimes> {
                 self.inner.get_times(path)
             }
-            fn set_times(
-                &self,
-                path: &std::path::Path,
-                change: ren_platform::TimeChange,
-            ) -> ren_platform::Result<()> {
+            fn set_times(&self, path: &std::path::Path, change: ren_platform::TimeChange) -> ren_platform::Result<()> {
                 self.inner.set_times(path, change)
             }
             fn naming_rules(&self, path: &std::path::Path) -> &'static ren_platform::NamingRules {

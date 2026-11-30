@@ -52,11 +52,7 @@ pub enum JobError {
     #[error("step {index}: missing `op`")]
     MissingOp { index: usize },
     #[error("step {index}: unknown operation {name:?} (expected one of: {known})")]
-    UnknownOp {
-        index: usize,
-        name: String,
-        known: String,
-    },
+    UnknownOp { index: usize, name: String, known: String },
     #[error("step {index} ({op}): {source}")]
     Step {
         index: usize,
@@ -271,12 +267,11 @@ impl Document {
                 }
             }
 
-            let raw_config: RawStepConfig =
-                config_table.try_into().map_err(|source| JobError::Step {
-                    index,
-                    op: op_name.clone(),
-                    source,
-                })?;
+            let raw_config: RawStepConfig = config_table.try_into().map_err(|source| JobError::Step {
+                index,
+                op: op_name.clone(),
+                source,
+            })?;
 
             // The operation is built first, because what `scope` defaults to
             // depends on which operation it is.
@@ -352,11 +347,7 @@ impl Document {
             preset: &self.meta,
             source: self.source.as_ref(),
             settings: stripped(&self.settings, &RunSettings::default())?,
-            step: self
-                .steps
-                .iter()
-                .map(|(op, config)| StepTable { op, config })
-                .collect(),
+            step: self.steps.iter().map(|(op, config)| StepTable { op, config }).collect(),
         };
         toml::to_string_pretty(&out).map_err(JobError::Write)
     }
@@ -422,8 +413,7 @@ fn op_fields(op: &OpKind) -> Result<toml::Table, JobError> {
 /// exactly that, and `a_name_round_trips_through_from_table` already proves it
 /// works for every operation.
 fn default_of(op: &OpKind) -> OpKind {
-    OpKind::from_table(op.name(), toml::Table::new())
-        .expect("every operation builds from an empty table")
+    OpKind::from_table(op.name(), toml::Table::new()).expect("every operation builds from an empty table")
 }
 
 /// `value` as a table, with every key that matches `base` removed.
@@ -478,10 +468,7 @@ mod tests {
 
     fn run(job: &Job, name: &str) -> String {
         let entry = FileEntry::synthetic(PathBuf::from("/tmp/music").join(name));
-        job.pipeline()
-            .evaluate(&EvalCx::simple(&entry, 0, 1))
-            .unwrap()
-            .name
+        job.pipeline().evaluate(&EvalCx::simple(&entry, 0, 1)).unwrap().name
     }
 
     #[test]
@@ -893,8 +880,8 @@ mod tests {
                 ..Default::default()
             };
             let text = d.to_toml().unwrap();
-            let back = Document::parse(&text)
-                .unwrap_or_else(|e| panic!("{} wrote unreadable TOML: {e}\n{text}", op.name()));
+            let back =
+                Document::parse(&text).unwrap_or_else(|e| panic!("{} wrote unreadable TOML: {e}\n{text}", op.name()));
             assert_eq!(back.steps, d.steps, "{} round trip:\n{text}", op.name());
         }
     }
@@ -929,14 +916,8 @@ mod tests {
     #[test]
     fn every_shipped_example_parses_and_round_trips() {
         for (name, text) in [
-            (
-                "cleanup.toml",
-                include_str!("../../../examples/cleanup.toml"),
-            ),
-            (
-                "numbered.toml",
-                include_str!("../../../examples/numbered.toml"),
-            ),
+            ("cleanup.toml", include_str!("../../../examples/cleanup.toml")),
+            ("numbered.toml", include_str!("../../../examples/numbered.toml")),
         ] {
             let d = Document::parse(text).unwrap_or_else(|e| panic!("{name}: {e}"));
             let written = d.to_toml().unwrap_or_else(|e| panic!("{name}: {e}"));

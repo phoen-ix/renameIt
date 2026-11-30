@@ -178,8 +178,7 @@ fn rename_button<'h>(harness: &'h Harness<'_, RenameItApp>) -> egui_kittest::Nod
 /// or by its hint, which egui makes the name of a box that has one.
 fn named(node: &egui_kittest::Node<'_>, name: &str) -> bool {
     let ak = node.accesskit_node();
-    ak.role() == Role::TextInput
-        && (ak.label().as_deref() == Some(name) || ak.placeholder() == Some(name))
+    ak.role() == Role::TextInput && (ak.label().as_deref() == Some(name) || ak.placeholder() == Some(name))
 }
 
 /// Types into the text box named `name` — the last one, when the source bar's
@@ -228,11 +227,7 @@ fn add_operation_of(harness: &mut Harness<'_, RenameItApp>, entry: &str, by_key:
 
 /// Replaces what the last text box matching `pick` holds — for the boxes a
 /// screen reader names by their placeholder or their contents.
-fn retype_where(
-    harness: &mut Harness<'_, RenameItApp>,
-    pick: impl Fn(&egui_kittest::Node<'_>) -> bool,
-    text: &str,
-) {
+fn retype_where(harness: &mut Harness<'_, RenameItApp>, pick: impl Fn(&egui_kittest::Node<'_>) -> bool, text: &str) {
     harness
         .get_all_by_role(Role::TextInput)
         .rfind(|n| pick(n))
@@ -295,10 +290,7 @@ fn sweep_every_operation_in_the_drop_down_opens_its_editor() {
         add_operation_of(&mut harness, entry, i % 2 == 1);
 
         assert_eq!(harness.state().stack().len(), before + 1, "{entry}");
-        assert!(
-            present(&harness, marker),
-            "{entry}: its editor shows {marker:?}"
-        );
+        assert!(present(&harness, marker), "{entry}: its editor shows {marker:?}");
     }
 }
 
@@ -489,17 +481,11 @@ fn the_run_controls_simulate_rename_fold_the_log_and_undo() {
     type_into(&mut harness, "leave empty to delete", "0");
     assert_eq!(new_names(&harness), ["0ne.txt", "tw0.txt"]);
 
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Simulate")
-        .click();
+    harness.get_by_role_and_label(Role::CheckBox, "Simulate").click();
     settle(&mut harness);
     // The button says what it will do, count included (D251).
     click(&mut harness, "Simulate 2 files");
-    assert_eq!(
-        fixture.names(),
-        ["one.txt", "two.txt"],
-        "a simulation writes nothing"
-    );
+    assert_eq!(fixture.names(), ["one.txt", "two.txt"], "a simulation writes nothing");
     // P123: and shows what it would have done, in a window of its own.
     assert!(present(&harness, "Simulation result"));
     click(&mut harness, "Close");
@@ -514,9 +500,7 @@ fn the_run_controls_simulate_rename_fold_the_log_and_undo() {
         harness.state().status()
     );
 
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Simulate")
-        .click();
+    harness.get_by_role_and_label(Role::CheckBox, "Simulate").click();
     settle(&mut harness);
     click(&mut harness, "Rename 2 files");
     assert_eq!(fixture.names(), ["0ne.txt", "tw0.txt"]);
@@ -567,18 +551,10 @@ fn the_card_header_switches_a_card_off_and_its_menu_edits_the_stack() {
     settle(&mut harness);
     assert_eq!(new_names(&harness), ["xb.txt"]);
 
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Replace")
-        .click();
+    harness.get_by_role_and_label(Role::CheckBox, "Replace").click();
     settle(&mut harness);
-    assert_eq!(
-        new_names(&harness),
-        ["ab.txt"],
-        "a card switched off does nothing"
-    );
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Replace")
-        .click();
+    assert_eq!(new_names(&harness), ["ab.txt"], "a card switched off does nothing");
+    harness.get_by_role_and_label(Role::CheckBox, "Replace").click();
     settle(&mut harness);
     assert_eq!(new_names(&harness), ["xb.txt"]);
 
@@ -645,9 +621,7 @@ fn the_casing_editor_applies_the_mode_clicked() {
         ("lower case", "my file.TXT"),
         ("iNVERT", "mY fILE.TXT"),
     ] {
-        harness
-            .get_by_role_and_label(Role::RadioButton, mode)
-            .click();
+        harness.get_by_role_and_label(Role::RadioButton, mode).click();
         settle(&mut harness);
         assert_eq!(new_names(&harness), [expected], "{mode}");
     }
@@ -671,9 +645,7 @@ fn the_add_counter_editor_moves_the_counter_and_its_separator() {
     add_operation_of(&mut harness, "Add Counter", false);
     assert_eq!(new_names(&harness), ["1-a.txt"]);
 
-    harness
-        .get_by_role_and_label(Role::RadioButton, "Last")
-        .click();
+    harness.get_by_role_and_label(Role::RadioButton, "Last").click();
     settle(&mut harness);
     assert_eq!(new_names(&harness), ["a-1.txt"]);
 
@@ -725,9 +697,7 @@ fn the_add_counter_cards_counter_boxes_drive_the_counter() {
     set_number(&mut harness, "Step:", 5.0);
     assert_eq!(new_names(&harness), ["10-a.txt", "15-b.txt", "20-c.txt"]);
 
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Reset at:")
-        .click();
+    harness.get_by_role_and_label(Role::CheckBox, "Reset at:").click();
     settle(&mut harness);
     set_number(&mut harness, "Reset at:", 15.0);
     assert_eq!(new_names(&harness), ["10-a.txt", "15-b.txt", "10-c.txt"]);
@@ -786,11 +756,7 @@ fn the_presets_drawer_saves_renames_duplicates_exports_deletes_and_imports() {
     open_first_menu(&mut harness);
     click(&mut harness, "Rename…");
     // The row's own box, below the name box that also still says "Tidy".
-    retype_where(
-        &mut harness,
-        |n| n.value().as_deref() == Some("Tidy"),
-        "Neat",
-    );
+    retype_where(&mut harness, |n| n.value().as_deref() == Some("Tidy"), "Neat");
     // Two buttons say Rename: this row's, and the window's run button below.
     harness
         .get_all_by_role_and_label(Role::Button, "Rename")
@@ -806,11 +772,7 @@ fn the_presets_drawer_saves_renames_duplicates_exports_deletes_and_imports() {
 
     open_first_menu(&mut harness);
     click(&mut harness, "Export…");
-    assert!(
-        exported.exists(),
-        "{}",
-        harness.state().status().unwrap_or_default()
-    );
+    assert!(exported.exists(), "{}", harness.state().status().unwrap_or_default());
 
     // Delete asks in the row: Keep leaves it, Delete removes it.
     open_first_menu(&mut harness);
@@ -844,11 +806,7 @@ fn the_presets_drawer_appends_and_runs() {
 
     click(&mut harness, "Presets ▾");
     click(&mut harness, "Append");
-    assert_eq!(
-        harness.state().stack().len(),
-        2,
-        "its card follows the one there"
-    );
+    assert_eq!(harness.state().stack().len(), 2, "its card follows the one there");
 
     click(&mut harness, "Run");
     assert_eq!(fixture.names(), ["a b.txt"]);
@@ -970,12 +928,7 @@ impl ren_platform::Platform for Spy {
     fn install_record(&self) -> Option<InstallRecord> {
         self.release.flatten()
     }
-    fn launch_installer(
-        &self,
-        _installer: &Path,
-        args: &[&str],
-        _elevate: bool,
-    ) -> ren_platform::Result<()> {
+    fn launch_installer(&self, _installer: &Path, args: &[&str], _elevate: bool) -> ren_platform::Result<()> {
         let args = args.iter().map(|a| (*a).to_owned()).collect();
         self.launched.lock().unwrap().push(args);
         Ok(())
@@ -998,11 +951,7 @@ impl ren_platform::Platform for Spy {
     fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
         self.inner.get_attributes(path)
     }
-    fn set_attributes(
-        &self,
-        path: &Path,
-        change: ren_platform::AttributeChange,
-    ) -> ren_platform::Result<()> {
+    fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
         self.inner.set_attributes(path, change)
     }
     fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
@@ -1137,10 +1086,7 @@ fn a_quick_double_click_opens_a_folder_in_the_list_and_the_grid() {
     click(&mut harness, "Grid");
     // The picture carries no name of its own (P72): aim above the caption.
     let caption = harness.get_by_label("sub").rect();
-    double_click_at(
-        &mut harness,
-        egui::pos2(caption.center().x, caption.top() - 30.0),
-    );
+    double_click_at(&mut harness, egui::pos2(caption.center().x, caption.top() - 30.0));
     assert!(harness.state().session().settings.dir.ends_with("sub"));
 }
 
@@ -1163,10 +1109,7 @@ fn a_double_click_on_dot_dot_goes_up_in_the_list_and_the_grid() {
             "grid: {grid}"
         );
         let session = harness.state().session();
-        let landed = session
-            .selection
-            .lead
-            .map(|i| &session.entries()[i].file_name);
+        let landed = session.selection.lead.map(|i| &session.entries()[i].file_name);
         assert_eq!(landed.map(String::as_str), Some("sub"), "grid: {grid}");
     }
 }
@@ -1195,9 +1138,7 @@ fn a_slow_second_click_on_the_selected_row_renames_it() {
     // A Ctrl-click is a selection edit, never a rename.
     let mut again = harness(fixture.app());
     click(&mut again, "b.txt");
-    again
-        .get_by_label("b.txt")
-        .click_modifiers(egui::Modifiers::COMMAND);
+    again.get_by_label("b.txt").click_modifiers(egui::Modifiers::COMMAND);
     settle(&mut again);
     assert!(!editing(&again, "b.txt"));
 }
@@ -1226,10 +1167,7 @@ fn a_quick_double_click_on_a_file_does_what_the_display_page_says() {
     click(&mut harness, "Close");
 
     double_click(&mut harness, "a.txt");
-    assert_eq!(
-        spy.opened.lock().unwrap().as_slice(),
-        [fixture.path().join("a.txt")]
-    );
+    assert_eq!(spy.opened.lock().unwrap().as_slice(), [fixture.path().join("a.txt")]);
     assert!(!editing(&harness, "a.txt"));
 }
 
@@ -1239,10 +1177,8 @@ fn a_quick_double_click_on_a_file_does_what_the_display_page_says() {
 fn a_folder_in_free_select_opens_only_if_the_display_page_says_so() {
     let fixture = Fixture::new(&["a.txt", "sub/inside.txt"]);
     let mut app = fixture.app();
-    app.session_mut().add_to_free_select(vec![
-        fixture.path().join("sub"),
-        fixture.path().join("a.txt"),
-    ]);
+    app.session_mut()
+        .add_to_free_select(vec![fixture.path().join("sub"), fixture.path().join("a.txt")]);
     let mut harness = quick(app);
     double_click(&mut harness, "📁 sub");
     assert_eq!(
@@ -1263,10 +1199,7 @@ fn a_folder_in_free_select_opens_only_if_the_display_page_says_so() {
 
     double_click(&mut harness, "📁 sub");
     let session = harness.state().session();
-    assert_eq!(
-        session.settings.mode,
-        ren_gui::viewmodel::SourceMode::Browser
-    );
+    assert_eq!(session.settings.mode, ren_gui::viewmodel::SourceMode::Browser);
     assert!(session.settings.dir.ends_with("sub"));
 }
 
@@ -1284,10 +1217,7 @@ fn the_folder_being_browsed_opens_in_the_file_manager() {
     );
     let mut harness = harness(app);
     click(&mut harness, "Open in file manager");
-    assert_eq!(
-        spy.revealed.lock().unwrap().as_slice(),
-        [fixture.path().to_path_buf()]
-    );
+    assert_eq!(spy.revealed.lock().unwrap().as_slice(), [fixture.path().to_path_buf()]);
 }
 
 /// D255: the ⚙ opens Settings directly. There is no ⋯ menu any more, and
@@ -1364,10 +1294,7 @@ fn a_portable_copy_is_pointed_at_the_download_page() {
     assert!(!present(&harness, "Update to"));
     assert!(
         harness
-            .get_by_role_and_label(
-                Role::RadioButton,
-                "Once a day — install it when I close RenameIt"
-            )
+            .get_by_role_and_label(Role::RadioButton, "Once a day — install it when I close RenameIt")
             .accesskit_node()
             .is_disabled(),
         "Automatic needs an installed copy"
@@ -1395,18 +1322,12 @@ fn cancel_stops_a_running_batch_after_the_file_under_way() {
     harness.step();
     let (state, signal) = &*gate;
     let (guard, wait) = signal
-        .wait_timeout_while(
-            state.lock().unwrap(),
-            std::time::Duration::from_secs(10),
-            |s| !s.1,
-        )
+        .wait_timeout_while(state.lock().unwrap(), std::time::Duration::from_secs(10), |s| !s.1)
         .unwrap();
     assert!(!wait.timed_out(), "the run reached its first rename");
     drop(guard);
     harness.step();
-    harness
-        .get_by_role_and_label(Role::Button, "Cancel")
-        .click();
+    harness.get_by_role_and_label(Role::Button, "Cancel").click();
     // One frame takes the click, the next draws what it did.
     harness.step();
     harness.step();
@@ -1416,10 +1337,7 @@ fn cancel_stops_a_running_batch_after_the_file_under_way() {
     signal.notify_all();
     settle(&mut harness);
     assert!(
-        harness
-            .state()
-            .status()
-            .is_some_and(|s| s.starts_with("Stopped")),
+        harness.state().status().is_some_and(|s| s.starts_with("Stopped")),
         "{:?}",
         harness.state().status()
     );
@@ -1649,11 +1567,7 @@ fn dragging_over_rows_selects_them_and_moving_back_deselects() {
     assert_eq!(selected(&harness), ["a.txt", "b.txt", "c.txt"]);
     harness.drop_at(c);
     settle(&mut harness);
-    assert_eq!(
-        selected(&harness),
-        ["a.txt", "b.txt", "c.txt"],
-        "release keeps it"
-    );
+    assert_eq!(selected(&harness), ["a.txt", "b.txt", "c.txt"], "release keeps it");
 
     click(&mut harness, "e.txt");
     assert_eq!(selected(&harness), ["e.txt"]);

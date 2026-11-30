@@ -375,10 +375,7 @@ mod tests {
 
         let entries = [FileEntry::synthetic("/x/Cafe/a.mp3")];
         let run = RunContext::build(&entries, &RunSettings::default(), Answers::default());
-        assert_eq!(
-            run.browser_path,
-            format!("/x/Cafe{}", std::path::MAIN_SEPARATOR)
-        );
+        assert_eq!(run.browser_path, format!("/x/Cafe{}", std::path::MAIN_SEPARATOR));
     }
 
     /// A **running** counter stores where the next run should begin, and it has

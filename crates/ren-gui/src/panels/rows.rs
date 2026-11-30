@@ -135,9 +135,7 @@ pub(crate) fn cell_of<'a>(item: Option<&'a PlanItem>) -> Cell<'a> {
         state => {
             let what = describe_actions(item);
             match (state.is_changed(), what) {
-                (true, None) => Cell::Renamed {
-                    new: &item.new_name,
-                },
+                (true, None) => Cell::Renamed { new: &item.new_name },
                 (true, Some(what)) => Cell::Both {
                     new: &item.new_name,
                     what,
@@ -248,12 +246,7 @@ impl CopyWhat {
 /// `free_select` swaps the last item: in Browser mode it collects rows into
 /// Free Select, and in Free Select it takes them back out, which is the one
 /// thing a list you built by hand needs and the other would do nothing there.
-pub(crate) fn row_menu(
-    ui: &mut egui::Ui,
-    index: usize,
-    selected: &[usize],
-    free_select: bool,
-) -> Option<RowAction> {
+pub(crate) fn row_menu(ui: &mut egui::Ui, index: usize, selected: &[usize], free_select: bool) -> Option<RowAction> {
     let count = selected.len().max(1);
     let mut asked: Option<RowAction> = None;
 
@@ -297,17 +290,13 @@ pub(crate) fn row_menu(
         if remove.clicked() {
             asked = Some(RowAction::RemoveFromFreeSelect(selected.to_vec()));
         }
-        remove.on_hover_text(
-            "Take these rows out of the list. The files themselves are not touched (Delete)",
-        );
+        remove.on_hover_text("Take these rows out of the list. The files themselves are not touched (Delete)");
     } else {
         let add = ui.button("Add to Free Select");
         if add.clicked() {
             asked = Some(RowAction::AddToFreeSelect(selected.to_vec()));
         }
-        add.on_hover_text(
-            "Move these rows into Free Select, where a run can mix files from different folders",
-        );
+        add.on_hover_text("Move these rows into Free Select, where a run can mix files from different folders");
     }
 
     if asked.is_some() {
@@ -399,12 +388,10 @@ pub(crate) fn inline_rename_field(ui: &mut egui::Ui, edit: &mut InlineRename) ->
     if edit.seed && ui.memory(|m| m.has_focus(id)) {
         edit.seed = false;
         let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
-        state
-            .cursor
-            .set_char_range(Some(egui::text::CCursorRange::two(
-                egui::text::CCursor::new(0),
-                egui::text::CCursor::new(stem_chars(&edit.text, edit.is_dir)),
-            )));
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(
+            egui::text::CCursor::new(0),
+            egui::text::CCursor::new(stem_chars(&edit.text, edit.is_dir)),
+        )));
         egui::TextEdit::store_state(ui.ctx(), id, state);
     }
 
@@ -479,22 +466,18 @@ pub(crate) fn new_name_cell(ui: &mut egui::Ui, entry: &FileEntry, cell: Cell<'_>
                 // `on_hover_ui`, not `on_hover_text`: the text is built only
                 // while the badge is hovered, rather than for every visible
                 // conflict row on every frame.
-                ui.label(
-                    egui::RichText::new("⛔").color(egui::Color32::from_rgb(0xe5, 0x73, 0x73)),
-                )
-                .on_hover_ui(|ui| {
-                    ui.label(conflict_help(kind));
-                });
+                ui.label(egui::RichText::new("⛔").color(egui::Color32::from_rgb(0xe5, 0x73, 0x73)))
+                    .on_hover_ui(|ui| {
+                        ui.label(conflict_help(kind));
+                    });
                 ui.label(egui::RichText::new(new).strikethrough());
             });
         }
         Cell::Error(message) => {
-            ui.label(
-                egui::RichText::new("✖ error").color(egui::Color32::from_rgb(0xe5, 0x73, 0x73)),
-            )
-            .on_hover_ui(|ui| {
-                ui.label(message);
-            });
+            ui.label(egui::RichText::new("✖ error").color(egui::Color32::from_rgb(0xe5, 0x73, 0x73)))
+                .on_hover_ui(|ui| {
+                    ui.label(message);
+                });
         }
     }
 }
@@ -537,9 +520,9 @@ pub(crate) fn conflict_help(kind: &ConflictKind) -> String {
         ConflictKind::TargetExists => {
             format!("{kind}.\nRenaming onto it would destroy the existing file.")
         }
-        ConflictKind::Unsupported { .. } => format!(
-            "{kind}.\nThis machine cannot make that change. Untick it, or run this on Windows."
-        ),
+        ConflictKind::Unsupported { .. } => {
+            format!("{kind}.\nThis machine cannot make that change. Untick it, or run this on Windows.")
+        }
         ConflictKind::BlockedByFile { .. } => {
             format!("{kind}.\nRename or move that file first, or send this one somewhere else.")
         }
@@ -577,19 +560,10 @@ pub(crate) fn conflict_help(kind: &ConflictKind) -> String {
 ///
 /// A folder has no extension ([`ren_core::split_name`]), so renaming
 /// `photos.2023` to `photos.2024` is not an extension change either.
-pub(crate) fn extension_changed(
-    old: &str,
-    new: &str,
-    is_dir: bool,
-    rules: &ren_platform::NamingRules,
-) -> bool {
+pub(crate) fn extension_changed(old: &str, new: &str, is_dir: bool, rules: &ren_platform::NamingRules) -> bool {
     // Folded *inside* the Option, so "gained an extension" and "lost one" stay
     // changes — only the text is compared case-insensitively.
-    let extension = |name: &str| {
-        ren_core::split_name(name, is_dir)
-            .1
-            .map(|ext| rules.fold(ext))
-    };
+    let extension = |name: &str| ren_core::split_name(name, is_dir).1.map(|ext| rules.fold(ext));
     extension(old) != extension(new)
 }
 
@@ -605,22 +579,10 @@ mod tests {
     #[test]
     fn the_editor_selects_the_name_and_leaves_the_extension() {
         assert_eq!(stem_chars("song.mp3", false), 4);
-        assert_eq!(
-            stem_chars("README", false),
-            6,
-            "no extension: the whole name"
-        );
-        assert_eq!(
-            stem_chars(".gitignore", false),
-            10,
-            "a leading dot is not one"
-        );
+        assert_eq!(stem_chars("README", false), 6, "no extension: the whole name");
+        assert_eq!(stem_chars(".gitignore", false), 10, "a leading dot is not one");
         assert_eq!(stem_chars("a.b.c", false), 3, "the *last* period");
-        assert_eq!(
-            stem_chars("日本.txt", false),
-            2,
-            "six bytes, two characters"
-        );
+        assert_eq!(stem_chars("日本.txt", false), 2, "six bytes, two characters");
         assert_eq!(
             stem_chars("photos.2024", true),
             11,
@@ -634,20 +596,10 @@ mod tests {
     fn a_case_only_extension_change_only_warns_where_it_is_real() {
         let insensitive = ren_platform::WINDOWS;
         let sensitive = ren_platform::POSIX;
-        assert!(!extension_changed(
-            "SONG.MP3",
-            "song.mp3",
-            false,
-            &insensitive
-        ));
+        assert!(!extension_changed("SONG.MP3", "song.mp3", false, &insensitive));
         assert!(extension_changed("SONG.MP3", "song.mp3", false, &sensitive));
         // A real change is still a real change on either.
-        assert!(extension_changed(
-            "song.mp3",
-            "song.txt",
-            false,
-            &insensitive
-        ));
+        assert!(extension_changed("song.mp3", "song.txt", false, &insensitive));
         assert!(extension_changed("song.mp3", "song.txt", false, &sensitive));
     }
 
@@ -708,11 +660,7 @@ mod tests {
     /// greyed out as untouched.
     #[test]
     fn a_row_that_is_only_acted_on_is_not_dimmed() {
-        let acted = item(
-            RowState::Unchanged,
-            "a.txt",
-            vec![action("Write Protect off")],
-        );
+        let acted = item(RowState::Unchanged, "a.txt", vec![action("Write Protect off")]);
         let cell = cell_of(Some(&acted));
         assert!(!cell.is_dimmed(), "{cell:?} would be dimmed");
     }
@@ -815,19 +763,10 @@ mod tests {
         };
         let index = [Some(0), Some(1)];
         // Both items say they are about `/tmp/a.txt`, so both rows must be.
-        let entries = [
-            FileEntry::synthetic("/tmp/a.txt"),
-            FileEntry::synthetic("/tmp/a.txt"),
-        ];
+        let entries = [FileEntry::synthetic("/tmp/a.txt"), FileEntry::synthetic("/tmp/a.txt")];
 
-        assert_eq!(
-            visible_rows(&entries, Some(&plan), &index, RowFilter::All),
-            [0, 1]
-        );
-        assert_eq!(
-            visible_rows(&entries, Some(&plan), &index, RowFilter::Changed),
-            [0]
-        );
+        assert_eq!(visible_rows(&entries, Some(&plan), &index, RowFilter::All), [0, 1]);
+        assert_eq!(visible_rows(&entries, Some(&plan), &index, RowFilter::Changed), [0]);
         // No plan yet: only the unfiltered view shows anything at all.
         assert_eq!(visible_rows(&entries, None, &[], RowFilter::All), [0, 1]);
         assert!(visible_rows(&entries, None, &[], RowFilter::Changed).is_empty());

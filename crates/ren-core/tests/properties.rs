@@ -20,13 +20,12 @@ use std::time::SystemTime;
 use proptest::prelude::*;
 use ren_core::model::Scope;
 use ren_core::ops::{
-    AddCounter, AddRemove, BatchReplace, CaseMode, Casing, CounterPlacement, DateTargets,
-    FreeFormat, MoveSection, NumberAction, NumberTarget, OpKind, ReNumber, Replace, SetAttributes,
-    SetDate, SpaceTrim, WallClock, ZeroPadding,
+    AddCounter, AddRemove, BatchReplace, CaseMode, Casing, CounterPlacement, DateTargets, FreeFormat, MoveSection,
+    NumberAction, NumberTarget, OpKind, ReNumber, Replace, SetAttributes, SetDate, SpaceTrim, WallClock, ZeroPadding,
 };
 use ren_core::{
-    ApplyOptions, CounterSetup, IncludeFilter, ListOptions, MatchSpec, Pipeline, PreProcessor,
-    RunSettings, StepConfig, apply, list, plan, undo_last,
+    ApplyOptions, CounterSetup, IncludeFilter, ListOptions, MatchSpec, Pipeline, PreProcessor, RunSettings, StepConfig,
+    apply, list, plan, undo_last,
 };
 use tempfile::TempDir;
 
@@ -44,13 +43,7 @@ fn file_name() -> impl Strategy<Value = String> {
             "a.txt".into(),
         ]),
         // Chains and swaps.
-        prop::sample::select(vec![
-            "1".to_string(),
-            "2".into(),
-            "3".into(),
-            "a".into(),
-            "b".into(),
-        ]),
+        prop::sample::select(vec!["1".to_string(), "2".into(), "3".into(), "a".into(), "b".into(),]),
         // Unicode and emoji.
         prop::sample::select(vec![
             "Ünïcödé".to_string(),
@@ -104,8 +97,7 @@ fn template() -> impl Strategy<Value = String> {
 /// (P2).
 fn op_kind() -> impl Strategy<Value = OpKind> {
     prop_oneof![
-        ("[a-z ._]{0,3}", "[A-Z0-9 ]{0,3}")
-            .prop_map(|(find, replace)| OpKind::Replace(Replace::new(find, replace))),
+        ("[a-z ._]{0,3}", "[A-Z0-9 ]{0,3}").prop_map(|(find, replace)| OpKind::Replace(Replace::new(find, replace))),
         Just(OpKind::BatchReplace(BatchReplace::default())),
         prop::sample::select(vec![
             CaseMode::Upper,
@@ -142,11 +134,7 @@ fn op_kind() -> impl Strategy<Value = OpKind> {
                 NumberAction::Remove,
                 NumberAction::ZeroPadTo,
             ]),
-            prop::sample::select(vec![
-                NumberTarget::All,
-                NumberTarget::Nth(1),
-                NumberTarget::Last,
-            ]),
+            prop::sample::select(vec![NumberTarget::All, NumberTarget::Nth(1), NumberTarget::Last,]),
             0i64..5,
         )
             .prop_map(|(action, target, operand)| {
@@ -361,11 +349,7 @@ fn collect(root: &Path, dir: &Path, out: &mut Snapshot) {
 /// check that tells `a` becoming `b` apart from `a` staying `a`: every file
 /// row's landing place (`final_path`, the preview's promise) holds the bytes
 /// its source held before the run.
-fn contents_followed_their_files(
-    root: &Path,
-    plan: &ren_core::Plan,
-    before: &Snapshot,
-) -> Result<(), TestCaseError> {
+fn contents_followed_their_files(root: &Path, plan: &ren_core::Plan, before: &Snapshot) -> Result<(), TestCaseError> {
     for item in &plan.items {
         // Folder rows have no contents of their own; their files are rows too.
         let Some((contents, _)) = before.files.get(&relative(root, &item.source)) else {
@@ -956,15 +940,8 @@ proptest! {
 /// wrote, and patterns with and without the fancy features the set cannot
 /// take.
 fn user_rule() -> impl Strategy<Value = Replace> {
-    let literal = (
-        "[abAB_ .é1]{1,3}",
-        "[abAB_ .é1$]{0,3}",
-        any::<bool>(),
-        any::<bool>(),
-    )
-        .prop_map(|(find, replace, case, swap)| {
-            Replace::new(find, replace).case_sensitive(case).swap(swap)
-        });
+    let literal = ("[abAB_ .é1]{1,3}", "[abAB_ .é1$]{0,3}", any::<bool>(), any::<bool>())
+        .prop_map(|(find, replace, case, swap)| Replace::new(find, replace).case_sensitive(case).swap(swap));
     let wildcard = (
         prop_oneof![Just("a*"), Just("*b"), Just("?a"), Just("a?b"), Just("*")],
         "[abAB_]{0,2}",
@@ -987,9 +964,7 @@ fn user_rule() -> impl Strategy<Value = Replace> {
         prop_oneof![Just("x"), Just("$1"), Just("$2$1"), Just("")],
         any::<bool>(),
     )
-        .prop_map(|(find, replace, case)| {
-            Replace::new(find, replace).regex(true).case_sensitive(case)
-        });
+        .prop_map(|(find, replace, case)| Replace::new(find, replace).regex(true).case_sensitive(case));
     prop_oneof![literal, wildcard, pattern]
 }
 
@@ -1035,10 +1010,7 @@ struct CrashingPlatform {
 
 impl CrashingPlatform {
     /// Runs `change` unless this is the call the crash lands on.
-    fn change<T>(
-        &self,
-        change: impl FnOnce() -> ren_platform::Result<T>,
-    ) -> ren_platform::Result<T> {
+    fn change<T>(&self, change: impl FnOnce() -> ren_platform::Result<T>) -> ren_platform::Result<T> {
         use std::sync::atomic::Ordering;
         if self.survives.load(Ordering::SeqCst) == 0 {
             if self.after {
@@ -1073,11 +1045,7 @@ impl ren_platform::Platform for CrashingPlatform {
     fn get_attributes(&self, path: &Path) -> ren_platform::Result<ren_platform::FileAttributes> {
         self.inner.get_attributes(path)
     }
-    fn set_attributes(
-        &self,
-        path: &Path,
-        change: ren_platform::AttributeChange,
-    ) -> ren_platform::Result<()> {
+    fn set_attributes(&self, path: &Path, change: ren_platform::AttributeChange) -> ren_platform::Result<()> {
         self.change(|| self.inner.set_attributes(path, change))
     }
     fn get_times(&self, path: &Path) -> ren_platform::Result<ren_platform::FileTimes> {
@@ -1145,10 +1113,7 @@ fn lose_unsynced_tail(dir: &Path, loss: Loss) -> bool {
     };
     if n < 2
         || !intent(&lines[n - 1].record)
-        || !matches!(
-            lines[n - 2].record,
-            ren_core::exec::Record::Completed { .. }
-        )
+        || !matches!(lines[n - 2].record, ren_core::exec::Record::Completed { .. })
     {
         return false;
     }
@@ -1178,9 +1143,7 @@ fn crash_and_recover(
         survives: std::sync::atomic::AtomicUsize::new(survives),
         after,
     };
-    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        apply(plan, &platform, &tree.options())
-    }));
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| apply(plan, &platform, &tree.options())));
     match outcome {
         Err(payload) => {
             let ours = payload.downcast_ref::<&str>().is_some_and(|p| *p == CRASH);

@@ -140,11 +140,7 @@ impl Mp3 {
     pub fn bytes(&self) -> Vec<u8> {
         let mut out = Vec::new();
         if !self.id3v2.is_empty() {
-            let frames: Vec<(&str, &str)> = self
-                .id3v2
-                .iter()
-                .map(|(id, value)| (*id, value.as_str()))
-                .collect();
+            let frames: Vec<(&str, &str)> = self.id3v2.iter().map(|(id, value)| (*id, value.as_str())).collect();
             out.extend_from_slice(&id3v2(&frames));
         }
         if self.audio {

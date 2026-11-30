@@ -106,10 +106,7 @@ impl FilenameEditor {
     ///
     /// Borrowed, because the card draws this every frame it is expanded and
     /// used to be handed a clone of the whole scoped listing to do it.
-    pub fn unrepresentable<'a>(
-        entries: impl IntoIterator<Item = &'a FileEntry>,
-        scope: Scope,
-    ) -> Vec<String> {
+    pub fn unrepresentable<'a>(entries: impl IntoIterator<Item = &'a FileEntry>, scope: Scope) -> Vec<String> {
         entries
             .into_iter()
             .filter(|e| {
@@ -197,9 +194,7 @@ impl NameTransform for FilenameEditor {
     }
 
     fn needs(&self) -> TagNeeds {
-        self.lines()
-            .iter()
-            .fold(TagNeeds::NONE, |acc, l| acc.union(l.needs()))
+        self.lines().iter().fold(TagNeeds::NONE, |acc, l| acc.union(l.needs()))
     }
 
     fn asks(&self) -> Vec<AskSpec> {
@@ -232,20 +227,13 @@ mod tests {
     }
 
     fn names(text: &str, scope: Scope, names: &[&str]) -> Vec<String> {
-        run(text, scope, names)
-            .into_iter()
-            .map(|r| r.unwrap().name)
-            .collect()
+        run(text, scope, names).into_iter().map(|r| r.unwrap().name).collect()
     }
 
     #[test]
     fn each_line_names_the_file_in_the_same_position() {
         assert_eq!(
-            names(
-                "First\nSecond\nThird",
-                Scope::Name,
-                &["a.txt", "b.txt", "c.txt"]
-            ),
+            names("First\nSecond\nThird", Scope::Name, &["a.txt", "b.txt", "c.txt"]),
             ["First.txt", "Second.txt", "Third.txt"]
         );
     }
@@ -273,10 +261,7 @@ mod tests {
             for result in results {
                 let err = result.expect_err("a mismatch must not rename anything");
                 let message = err.to_string();
-                assert!(
-                    message.contains("line(s)") && message.contains("file(s)"),
-                    "{message}"
-                );
+                assert!(message.contains("line(s)") && message.contains("file(s)"), "{message}");
             }
         }
     }
@@ -284,14 +269,8 @@ mod tests {
     /// A card the user has only just added must not accuse them of anything.
     #[test]
     fn an_empty_editor_leaves_every_name_alone() {
-        assert_eq!(
-            names("", Scope::Name, &["a.txt", "b.txt"]),
-            ["a.txt", "b.txt"]
-        );
-        assert_eq!(
-            FilenameEditor::default().summary(),
-            "Filename Editor (empty)"
-        );
+        assert_eq!(names("", Scope::Name, &["a.txt", "b.txt"]), ["a.txt", "b.txt"]);
+        assert_eq!(FilenameEditor::default().summary(), "Filename Editor (empty)");
         assert_eq!(FilenameEditor::default().line_count(), 0);
     }
 
@@ -324,11 +303,7 @@ mod tests {
     #[test]
     fn a_line_can_hold_tags() {
         assert_eq!(
-            names(
-                "<Counter> First\n<Counter> Second",
-                Scope::Name,
-                &["a.txt", "b.txt"]
-            ),
+            names("<Counter> First\n<Counter> Second", Scope::Name, &["a.txt", "b.txt"]),
             ["1 First.txt", "2 Second.txt"]
         );
         let op = FilenameEditor::new("<Ask-1>\n<Ask-1>\n<Counter>");

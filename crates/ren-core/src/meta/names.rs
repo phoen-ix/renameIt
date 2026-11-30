@@ -99,9 +99,7 @@ pub fn id3_key(name: &str) -> Option<ItemKey> {
 
 /// Whether this is a known name we cannot read.
 pub fn id3_is_unsupported(name: &str) -> bool {
-    ID3_UNSUPPORTED
-        .iter()
-        .any(|known| known.eq_ignore_ascii_case(name))
+    ID3_UNSUPPORTED.iter().any(|known| known.eq_ignore_ascii_case(name))
 }
 
 #[cfg(test)]

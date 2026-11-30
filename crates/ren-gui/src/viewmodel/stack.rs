@@ -334,10 +334,7 @@ mod tests {
         assert_eq!(back.to_steps(), steps);
         assert!(!back.get(1).unwrap().enabled);
         assert_eq!(back.get(1).unwrap().scope, Scope::Both);
-        assert_eq!(
-            back.get(0).unwrap().filter.as_ref().unwrap().include,
-            "live"
-        );
+        assert_eq!(back.get(0).unwrap().filter.as_ref().unwrap().include, "live");
         assert!(back.get(1).unwrap().filter.is_none());
     }
 

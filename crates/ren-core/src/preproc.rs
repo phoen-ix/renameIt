@@ -252,10 +252,7 @@ mod tests {
     #[test]
     fn skipping_the_first_n_characters_leaves_the_rest() {
         let pp = PreProcessor::new().skipping_first(14);
-        assert_eq!(
-            narrow(&pp, "Batch Renamer is fantastic!"),
-            Some("is fantastic!".into())
-        );
+        assert_eq!(narrow(&pp, "Batch Renamer is fantastic!"), Some("is fantastic!".into()));
     }
 
     #[test]
@@ -271,10 +268,7 @@ mod tests {
     #[test]
     fn skip_until_starts_at_the_match_and_skips_the_file_when_absent() {
         let pp = PreProcessor::new().skipping_until(MatchSpec::Substring("is".into()));
-        assert_eq!(
-            narrow(&pp, "Batch Renamer is fantastic!"),
-            Some("is fantastic!".into())
-        );
+        assert_eq!(narrow(&pp, "Batch Renamer is fantastic!"), Some("is fantastic!".into()));
         // Leftmost match wins, so an earlier occurrence is the one that counts.
         assert_eq!(
             narrow(&pp, "This is it"),
@@ -315,11 +309,7 @@ mod tests {
             PreProcessor::new().cutting_at(MatchSpec::Wildcard(String::new())),
             PreProcessor::new().keeping_section(MatchSpec::Regex(String::new())),
         ] {
-            assert_eq!(
-                narrow(&pp, "Batch Renamer"),
-                Some("Batch Renamer".into()),
-                "{pp:?}"
-            );
+            assert_eq!(narrow(&pp, "Batch Renamer"), Some("Batch Renamer".into()), "{pp:?}");
         }
     }
 
@@ -340,10 +330,7 @@ mod tests {
     #[test]
     fn the_advanced_filter_keeps_only_the_matched_section() {
         let pp = PreProcessor::new().keeping_section(MatchSpec::Wildcard("is*".into()));
-        assert_eq!(
-            narrow(&pp, "Batch Renamer is fantastic!"),
-            Some("is fantastic!".into())
-        );
+        assert_eq!(narrow(&pp, "Batch Renamer is fantastic!"), Some("is fantastic!".into()));
     }
 
     #[test]
@@ -356,10 +343,7 @@ mod tests {
     #[test]
     fn stages_run_top_to_bottom_each_seeing_the_previous_output() {
         let pp = PreProcessor::new().skipping_first(6).limited_to(7);
-        assert_eq!(
-            narrow(&pp, "Batch Renamer is fantastic!"),
-            Some("Renamer".into())
-        );
+        assert_eq!(narrow(&pp, "Batch Renamer is fantastic!"), Some("Renamer".into()));
     }
 
     #[test]
@@ -368,10 +352,7 @@ mod tests {
         let subject = Subject::whole("Batch Renamer is fantastic!");
         let narrowed = pp.narrow(&subject).unwrap().unwrap();
         assert_eq!(narrowed.active(), "Renamer");
-        assert_eq!(
-            narrowed.reassemble("RENAMER"),
-            "Batch RENAMER is fantastic!"
-        );
+        assert_eq!(narrowed.reassemble("RENAMER"), "Batch RENAMER is fantastic!");
     }
 
     #[test]

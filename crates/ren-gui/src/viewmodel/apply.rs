@@ -133,35 +133,29 @@ impl ApplyWorker {
                     // Read before the job moves into the closure: a panic
                     // has to come back as the kind of job it interrupted.
                     let kind = job.kind();
-                    let outcome =
-                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match job {
-                            Job::Run { plan, options } => {
-                                Outcome::Run(apply(&plan, platform.as_ref(), &options))
-                            }
-                            Job::Undo { position, journal } => Outcome::Undo {
-                                position,
-                                report: ren_core::exec::undo_transaction(
-                                    &journal,
-                                    platform.as_ref(),
-                                ),
-                            },
-                            Job::Rollback(items) => {
-                                let mut results = Vec::with_capacity(items.len());
-                                for item in items {
-                                    let result = ren_core::exec::rollback(&item, platform.as_ref());
-                                    let failed = result.is_err();
-                                    results.push((item, result));
-                                    if failed {
-                                        break;
-                                    }
+                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match job {
+                        Job::Run { plan, options } => Outcome::Run(apply(&plan, platform.as_ref(), &options)),
+                        Job::Undo { position, journal } => Outcome::Undo {
+                            position,
+                            report: ren_core::exec::undo_transaction(&journal, platform.as_ref()),
+                        },
+                        Job::Rollback(items) => {
+                            let mut results = Vec::with_capacity(items.len());
+                            for item in items {
+                                let result = ren_core::exec::rollback(&item, platform.as_ref());
+                                let failed = result.is_err();
+                                results.push((item, result));
+                                if failed {
+                                    break;
                                 }
-                                Outcome::Rollback(results)
                             }
-                        }))
-                        .unwrap_or_else(|payload| Outcome::Panicked {
-                            kind,
-                            message: crate::viewmodel::preview::panic_message(payload.as_ref()),
-                        });
+                            Outcome::Rollback(results)
+                        }
+                    }))
+                    .unwrap_or_else(|payload| Outcome::Panicked {
+                        kind,
+                        message: crate::viewmodel::preview::panic_message(payload.as_ref()),
+                    });
                     if response_tx.send(outcome).is_err() {
                         return; // The UI is gone.
                     }
@@ -311,24 +305,13 @@ mod tests {
         fn capabilities(&self) -> &'static [ren_platform::Capability] {
             ren_platform::host().capabilities()
         }
-        fn rename(
-            &self,
-            _from: &std::path::Path,
-            _to: &std::path::Path,
-        ) -> ren_platform::Result<()> {
+        fn rename(&self, _from: &std::path::Path, _to: &std::path::Path) -> ren_platform::Result<()> {
             panic!("a rename that panics");
         }
-        fn replace_file(
-            &self,
-            temp: &std::path::Path,
-            target: &std::path::Path,
-        ) -> ren_platform::Result<()> {
+        fn replace_file(&self, temp: &std::path::Path, target: &std::path::Path) -> ren_platform::Result<()> {
             ren_platform::host().replace_file(temp, target)
         }
-        fn get_attributes(
-            &self,
-            path: &std::path::Path,
-        ) -> ren_platform::Result<ren_platform::FileAttributes> {
+        fn get_attributes(&self, path: &std::path::Path) -> ren_platform::Result<ren_platform::FileAttributes> {
             ren_platform::host().get_attributes(path)
         }
         fn set_attributes(
@@ -338,17 +321,10 @@ mod tests {
         ) -> ren_platform::Result<()> {
             ren_platform::host().set_attributes(path, change)
         }
-        fn get_times(
-            &self,
-            path: &std::path::Path,
-        ) -> ren_platform::Result<ren_platform::FileTimes> {
+        fn get_times(&self, path: &std::path::Path) -> ren_platform::Result<ren_platform::FileTimes> {
             ren_platform::host().get_times(path)
         }
-        fn set_times(
-            &self,
-            path: &std::path::Path,
-            change: ren_platform::TimeChange,
-        ) -> ren_platform::Result<()> {
+        fn set_times(&self, path: &std::path::Path, change: ren_platform::TimeChange) -> ren_platform::Result<()> {
             ren_platform::host().set_times(path, change)
         }
         fn naming_rules(&self, path: &std::path::Path) -> &'static ren_platform::NamingRules {

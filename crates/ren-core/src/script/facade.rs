@@ -124,9 +124,7 @@ pub struct Session {
 
 impl std::fmt::Debug for Session {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Session")
-            .field("total", &self.total)
-            .finish()
+        f.debug_struct("Session").field("total", &self.total).finish()
     }
 }
 
@@ -246,9 +244,7 @@ impl Session {
         };
         let (KValue::Str(path), KValue::Str(contents)) = (path, contents) else {
             return RunOutcome {
-                notes: vec![
-                    "script: done() returned a write with a non-string path or contents".into(),
-                ],
+                notes: vec!["script: done() returned a write with a non-string path or contents".into()],
                 ..Default::default()
             };
         };
@@ -287,13 +283,11 @@ impl Session {
         }
         let entry = self.shared.entry(index);
         self.fr.insert("filename", current);
-        self.fr
-            .insert("item_order", item_order(index, self.total).as_str());
+        self.fr.insert("item_order", item_order(index, self.total).as_str());
         if let Some(entry) = entry {
             self.fr.insert("full_filename", entry.file_name.as_str());
             self.fr.insert("disk_name", entry.file_name.as_str());
-            self.fr
-                .insert("path", parent_with_separator(entry).as_str());
+            self.fr.insert("path", parent_with_separator(entry).as_str());
         }
     }
 
@@ -369,9 +363,7 @@ fn build_facade(shared: &Arc<Shared>, args: &str, total: usize) -> KMap {
     let args_path = args.to_owned();
     fr.add_fn("args_file", move |_| {
         Ok(KValue::Str(
-            read_capped(std::path::Path::new(&args_path))
-                .as_str()
-                .into(),
+            read_capped(std::path::Path::new(&args_path)).as_str().into(),
         ))
     });
 
@@ -390,11 +382,9 @@ fn build_facade(shared: &Arc<Shared>, args: &str, total: usize) -> KMap {
     // the end or off a character boundary rather than failing.
     fr.add_fn("find_ci", move |ctx| match ctx.args() {
         [KValue::Str(haystack), KValue::Str(needle)] => Ok(find_ci(haystack, needle, 0)),
-        [
-            KValue::Str(haystack),
-            KValue::Str(needle),
-            KValue::Number(from),
-        ] => Ok(find_ci(haystack, needle, usize::from(*from))),
+        [KValue::Str(haystack), KValue::Str(needle), KValue::Number(from)] => {
+            Ok(find_ci(haystack, needle, usize::from(*from)))
+        }
         unexpected => unexpected_args("|String, String|, or |String, String, Number|", unexpected),
     });
 
@@ -548,8 +538,7 @@ mod tests {
         let entries = entries(names);
         let run = RunContext::build(&entries, &RunSettings::default(), Answers::default());
         let compiled = compile(source).expect("compiles");
-        let mut session = Session::start(&compiled, args, &entries, &run, Duration::from_secs(5))
-            .expect("starts");
+        let mut session = Session::start(&compiled, args, &entries, &run, Duration::from_secs(5)).expect("starts");
         let out = entries
             .iter()
             .enumerate()
@@ -562,11 +551,7 @@ mod tests {
     #[test]
     fn a_script_sees_the_name_it_is_asked_about() {
         assert_eq!(
-            run(
-                "rename = || fr.filename.to_uppercase()",
-                "",
-                &["a.mp3", "b.mp3"]
-            ),
+            run("rename = || fr.filename.to_uppercase()", "", &["a.mp3", "b.mp3"]),
             [Some("A.MP3".into()), Some("B.MP3".into())]
         );
     }
@@ -618,16 +603,8 @@ mod tests {
     #[test]
     fn num_items_and_item_order_are_visible() {
         assert_eq!(
-            run(
-                "rename = || '{fr.item_order} of {fr.num_items}'",
-                "",
-                &["a", "b", "c"]
-            ),
-            [
-                Some("0 of 3".into()),
-                Some("1 of 3".into()),
-                Some("2 of 3".into())
-            ]
+            run("rename = || '{fr.item_order} of {fr.num_items}'", "", &["a", "b", "c"]),
+            [Some("0 of 3".into()), Some("1 of 3".into()), Some("2 of 3".into())]
         );
     }
 
@@ -642,10 +619,7 @@ mod tests {
     fn path_ends_with_a_separator_so_it_concatenates() {
         let out = run("rename = || fr.path + fr.full_filename", "", &["a.mp3"]);
         let joined = out[0].as_deref().unwrap();
-        assert_eq!(
-            joined,
-            PathBuf::from("/music").join("a.mp3").to_string_lossy()
-        );
+        assert_eq!(joined, PathBuf::from("/music").join("a.mp3").to_string_lossy());
     }
 
     #[test]
@@ -664,11 +638,7 @@ mod tests {
     #[test]
     fn format_tags_renders_through_the_real_template_engine() {
         assert_eq!(
-            run(
-                "rename = || fr.format_tags '<Name>-<Ext>'",
-                "",
-                &["song.mp3"]
-            ),
+            run("rename = || fr.format_tags '<Name>-<Ext>'", "", &["song.mp3"]),
             [Some("song-mp3".into())]
         );
     }
@@ -680,8 +650,7 @@ mod tests {
         let entries = entries(&["a.mp3"]);
         let run_cx = RunContext::build(&entries, &RunSettings::default(), Answers::default());
         let compiled = compile("rename = || fr.format_tags '<Nmae>'").unwrap();
-        let mut session =
-            Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap();
+        let mut session = Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap();
         let err = session.rename(0, "a.mp3").unwrap_err();
         assert!(
             matches!(err, ScriptError::Runtime(ref m) if m.contains("Nmae")),
@@ -707,20 +676,12 @@ mod tests {
     #[test]
     fn session_state_persists_in_a_map_but_not_in_a_scalar() {
         assert_eq!(
-            run(
-                "s = {n: 0}\nrename = ||\n  s.n += 1\n  '{s.n}'",
-                "",
-                &["a", "b", "c"]
-            ),
+            run("s = {n: 0}\nrename = ||\n  s.n += 1\n  '{s.n}'", "", &["a", "b", "c"]),
             [Some("1".into()), Some("2".into()), Some("3".into())],
             "a map is how session state is carried"
         );
         assert_eq!(
-            run(
-                "n = 0\nrename = ||\n  n += 1\n  '{n}'",
-                "",
-                &["a", "b", "c"]
-            ),
+            run("n = 0\nrename = ||\n  n += 1\n  '{n}'", "", &["a", "b", "c"]),
             [Some("1".into()), Some("1".into()), Some("1".into())],
             "a captured scalar is copied per call — this is the trap"
         );
@@ -731,8 +692,7 @@ mod tests {
         let entries = entries(&["a"]);
         let run_cx = RunContext::build(&entries, &RunSettings::default(), Answers::default());
         let compiled = compile("renmae = || 'oops'").unwrap();
-        let err =
-            Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap_err();
+        let err = Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap_err();
         assert_eq!(err, ScriptError::MissingFunction("rename".into()));
     }
 
@@ -743,13 +703,11 @@ mod tests {
         let run_cx = RunContext::build(&entries, &RunSettings::default(), Answers::default());
 
         let compiled = compile("rename = || 'x'").unwrap();
-        let mut session =
-            Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap();
+        let mut session = Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap();
         assert_eq!(session.finish(), RunOutcome::default());
 
         let compiled = compile("rename = || 'x'\ndone = || 'all finished'").unwrap();
-        let mut session =
-            Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap();
+        let mut session = Session::start(&compiled, "", &entries, &run_cx, Duration::from_secs(5)).unwrap();
         assert_eq!(session.finish().notes, ["all finished"]);
     }
 
@@ -804,17 +762,13 @@ mod tests {
     fn a_slow_row_is_an_error_and_the_next_row_still_runs() {
         let entries = entries(&["a", "b"]);
         let run_cx = RunContext::build(&entries, &RunSettings::default(), Answers::default());
-        let compiled = compile(
-            "rename = ||\n  if fr.filename == 'a'\n    loop\n      x = 1\n  fr.filename.to_uppercase()",
-        )
-        .unwrap();
+        let compiled =
+            compile("rename = ||\n  if fr.filename == 'a'\n    loop\n      x = 1\n  fr.filename.to_uppercase()")
+                .unwrap();
         let deadline = Duration::from_millis(50);
         let mut session = Session::start(&compiled, "", &entries, &run_cx, deadline).unwrap();
 
-        assert_eq!(
-            session.rename(0, "a").unwrap_err(),
-            ScriptError::TooSlow { deadline }
-        );
+        assert_eq!(session.rename(0, "a").unwrap_err(), ScriptError::TooSlow { deadline });
         assert_eq!(session.rename(1, "b").unwrap(), Some("B".into()));
     }
 }

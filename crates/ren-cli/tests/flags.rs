@@ -92,10 +92,7 @@ fn the_both_scope_reaches_the_extension_too() {
     let journal = TempDir::new().unwrap();
     let path = dir.path().to_string_lossy().into_owned();
 
-    let applied = run(
-        journal.path(),
-        &["apply", &path, "--suffix", "_v2", "--scope", "both"],
-    );
+    let applied = run(journal.path(), &["apply", &path, "--suffix", "_v2", "--scope", "both"]);
     assert_eq!(applied.status.code(), Some(0), "{}", stdout(&applied));
     assert_eq!(names(dir.path()), ["a.txt_v2"]);
 }
@@ -111,10 +108,7 @@ fn the_listing_flags_choose_files_and_folders() {
     assert!(both.contains("file_renamed.txt"), "{both}");
     assert!(both.contains("sub_renamed"), "{both}");
 
-    let folders = stdout(&run(
-        journal.path(),
-        &["preview", &path, "--folders", "--no-files"],
-    ));
+    let folders = stdout(&run(journal.path(), &["preview", &path, "--folders", "--no-files"]));
     assert!(!folders.contains("file_renamed.txt"), "{folders}");
     assert!(folders.contains("sub_renamed"), "{folders}");
 }
