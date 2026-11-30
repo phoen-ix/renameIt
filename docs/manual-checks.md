@@ -147,7 +147,7 @@ open beside the file table.
 
 ## M8 — the Windows-only work, and who can confirm it
 
-CI's `windows-latest` runner compiles and runs everything below, so "green"
+CI's `windows-2025` runner compiles and runs everything below, so "green"
 means the code does what its tests say. What a runner **cannot** tell us is how
 it behaves against a real user's machine: a drive that is not `C:`, a mapped
 network share, a folder with `LongPathsEnabled` off, an install rather than a

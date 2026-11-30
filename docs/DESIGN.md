@@ -529,5 +529,5 @@ The thumbnail pool is `(available_parallelism / 2).clamp(1, 4)` threads and deli
 |---|---|
 | `renameit.nsi` | The NSIS installer and uninstaller: per-user or all-users, silent switches, upgrade in place. |
 | `stage-windows.ps1` | The release folder from an explicit list: the zip, and what the installer installs. |
-| `installer-smoke.ps1` | CI's real install, upgrade and uninstall on `windows-latest`. |
+| `installer-smoke.ps1` | CI's real install, upgrade and uninstall on `windows-2025`. |
 | `README.md` | The switches, the exit codes, and why it is built this way. |

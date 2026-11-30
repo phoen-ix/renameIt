@@ -101,4 +101,4 @@ asserts nothing and is there for its statistics (D165).
 
 The Windows cross-check prints one build-script warning — the icon needs a
 Windows host to embed. That is expected off Windows and is not a failure; the
-release build runs on `windows-latest`, where it does not appear.
+release build runs on `windows-2025`, where it does not appear.

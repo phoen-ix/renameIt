@@ -592,7 +592,7 @@ mod tests {
     // --- long paths (M8) ---------------------------------------------------
     //
     // These only compile and only run on Windows, so a Linux session cannot
-    // discriminate on them at all — CI's `windows-latest` job is the check.
+    // discriminate on them at all — CI's `windows-2025` job is the check.
 
     fn verbatim_str(raw: &str) -> Option<String> {
         verbatim(Path::new(raw)).map(|s| s.to_string_lossy().into_owned())

@@ -468,7 +468,7 @@ mod tests {
     }
 
     /// FIPS 180-2's first example, through CNG. Windows only, so CI's
-    /// `windows-latest` job is the check.
+    /// `windows-2025` job is the check.
     #[cfg(windows)]
     #[test]
     fn the_digest_of_abc_is_the_published_one() {

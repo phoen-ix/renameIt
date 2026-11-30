@@ -3026,7 +3026,7 @@ fn a_set_attributes_card_shows_four_tri_state_boxes_that_all_start_grey() {
 /// otherwise: on Unix exactly one attribute is supported (D40), so every other
 /// box is deliberately disabled and unclickable, and wiring all four to the
 /// same bit is indistinguishable from wiring them correctly. CI's
-/// `windows-latest` job is where this bites. Verified by mutation there being
+/// `windows-2025` job is where this bites. Verified by mutation there being
 /// the only thing that would prove it — locally, reverting the fix leaves this
 /// green.
 #[test]

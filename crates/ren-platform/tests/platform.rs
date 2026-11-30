@@ -1,6 +1,6 @@
 //! Behaviour every platform must exhibit, plus the per-OS capability contract.
 //!
-//! The Windows-only halves are the reason CI runs a `windows-latest` job at all
+//! The Windows-only halves are the reason CI runs a `windows-2025` job at all
 //! (M0's platform work): attributes and created dates cannot be tested anywhere
 //! else.
 

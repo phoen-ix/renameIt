@@ -2,7 +2,7 @@
 #
 #   pwsh packaging/installer-smoke.ps1 -Installer dist/RenameIt-Setup-<v>.exe
 #
-# Run by ci.yml on windows-latest, whose account is an administrator with UAC off, so
+# Run by ci.yml on windows-2025, whose account is an administrator with UAC off, so
 # /AllUsers needs no prompt there. Not for a developer's machine: it installs and removes
 # RenameIt in the real per-user and per-machine places.
 param([Parameter(Mandatory)] [string] $Installer)

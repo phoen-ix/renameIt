@@ -33,7 +33,7 @@ fn main() {
         // The two reasons differ, so the message does. Cross-compiling to
         // Windows from Linux has no resource compiler to find and never will;
         // *on* Windows it means the SDK is missing, which is fixable. Release
-        // builds run on `windows-latest` (see `.github/workflows/release.yml`),
+        // builds run on `windows-2025` (see `.github/workflows/release.yml`),
         // which is the path that has to work.
         if cfg!(windows) {
             println!(
@@ -43,7 +43,7 @@ fn main() {
         } else {
             println!(
                 "cargo:warning=icon and version metadata need a Windows host; this cross-build \
-                 has none, so the executable is unbranded. Release builds run on windows-latest."
+                 has none, so the executable is unbranded. Release builds run on windows-2025."
             );
         }
     }
