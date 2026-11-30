@@ -10,7 +10,7 @@ ships first. MIT licensed.
 Every screen, with a sentence each: [screenshot gallery](docs/screenshots/README.md).
 Step by step: [user guide](docs/manual.md).
 
-**Contents:** [What it does](#what-it-does) · [Installing](#installing) · [Updates](#updates) · [Building](#building) · [Trying it](#trying-it) · [Music and images](#music-and-images) · [Picking positions by eye](#picking-positions-by-eye) · [Presets](#presets) · [Tags](#tags) · [The app](#the-app) · [Command line](#command-line) · [If a run was interrupted](#if-a-run-was-interrupted) · [Files](#where-renameit-keeps-its-files) · [Portable mode](#portable-mode) · [Workspace](#workspace) · [Quality gate](#the-quality-gate) · [Screenshots](#screenshots) · [E2E](#e2e) · [Documentation](#documentation) · [Releases](#releases) · [Licence](#licence)
+**Contents:** [What it does](#what-it-does) · [Quick start](#quick-start) · [Updates](#updates) · [Building](#building) · [Trying it](#trying-it) · [Music and images](#music-and-images) · [Picking positions by eye](#picking-positions-by-eye) · [Presets](#presets) · [Tags](#tags) · [The app](#the-app) · [Command line](#command-line) · [If a run was interrupted](#if-a-run-was-interrupted) · [Files](#where-renameit-keeps-its-files) · [Portable mode](#portable-mode) · [Workspace](#workspace) · [Quality gate](#the-quality-gate) · [Screenshots](#screenshots) · [E2E](#e2e) · [Documentation](#documentation) · [Releases](#releases) · [License](#license)
 
 ## What it does
 
@@ -42,7 +42,7 @@ operations produced it.
   and let RenameIt tell you about a new version, or install it when you close
   the window.
 
-## Installing
+## Quick start
 
 From the [latest release](https://github.com/phoen-ix/renameIt/releases/latest):
 
@@ -301,7 +301,7 @@ threads.
 Everything in it must be green before a session ends: fmt, clippy (Linux and
 the Windows target), the tests in UTC and in `TZ=Asia/Kolkata`, `cargo deny`,
 the no-`wgpu` check and the performance budgets. The commands and what their
-output means: [`CLAUDE.md`](CLAUDE.md#the-quality-gate).
+output means: [`CLAUDE.md`](CLAUDE.md#commands).
 
 ## Screenshots
 
@@ -377,8 +377,8 @@ generator so that stays checkable. It needs Pillow:
 python3 assets/icon.py    # rewrites crates/ren-gui/assets/renameit.ico, renameit-256.png and renameit-64.rgba
 ```
 
-## Licence
+## License
 
-MIT — see [`LICENSE`](LICENSE). Bundled fonts are OFL-1.1, and egui's own under
+MIT - see [LICENSE](LICENSE). Bundled fonts are OFL-1.1, and egui's own under
 their licences; see [`THIRD-PARTY-FONTS.md`](THIRD-PARTY-FONTS.md). A release
 archive lists every linked crate's licence in `THIRD-PARTY-LICENSES.html`.

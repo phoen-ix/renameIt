@@ -77,9 +77,9 @@ ships first. MIT-licensed.
 - Windows behaviour (attributes, created-date, case-insensitive renames) is
   only truly tested on the Windows CI runner or the user's machine.
 
-## The quality gate
+## Commands
 
-Everything below must be green before a session ends. `scripts/release.sh`
+The quality gate: everything below must be green before a session ends. `scripts/release.sh`
 runs all of it as part of a release (D257).
 
 ```sh
