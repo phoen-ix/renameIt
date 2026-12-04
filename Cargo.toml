@@ -74,7 +74,7 @@ koto_bytecode = { version = "0.16.1", default-features = false }
 lofty = "0.25.4"
 proptest = "1.12.0"
 rust_decimal = { version = "1.43.0", default-features = false, features = ["std", "serde"] }
-fancy-regex = "0.20.2"
+fancy-regex = "0.21.0"
 # Batch Replace's prefilter: one `RegexSet` over every rule says which of the
 # fifty-one can match a name before any of them is run. Already in the graph
 # under `fancy-regex`, which delegates every non-fancy pattern to it — so the
