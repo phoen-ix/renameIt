@@ -383,6 +383,11 @@ fn visuals(dark: bool) -> Visuals {
     } else {
         Color32::from_rgb(246, 248, 250)
     };
+    // egui 0.38 gives tables and grids a style of their own: striped, and with padded cells. The file table paints
+    // its stripes itself (Settings ▸ Display turns them off) and a grid that wants them says so; with the default,
+    // every row of the file table was shaded. No cell padding either: the grids keep the layout they were built to.
+    v.table.striped = false;
+    v.table.cell_margin = egui::Margin::ZERO;
 
     for w in [
         &mut v.widgets.noninteractive,

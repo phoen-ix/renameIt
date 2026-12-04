@@ -121,7 +121,7 @@ walkdir = "2.5.0"
 # All three trees are MIT/Apache-2.0 (`cargo deny` checks them). CI asserts
 # the features are still on for both targets, since losing one again would
 # pass every test (D218, D247).
-eframe = { version = "0.37.0", default-features = false, features = [
+eframe = { version = "0.38.0", default-features = false, features = [
     "accesskit",
     "clipboard",
     "default_fonts",
@@ -134,13 +134,13 @@ eframe = { version = "0.37.0", default-features = false, features = [
 # `monochrome_emoji_fonts`: since 0.37 the NotoEmoji and emoji-icon-font faces
 # the UI's marks (`✖ ⛔ 📁 ⟳` ...) are drawn from are opt-in, and without them
 # those draw as boxes. Same faces, same crate and licences as 0.36 (D247).
-egui = { version = "0.37.0", features = ["monochrome_emoji_fonts"] }
-egui_table = "0.11.0"
+egui = { version = "0.38.0", features = ["monochrome_emoji_fonts"] }
+egui_table = "0.12.0"
 # D24: drives the real App headlessly — no display, no GPU. ren-gui adds
 # `snapshot` + `wgpu` on Linux for its snapshot suite (D248): a dev-dependency
 # only, so the shipped binary stays glow-only and CI checks wgpu never reaches
 # the non-dev tree.
-egui_kittest = "0.37.0"
+egui_kittest = "0.38.0"
 # Native file dialogs. Its defaults are xdg-portal + wayland, so the Linux
 # build needs no GTK.
 rfd = "0.18.0"
