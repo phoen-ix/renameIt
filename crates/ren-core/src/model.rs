@@ -72,15 +72,16 @@ impl FileEntry {
     /// when it is a real, renameable entry.
     pub fn from_path(path: impl Into<PathBuf>) -> std::io::Result<Self> {
         let path = path.into();
-        let metadata = std::fs::symlink_metadata(&path)?;
+        let metadata = walkdir::symlink_metadata(&path)?;
         Self::from_metadata(path, &metadata)
     }
 
     /// An entry from a `stat` somebody else already took — the listing walk,
     /// whose `walkdir` record is free on Windows and one syscall on Unix. A
     /// second `stat` per entry was the whole cost of listing a folder on the
-    /// platform that ships first.
-    pub fn from_metadata(path: impl Into<PathBuf>, metadata: &std::fs::Metadata) -> std::io::Result<Self> {
+    /// platform that ships first. walkdir's own `Metadata`, because since
+    /// walkdir 3 that is what the walk hands out.
+    pub fn from_metadata(path: impl Into<PathBuf>, metadata: &walkdir::Metadata) -> std::io::Result<Self> {
         let path = path.into();
         let raw = path.file_name().ok_or_else(|| {
             std::io::Error::new(

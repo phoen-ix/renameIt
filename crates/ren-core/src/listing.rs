@@ -91,7 +91,7 @@ impl ListOptions {
     /// An entry whose metadata could not be read is **shown**: it is a real row
     /// in the folder, and hiding it because a `stat` failed would be the
     /// silent-subset failure P63 exists to prevent.
-    fn shows(&self, path: &Path, metadata: &std::fs::Metadata) -> bool {
+    fn shows(&self, path: &Path, metadata: &walkdir::Metadata) -> bool {
         if self.hidden && self.system && self.read_only {
             return true; // The default; nothing to ask.
         }

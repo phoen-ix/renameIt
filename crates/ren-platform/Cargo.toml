@@ -18,6 +18,8 @@ workspace = true
 # serialisation as unreachable.
 serde.workspace = true
 thiserror.workspace = true
+# Only for `Metadata`: `visibility` reads the one the listing walk already holds.
+walkdir.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 filetime.workspace = true

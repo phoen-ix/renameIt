@@ -12,6 +12,10 @@
 //! true, so lofty never detects a Lyrics3 tag at all. Both indices are off by
 //! one; the correct ones are `[6..]` and `[..6]`.
 //!
+//! lofty 0.26 reads Lyrics3 v1 and v2 (`TagType::Lyrics3`, `Lyrics3v2`). The
+//! finder and stripper here stay as they are: they are what Remove Tags has
+//! always run, and swapping them is a change of its own.
+//!
 //! The format:
 //!
 //! * **v1** is `LYRICSBEGIN`, the lyrics, `LYRICSEND`. No size field anywhere.

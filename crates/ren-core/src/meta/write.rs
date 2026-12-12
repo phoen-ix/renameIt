@@ -243,7 +243,7 @@ impl TagKind {
         match self {
             Self::Id3v1 => Some(TagType::Id3v1),
             Self::Id3v2 => Some(TagType::Id3v2),
-            // Not a `TagType` at all — lofty cannot see one. See `lyrics3`.
+            // Found and stripped by our own `lyrics3`, not by lofty. See there.
             Self::Lyrics3 => None,
         }
     }
@@ -787,7 +787,7 @@ fn present(path: &Path, file_type: FileType, kinds: &[TagKind]) -> Result<Vec<Ta
             continue;
         }
         let here = match kind.tag_type() {
-            // Lyrics3, which lofty cannot see. Only MP3 carries one.
+            // Lyrics3, which `lyrics3` finds. Only MP3 carries one.
             None => file_type == FileType::Mpeg && lyrics3::find(path)?.is_some(),
             // Present-check before every strip, not only for tidiness.
             // Stripping an MP4 that has already been stripped deletes the

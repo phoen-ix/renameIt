@@ -13,10 +13,12 @@
 //! Read from a `Metadata` the caller already has, never from a fresh `stat`.
 //! The listing walk holds one per entry, and a second syscall per file to
 //! decide whether to show it would cost a 10 000-file listing more than the
-//! walk itself.
+//! walk itself. That is why the `Metadata` is walkdir's: since walkdir 3 the
+//! walk hands out its own type, and there is no converting it to std's.
 
-use std::fs::Metadata;
 use std::path::Path;
+
+use walkdir::Metadata;
 
 /// What this OS says about one entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -32,7 +34,7 @@ pub struct Visibility {
 /// Reads the three from an entry the caller has already stat'd.
 #[cfg(windows)]
 pub fn visibility(_path: &Path, metadata: &Metadata) -> Visibility {
-    use std::os::windows::fs::MetadataExt;
+    use walkdir::os::windows::MetadataExt;
 
     const HIDDEN: u32 = 0x2;
     const SYSTEM: u32 = 0x4;
@@ -88,8 +90,8 @@ mod tests {
         std::fs::write(&hidden, b"x").unwrap();
         std::fs::write(&plain, b"x").unwrap();
 
-        assert!(visibility(&hidden, &std::fs::metadata(&hidden).unwrap()).hidden);
-        assert!(!visibility(&plain, &std::fs::metadata(&plain).unwrap()).hidden);
+        assert!(visibility(&hidden, &walkdir::metadata(&hidden).unwrap()).hidden);
+        assert!(!visibility(&plain, &walkdir::metadata(&plain).unwrap()).hidden);
     }
 
     /// No filesystem we support outside Windows carries the bit, and a preset
@@ -101,7 +103,7 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("a.txt");
         std::fs::write(&path, b"x").unwrap();
-        assert!(!visibility(&path, &std::fs::metadata(&path).unwrap()).system);
+        assert!(!visibility(&path, &walkdir::metadata(&path).unwrap()).system);
     }
 
     /// `to_str` is `None` for a name that is not UTF-8, and the dot was
@@ -117,8 +119,8 @@ mod tests {
         std::fs::write(&hidden, b"x").unwrap();
         std::fs::write(&plain, b"x").unwrap();
 
-        assert!(visibility(&hidden, &std::fs::metadata(&hidden).unwrap()).hidden);
-        assert!(!visibility(&plain, &std::fs::metadata(&plain).unwrap()).hidden);
+        assert!(visibility(&hidden, &walkdir::metadata(&hidden).unwrap()).hidden);
+        assert!(!visibility(&plain, &walkdir::metadata(&plain).unwrap()).hidden);
     }
 
     /// No write bit for anyone, which is what `Permissions::readonly` reads.
@@ -132,12 +134,12 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("a.txt");
         std::fs::write(&path, b"x").unwrap();
-        assert!(!visibility(&path, &std::fs::metadata(&path).unwrap()).read_only);
+        assert!(!visibility(&path, &walkdir::metadata(&path).unwrap()).read_only);
 
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
-        assert!(visibility(&path, &std::fs::metadata(&path).unwrap()).read_only);
+        assert!(visibility(&path, &walkdir::metadata(&path).unwrap()).read_only);
 
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o464)).unwrap();
-        assert!(!visibility(&path, &std::fs::metadata(&path).unwrap()).read_only);
+        assert!(!visibility(&path, &walkdir::metadata(&path).unwrap()).read_only);
     }
 }
