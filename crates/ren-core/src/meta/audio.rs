@@ -225,7 +225,7 @@ fn read_uncached(path: &Path) -> Option<Arc<AudioTags>> {
     tags.artist = first_of(&tagged, &[ItemKey::TrackArtist, ItemKey::AlbumArtist]);
     tags.title = first_of(&tagged, &[ItemKey::TrackTitle]);
     tags.album = first_of(&tagged, &[ItemKey::AlbumTitle]);
-    tags.comment = comment_of(&tagged);
+    tags.comment = comment_of(&tagged).or_else(|| aiff_comment(path, &tagged));
     tags.genre = first_of(&tagged, &[ItemKey::Genre]);
     tags.track = first_of(&tagged, &[ItemKey::TrackNumber]);
     tags.year = year_of(&tagged);
@@ -295,6 +295,23 @@ fn comment_of(tagged: &lofty::file::TaggedFile) -> Option<String> {
 /// ID3v2.4 has no year frame: `TDRC` is a full recording *date*, so an MP3
 /// would otherwise yield `"2012-03-04"` from `<Year>`. Taking the leading four
 /// digits is what makes the tag mean what its name says on every format.
+/// An AIFF's `COMT` chunk, the fallback after its `ANNO` annotations. lofty
+/// 0.25 listed both as the comment; 0.26 keeps only the annotations in the
+/// generic tag, so the chunk is read from the AIFF itself (a second read, and
+/// only for an AIFF with no annotation).
+fn aiff_comment(path: &Path, tagged: &lofty::file::TaggedFile) -> Option<String> {
+    if tagged.file_type() != lofty::file::FileType::Aiff {
+        return None;
+    }
+    let mut file = std::fs::File::open(path).ok()?;
+    let options = ParseOptions::new().read_properties(false).read_cover_art(false);
+    let aiff = lofty::iff::aiff::AiffFile::read_from(&mut file, options).ok()?;
+    aiff.text_chunks()?.comments.as_ref()?.iter().find_map(|comment| {
+        let text = comment.text.trim();
+        (!text.is_empty()).then(|| text.to_owned())
+    })
+}
+
 fn year_of(tagged: &lofty::file::TaggedFile) -> Option<String> {
     let raw = first_of(tagged, &[ItemKey::Year, ItemKey::RecordingDate, ItemKey::ReleaseDate])?;
     let digits: String = raw.chars().take_while(char::is_ascii_digit).collect();
@@ -337,6 +354,50 @@ mod tests {
         let path = mp3.write(dir.path(), name);
         forget_all();
         tags_of(&path)
+    }
+
+    /// A minimal AIFF: one channel, 16-bit, 44.1 kHz, two frames of silence,
+    /// and a `COMT` chunk with one comment.
+    fn aiff_with_comt(comment: &str) -> Vec<u8> {
+        fn chunk(id: &[u8; 4], body: &[u8]) -> Vec<u8> {
+            let mut out = id.to_vec();
+            out.extend((body.len() as u32).to_be_bytes());
+            out.extend(body);
+            if body.len() % 2 == 1 {
+                out.push(0);
+            }
+            out
+        }
+        let mut comm = 1u16.to_be_bytes().to_vec(); // channels
+        comm.extend(2u32.to_be_bytes()); // sample frames
+        comm.extend(16u16.to_be_bytes()); // bits per sample
+        comm.extend([0x40, 0x0E, 0xAC, 0x44, 0, 0, 0, 0, 0, 0]); // 44100 as an 80-bit float
+        let mut ssnd = vec![0u8; 8]; // offset, block size
+        ssnd.extend([0u8; 4]);
+        let mut comt = 1u16.to_be_bytes().to_vec(); // one comment
+        comt.extend(0u32.to_be_bytes()); // timestamp
+        comt.extend(0u16.to_be_bytes()); // marker
+        comt.extend((comment.len() as u16).to_be_bytes());
+        comt.extend(comment.as_bytes());
+        if comment.len() % 2 == 1 {
+            comt.push(0);
+        }
+        let mut form = b"AIFF".to_vec();
+        form.extend(chunk(b"COMM", &comm));
+        form.extend(chunk(b"SSND", &ssnd));
+        form.extend(chunk(b"COMT", &comt));
+        chunk(b"FORM", &form)
+    }
+
+    /// lofty 0.26 stopped listing an AIFF's `COMT` chunk as the comment.
+    #[test]
+    fn an_aiff_comt_chunk_is_its_comment() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("take.aiff");
+        std::fs::write(&path, aiff_with_comt("first take")).unwrap();
+        forget_all();
+        let tags = tags_of(&path).expect("tags");
+        assert_eq!(tags.comment.as_deref(), Some("first take"));
     }
 
     #[test]
