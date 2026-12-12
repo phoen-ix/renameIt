@@ -4,9 +4,13 @@
 //! changes what is *inside* a file. Everything here is irreversible (P2), so it
 //! is also the most defensive code in the crate.
 //!
-//! Four things about lofty 0.25 shape this module. All four were established by
+//! Four things about lofty 0.25 shaped this module. All four were established by
 //! running it, not by reading its documentation, and each one is a way a
-//! reasonable implementation silently destroys somebody's music.
+//! reasonable implementation silently destroys somebody's music. Rechecked by
+//! running lofty 0.26 on 2026-12-12 (D68): the first still holds; the second
+//! and third are fixed upstream, and the empty-tag removal and both guards
+//! stay, being correct either way; the fourth was not rechecked (no SV4-6
+//! fixture).
 //!
 //! 1. **A save replaces the whole tag.** Writing a `Tag` carrying only an
 //!    artist wipes the title, album, genre, comment, track *and any embedded
@@ -25,12 +29,14 @@
 //!    those two are read as their concrete tag, split, edited, and merged
 //!    back with the remainder they came with ([`Native`]).
 //!
-//! 2. **`TagType::remove_from_path` does not work.** On every format tried it
+//! 2. **`TagType::remove_from_path` does not work** (0.25; 0.26 removes the
+//!    tag). On every format tried it
 //!    returns `Err("failed to write to file")` — `EINVAL` — and changes
 //!    nothing. Saving an *empty* tag of the same type does the removal exactly,
 //!    leaving the audio byte-identical.
 //!
-//! 3. **An empty tag of an unsupported type panics.** The writability guard is
+//! 3. **An empty tag of an unsupported type panics** (0.25; 0.26 answers
+//!    with an error and leaves the file alone). The writability guard is
 //!    `!is_writable() && !self.is_empty()`, so an empty tag skips it and
 //!    reaches a format writer that dispatches on the *file's* type: an empty
 //!    `Id3v1` tag saved to a FLAC hits `unreachable!("tag type verified
@@ -1402,6 +1408,43 @@ mod tests {
         assert_eq!(after.len(), audio_at + crate::meta::testing::mpeg_frames().len());
         // And the ID3v2 tag it was asked to leave alone is still there.
         assert_eq!(tags(&path).artist.as_deref(), Some("A"));
+    }
+
+    /// D262: since lofty 0.26 a Lyrics3 v2 block is a tag like the others. An
+    /// MP3 carrying nothing else reads with its fields, and a write creates the
+    /// ID3v2 tag with them carried over, leaving the block where it was.
+    #[test]
+    fn a_lyrics3_only_file_reads_and_writes_with_its_fields() {
+        let dir = TempDir::new().unwrap();
+        let mut file = crate::meta::testing::mpeg_frames();
+        let audio = file.len();
+        let mut block = Vec::from(*b"LYRICSBEGIN");
+        block.extend_from_slice(b"IND0000200ETT00005LyricEAR00006LyrArt");
+        let size = block.len();
+        block.extend_from_slice(format!("{size:06}").as_bytes());
+        block.extend_from_slice(b"LYRICS200");
+        file.extend_from_slice(&block);
+        let path = dir.path().join("lyr.mp3");
+        std::fs::write(&path, &file).unwrap();
+
+        let before = tags(&path);
+        assert_eq!(
+            (before.artist.as_deref(), before.title.as_deref()),
+            (Some("LyrArt"), Some("Lyric"))
+        );
+
+        write_fields(&path, &[field(MusicField::Artist, "New")], host().as_ref()).unwrap();
+        let after = tags(&path);
+        assert_eq!(
+            (after.artist.as_deref(), after.title.as_deref()),
+            (Some("New"), Some("Lyric"))
+        );
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(bytes.ends_with(&block), "the Lyrics3 block moved or changed");
+        assert_eq!(
+            &bytes[bytes.len() - block.len() - audio..bytes.len() - block.len()],
+            &file[..audio]
+        );
     }
 }
 

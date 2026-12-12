@@ -269,6 +269,8 @@ fn removing_a_tag_an_ogg_cannot_carry_leaves_its_comments_alone() {
 /// `!is_writable() && !is_empty()`, so an empty one sails past — and reaches a
 /// writer that dispatches on the file's format. FLAC's ends in `unreachable!`,
 /// which takes the process with it, mid-batch, in the operation with no undo.
+/// That is lofty 0.25; 0.26 answers with an error instead (D68), and the guards
+/// keep the request from reaching it at all.
 #[test]
 fn removing_a_tag_a_flac_cannot_carry_does_not_panic() {
     let dir = TempDir::new().unwrap();

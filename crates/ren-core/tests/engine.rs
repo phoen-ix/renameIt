@@ -2033,7 +2033,8 @@ fn making_a_symbolic_link_read_only_is_refused_in_the_preview_where_it_cannot_ru
 /// !is_empty()`, so an empty tag sails past it — and reaches a writer which
 /// dispatches on the *file's* format. An empty ID3v1 saved to a FLAC lands on
 /// `unreachable!("tag type verified beforehand")` and takes the process with
-/// it, mid-batch, in the one operation that has no undo.
+/// it, mid-batch, in the one operation that has no undo. That is lofty 0.25;
+/// 0.26 answers with an error instead (D68), and the guard stays.
 ///
 /// A user with a mixed folder and the ID3v1 box ticked is not an exotic case;
 /// it is the ordinary one.
