@@ -6,6 +6,30 @@ Two things this file does **not** track. Engine and UI decisions live in
 `docs/DECISIONS.md`, which is the authority on why anything behaves as it does;
 and the reasoning behind each default lives beside the code it governs.
 
+## [2.0.2] - 2026-12-13
+
+### Fixed
+
+- An AIFF file's comment is read from its COMT chunk again (lofty 0.26 keeps
+  only ANNO in its generic tag).
+- An MP3 that carries only a Lyrics3 v2 block shows its artist and title like
+  any other tag (**D262**).
+- The system-folder guard checks the folder you browse to as its walk starts
+  (**D200**).
+
+### Security
+
+- Dependencies: serde 1.0.230 and serde_json 1.0.157 (RUSTSEC-2026-0649,
+  -0650, -0659), url 2.5.9 (RUSTSEC-2026-0592), rustix 1.1.6
+  (RUSTSEC-2026-0486); chrono, which is unmaintained, is replaced by jiff
+  (RUSTSEC-2026-0543).
+
+### Changed
+
+- Rust 1.100.1; lofty 0.26, egui 0.38, rfd 0.18, fancy-regex 0.21,
+  windows-sys 0.101, walkdir 3.1.
+- A user guide, `docs/manual.md`; the README's how-to moved there.
+
 ## [2.0.1] - 2026-11-03
 
 ### Fixed
