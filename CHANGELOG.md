@@ -6,6 +6,12 @@ Two things this file does **not** track. Engine and UI decisions live in
 `docs/DECISIONS.md`, which is the authority on why anything behaves as it does;
 and the reasoning behind each default lives beside the code it governs.
 
+## [2.0.3] - 2026-12-25
+
+### Changed
+
+- fancy-regex 0.22.
+
 ## [2.0.2] - 2026-12-13
 
 ### Fixed
