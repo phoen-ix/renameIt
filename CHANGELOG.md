@@ -6,7 +6,12 @@ Two things this file does **not** track. Engine and UI decisions live in
 `docs/DECISIONS.md`, which is the authority on why anything behaves as it does;
 and the reasoning behind each default lives beside the code it governs.
 
-## [2.0.3] - 2026-12-25
+## [2.0.3] - 2027-01-01
+
+### Security
+
+- Linux: zbus 5.19.3 and zvariant 5.15.3, which carry the accessibility
+  (screen reader) messages over D-Bus (RUSTSEC-2026-0724, -0740, -0741, -0752).
 
 ### Changed
 
